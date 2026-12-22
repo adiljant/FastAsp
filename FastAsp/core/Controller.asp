@@ -40,15 +40,32 @@ FastController.prototype.assign = function (name, value) {
     return this;
 };
 
-/* 渲染模板并输出；layout 优先级：参数 > 控制器 this.layout > 配置默认；null 关闭母版 */
-FastController.prototype.display = function (template, layout) {
-    var lay = (layout === undefined) ? this.layout : layout;
-    this.res.write(this.view.render(template, lay));
+/* 布局解析：控制器 this.layout > 配置 view.layout；false / "" / null 表示关闭 */
+FastController.prototype.resolveLayout = function () {
+    var l = this.layout;
+    if (l === null || l === undefined) l = this.config("view.layout");
+    if (l === false || l === "" || l === null || l === undefined) return null;
+    return l;
 };
 
-/* 仅渲染模板返回字符串，不输出 */
-FastController.prototype.fetch = function (template) {
-    return this.view.fetch(template);
+/* 渲染模板并输出；传入 layout 显式指定，否则按 resolveLayout 解析；null 关闭母版 */
+FastController.prototype.display = function (template, layout) {
+    if (layout === undefined) this.view.setLayout(this.resolveLayout());
+    else this.view.setLayout(layout);
+    this.res.write(this.view.render(template));
+};
+
+/* 仅渲染模板返回字符串，不输出；withLayout=false 时不套布局 */
+FastController.prototype.fetch = function (template, withLayout) {
+    if (withLayout === false) {
+        var saved = this.view.getLayout();
+        this.view.setLayout(null);
+        var html = this.view.render(template);
+        this.view.setLayout(saved);
+        return html;
+    }
+    this.view.setLayout(this.resolveLayout());
+    return this.view.render(template);
 };
 
 FastController.prototype.redirect = function (url) {

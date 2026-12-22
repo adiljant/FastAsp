@@ -1,12 +1,23 @@
 /* ==========================================================================
  * FastAsp / View.asp
- * 视图引擎：读取 .asp 模板 -> 编译为 JScript 函数 -> 注入数据渲染；支持母版布局
+ * 视图引擎（对齐 FastPHP tools/View）：读取 .asp 模板 -> 编译为 JScript 函数 ->
+ * 注入数据渲染；支持布局（layouts/）、区块（start/stop/section）、片段（part）
+ *
  * 模板语法：
  *   <% 业务逻辑 %>
  *   <%= 变量 %>            原样输出
  *   <%= e(变量) %>         HTML 转义输出（防 XSS）
- *   数据通过 $ 或 viewData 读取：$("users") / viewData.users
- *   U("article/show", {id:5}) 生成 URL
+ * 数据通过 $ 或 viewData 读取：$("users") / viewData.users
+ * U("article/show", {id:5}) 生成 URL
+ *
+ * 布局 / 区块 API（模板内通过 view.xxx 调用）：
+ *   view.layout("main")                 模板内声明布局（优先级最高）
+ *   view.start("content")               开始捕获区块
+ *   view.stop()                         结束捕获（同名区块追加）
+ *   view.section("content")             输出区块；content 缺省为子模板整页
+ *   view.section("title", "默认标题")   区块不存在时输出默认值
+ *   view.hasSection("title")            区块是否已定义
+ *   view.part("partials/nav", {uid:1})  引入片段
  * ========================================================================== */
 
 function FastView(config, request, response, router) {
@@ -14,7 +25,14 @@ function FastView(config, request, response, router) {
     this.req = request;
     this.res = response;
     this.router = router;
-    this.data = {};
+    this.data = { flash: null, msg: null, title: "", year: null };
+
+    /* 布局与区块状态（对齐 FastPHP View） */
+    this.blocks = {};
+    this.stack = [];
+    this.layout = null;
+    this.content = "";
+    this._out = [];
 }
 
 FastView.prototype.assign = function (name, value) {
@@ -27,23 +45,104 @@ FastView.prototype.assignAll = function (obj) {
     return this;
 };
 
-/* 定位模板文件：模板标识 "Controller/Action" 或 "Action" */
-FastView.prototype._resolveFile = function (template) {
-    var tpl = String(template || "").replace(/^[\\\/]+|[\\\/]+$/g, "");
-    var parts = tpl.split("/");
-    var rel;
-    if (parts.length >= 2) {
-        rel = F.joinPath(this.cfg.appDir, this.cfg.app, this.cfg.viewDir, parts[0], parts[1]);
-    } else {
-        rel = F.joinPath(this.cfg.appDir, this.cfg.app, this.cfg.viewDir, this.routeController(), parts[0]);
-    }
-    rel = rel + ".asp";
-    return { rel: rel, full: F.mapPath(rel) };
+/* ---------------- 布局 ---------------- */
+
+FastView.prototype.setLayout = function (name) {
+    this.layout = name;
+    return this;
 };
+
+FastView.prototype.getLayout = function () {
+    return this.layout;
+};
+
+/* ---------------- 区块 ---------------- */
+
+/* 开始捕获一个区块：记录当前输出位置 */
+FastView.prototype.start = function (name) {
+    this.stack.push({ name: String(name), at: this._out.length });
+};
+
+/* 结束捕获；同名区块追加 */
+FastView.prototype.stop = function () {
+    if (!this.stack.length) return false;
+    var seg = this.stack.pop();
+    var buf = this._out.splice(seg.at, this._out.length - seg.at).join("");
+    if (this.blocks[seg.name] !== undefined) this.blocks[seg.name] += buf;
+    else this.blocks[seg.name] = buf;
+    return seg.name;
+};
+
+/* 输出区块；不存在时输出默认值。content 缺省回退到上一层整页内容 */
+FastView.prototype.section = function (name, def) {
+    if (name === "content" && this.blocks["content"] === undefined) {
+        this._out.push(this.content);
+        return;
+    }
+    this._out.push(this.blocks[name] !== undefined ? this.blocks[name] : (def === undefined ? "" : def));
+};
+
+FastView.prototype.hasSection = function (name) {
+    return this.blocks[name] !== undefined;
+};
+
+FastView.prototype.blocksOf = function () {
+    return this.blocks;
+};
+
+FastView.prototype.contentOf = function () {
+    return this.content;
+};
+
+/* ---------------- 片段 ---------------- */
+
+/* 引入片段，片段可访问控制器变量与区块 API */
+FastView.prototype.part = function (name, data) {
+    var f = this._locate(name);
+    if (!f) return false;
+    var parentOut = this._out;
+    var html = this._capture(f, data || {});
+    this._out = parentOut;
+    parentOut.push(html);
+    return true;
+};
+
+/* ---------------- 文件定位 ---------------- */
 
 FastView.prototype.routeController = function () {
     return this.router ? this.router.route.controller : this.cfg.defaultController;
 };
+
+/* 视图名 -> 文件；找不到再回退 partials/ 目录 */
+FastView.prototype._locate = function (name) {
+    var tpl = String(name || "").replace(/^[\\\/]+|[\\\/]+$/g, "");
+    if (tpl === "") return null;
+    var parts = tpl.split("/");
+    var rel, alt;
+    if (parts.length >= 2) {
+        rel = F.joinPath(this.cfg.appDir, this.cfg.app, this.cfg.viewDir, parts[0], parts[1]);
+        alt = F.joinPath(this.cfg.appDir, this.cfg.app, this.cfg.viewDir, "partials", parts[0], parts[1]);
+    } else {
+        rel = F.joinPath(this.cfg.appDir, this.cfg.app, this.cfg.viewDir, this.routeController(), parts[0]);
+        alt = F.joinPath(this.cfg.appDir, this.cfg.app, this.cfg.viewDir, "partials", parts[0]);
+    }
+    rel += ".asp";
+    alt += ".asp";
+    if (F.fileExists(F.mapPath(rel))) return { rel: rel, full: F.mapPath(rel) };
+    if (F.fileExists(F.mapPath(alt))) return { rel: alt, full: F.mapPath(alt) };
+    return null;
+};
+
+/* 布局名 -> layouts/<name>.asp，找不到再按普通视图找 */
+FastView.prototype._locateLayout = function (name) {
+    var n = String(name || "").replace(/^[\\\/]+|[\\\/]+$/g, "");
+    if (n === "") return null;
+    var lay = F.joinPath(this.cfg.appDir, this.cfg.app, this.cfg.viewDir, "layouts", n + ".asp");
+    if (F.fileExists(F.mapPath(lay))) return { rel: lay, full: F.mapPath(lay) };
+    return this._locate(n);
+};
+
+/* ---------------- 编译与渲染 ---------------- */
 
 /* 模板文本 -> 可执行 JScript 代码 */
 FastView.prototype._compile = function (text) {
@@ -67,53 +166,83 @@ FastView.prototype._compile = function (text) {
         body += "__out.push(" + F.jsStringLiteral(text.substring(last)) + ");\n";
     }
     /* with($) 让模板中的裸数据变量（title/list/...）解析到注入对象 */
-    var code = "var viewData=$;var __out=[];\nwith ($) {\n" + body + "\n}\nreturn __out.join('');";
+    var code = "var __out = out;\nvar viewData=$;\nwith ($) {\n" + body + "\n}\nreturn __out.join('');";
     return code;
 };
 
-/* 渲染单个模板，返回 HTML 字符串 */
-FastView.prototype.fetch = function (template) {
-    var f = this._resolveFile(template);
-    if (!F.fileExists(f.full)) {
-        if (this.cfg.debug) return "<!-- FastAsp: 模板未找到 " + f.rel + " -->";
-        return "";
-    }
-    var text = F.readFile(f.full);
+/* 捕获单个模板输出；返回 HTML 字符串 */
+FastView.prototype._capture = function (file, data) {
+    var text = F.readFile(file.full);
     var code = this._compile(text);
     var fn;
     try {
-        fn = new Function("$", "e", "U", "req", "res", "__content", "Sec", "config", "session", "cookie", "input", code);
+        fn = new Function("$", "e", "U", "req", "res", "__content", "Sec", "config",
+            "session", "cookie", "input", "view", "out", code);
     } catch (ex) {
         return "<!-- 模板编译错误: " + ex.description + " -->";
     }
     var self = this;
-    var urlBuilder = function (p, params) { return self.router.buildUrl(p, params); };
-    return fn(this.data, Security.htmlEncode, urlBuilder, this.req, this.res, "", Security,
-        Config, FA_Session, FA_Cookie,
-        function (n, d) { return self.req ? self.req.param(n, d) : ""; });
+    var out = [];
+    this._out = out;
+    var merged = F.extend({}, this.data, data || {});
+    var urlBuilder = function (p, params) { return self.router ? self.router.buildUrl(p, params) : "#"; };
+
+    /* 模板内可用的视图助手（绑定当前捕获的 out） */
+    var helper = {
+        layout: function (name) { self.layout = name; },
+        start: function (name) { self.start(name); },
+        stop: function () { self.stop(); },
+        section: function (name, def) { self.section(name, def); },
+        hasSection: function (name) { return self.hasSection(name); },
+        part: function (name, pdata) { self.part(name, pdata); }
+    };
+
+    fn(merged, Security.htmlEncode, urlBuilder, this.req, this.res, this.content, Security,
+        this.cfg, FA_Session, FA_Cookie,
+        function (n, d) { return self.req ? self.req.param(n, d) : ""; },
+        helper, out);
+    return out.join("");
 };
 
-/* 默认布局名（分组 view.layout 优先，兼容扁平 layout） */
-FastView.prototype._defaultLayout = function () {
-    if (this.cfg.view && this.cfg.view.layout !== undefined) return this.cfg.view.layout;
-    return this.cfg.layout;
+/* 渲染视图，并按需套一层或多层布局（对齐 FastPHP render） */
+FastView.prototype.render = function (name, data) {
+    var f = this._locate(name);
+    if (!f) {
+        if (this.cfg.debug) return "<!-- FastAsp: 模板未找到 " + name + " -->";
+        return "";
+    }
+    var retained = this.layout;            /* 保留控制器 / 上次指定的布局 */
+    this.blocks = {};
+    this.stack = [];
+    this.layout = null;                    /* 模板里可以再声明并覆盖 */
+    this.content = "";
+
+    var body = this._capture(f, data);
+    if (this.layout === null) this.layout = retained;
+
+    var guard = 0;
+    while (this.layout !== null && this.layout !== undefined && guard++ < 10) {
+        var layoutName = this.layout;
+        this.layout = null;
+        if (!this.blocks["content"] || F.trim(this.blocks["content"]) === "") {
+            this.blocks["content"] = body;
+        }
+        this.content = body;
+        var lf = this._locateLayout(layoutName);
+        if (!lf) break;
+        body = this._capture(lf, {});
+    }
+    return body;
 };
 
-/* 渲染（可套母版）；layout 传 null 表示不使用布局 */
-FastView.prototype.render = function (template, layout) {
-    var inner = this.fetch(template);
-    var layoutName = (layout === undefined) ? this._defaultLayout() : layout;
-    if (!layoutName) return inner;
-
-    var layoutRel = F.joinPath(this.cfg.appDir, this.cfg.app, this.cfg.viewDir, layoutName + ".asp");
-    if (!F.fileExists(F.mapPath(layoutRel))) return inner;
-
-    var text = F.readFile(F.mapPath(layoutRel));
-    var code = this._compile(text);
-    var fn = new Function("$", "e", "U", "req", "res", "__content", "Sec", "config", "session", "cookie", "input", code);
-    var self = this;
-    var urlBuilder = function (p, params) { return self.router.buildUrl(p, params); };
-    return fn(this.data, Security.htmlEncode, urlBuilder, this.req, this.res, inner, Security,
-        Config, FA_Session, FA_Cookie,
-        function (n, d) { return self.req ? self.req.param(n, d) : ""; });
+/* 仅渲染模板返回字符串；withLayout=false 时不套布局 */
+FastView.prototype.fetch = function (name, withLayout) {
+    if (withLayout === false) {
+        var saved = this.layout;
+        this.layout = null;
+        var html = this.render(name);
+        this.layout = saved;
+        return html;
+    }
+    return this.render(name);
 };

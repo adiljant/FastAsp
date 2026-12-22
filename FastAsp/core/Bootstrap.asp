@@ -54,7 +54,7 @@ var FastAsp = (function () {
         appPrefix: true,
         appDir: "apps",
         viewDir: "Views",
-        defaultLayout: "layout",
+        defaultLayout: null,
         controllerKey: "c",
         actionKey: "a",
         groupKey: "g",
@@ -70,7 +70,7 @@ var FastAsp = (function () {
             driver: "MySQL ODBC 8.0 Driver",
             prefix: "", pk: "id"
         },
-        view: { layout: "layout", layoutDir: "", contentName: "__content" },
+        view: { layout: null, layoutDir: "", contentName: "__content" },
         upload: {
             savePath: "public/uploads",
             allowExt: "*",

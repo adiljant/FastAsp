@@ -52,6 +52,7 @@ FastAsp/
 │   │   ├── Models/
 │   │   ├── Validate/
 │   │   ├── Views/
+│   │   │   └── layouts/      # 布局母版（默认关闭，显式开启）
 │   │   └── Common/Function.asp
 │   ├── admin/                # 后台应用
 │   └── api/                  # JSON 接口应用
@@ -109,7 +110,7 @@ IndexController = FastController.extend({
 - **上传**：扩展名校验、单文件/总大小限制、随机命名、重名避让、目录自动创建
 - **安全**：`htmlEncode / xssClean / stripTags / sqlEscape / sqlSafe / intSafe / CSRF Token`
 - **模型**：`find / select / column / count / 聚合 / insert / insertGetId / update / remove / destroy / save`，ADO 连接 ACCESS / MSSQL / MYSQL / 自定义连接串
-- **视图**：`<% 逻辑 %>`、`<%= 变量 %>`、`<%= e(变量) %>` 转义输出、控制器级母版布局、URL 助手 `U()`
+- **视图**：`<% 逻辑 %>`、`<%= 变量 %>`、`<%= e(变量) %>` 转义输出；布局默认关闭，支持 `layouts/` 母版、区块 `start/stop/section`、片段 `part`、URL 助手 `U()`
 - **配置**：ThinkPHP 风格分组（database / route / view / upload / cache / session / cookie / captcha / security），点号助手读写
 
 ## 文档

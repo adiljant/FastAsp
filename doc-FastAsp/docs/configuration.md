@@ -31,7 +31,7 @@ AppConfig = {
     charset: "utf-8",
 
     view: {
-        layout: "layout"            // 默认布局；空字符串关闭母版
+        layout: null                // 默认关闭布局；传布局名开启，"" / false 关闭
     },
 
     route: {
@@ -92,7 +92,7 @@ AppConfig = {
 
 | 键 | 默认值 | 说明 |
 | --- | --- | --- |
-| `layout` | `layout` | 默认布局名；空字符串关闭母版 |
+| `layout` | `null` | 默认布局名；`null / "" / false` 均关闭母版 |
 | `layoutDir` | `""` | 布局目录预留 |
 | `contentName` | `__content` | 布局中子模板内容占位名 |
 

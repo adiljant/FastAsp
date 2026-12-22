@@ -20,6 +20,7 @@ slug: /configuration
 | `cookie` | Cookie 配置 |
 | `captcha` | 验证码位数、尺寸、字符集、Session 键 |
 | `security` | XSS、CSRF 开关 |
+| `log` | 日志开关、驱动、目录、级别阈值、文件命名 |
 | `access` | 登录态、用户组、权限规则、CSRF 令牌、IP 黑白名单（见 [权限控制](./access)） |
 
 ## 应用配置示例
@@ -74,7 +75,16 @@ AppConfig = {
         height: 40
     },
 
-    security: { xss: true, csrf: true }
+    security: { xss: true, csrf: true },
+
+    log: {
+        enabled: true,
+        driver: "file",
+        path: "public/logs",
+        level: "debug",
+        dateFormat: "yyyyMMdd",
+        fileFormat: "{date}.log"
+    }
 };
 ```
 
@@ -88,7 +98,7 @@ AppConfig = {
 | `admin` | 后台管理 | 开启 `layout` | `fa_admin_` | 短 TTL、上传收紧到图片/文档、令牌与内网 IP 白名单预留、Access 按需打开 |
 | `api` | 接口 JSON | 关闭（`layout: ""`） | `fa_api_` | 纯 JSON、关闭表单 CSRF、令牌可复用、短 TTL 数据缓存 |
 
-三份配置均覆盖 `route / database / view / upload / cache / session / cookie / captcha / security / access` 全分组，可直接对照修改。
+三份配置均覆盖 `route / database / view / upload / cache / session / cookie / captcha / security / log / access` 全分组，可直接对照修改。
 
 ## 路由配置项
 
@@ -123,6 +133,30 @@ cache: { driver: "file", path: "public/cache", prefix: "fa_", ttl: 3600 }
 ```
 
 内存型适合限流计数、短时接口缓存；文件型适合模型查询、页面片段等可跨请求复用的数据。
+
+## 日志配置项
+
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `enabled` | `true` | 日志总开关；`false` 时全部不落盘 |
+| `driver` | `file` | 日志驱动：`file` 文件型（当前唯一驱动，预留扩展） |
+| `path` | `public/logs` | 日志目录（相对站点根） |
+| `level` | `debug` | 写入阈值：`debug < info < warn < error`，低于阈值的级别不记录 |
+| `dateFormat` | `yyyyMMdd` | 文件名中的日期格式 |
+| `fileFormat` | `{date}.log` | 文件名占位 `{date}`；可按通道拆分，如 `{date}.error.log` |
+
+```js
+log: {
+    enabled: true,
+    driver: "file",
+    path: "public/logs",
+    level: "warn",              // 上线只记告警及以上
+    dateFormat: "yyyyMMdd",
+    fileFormat: "{date}.log"
+}
+```
+
+级别从低到高为 `debug` → `info` → `warn` → `error`；配置 `level: "warn"` 时只写 `warn`、`error` 两类。日志目录需给 IIS 写入权限，写日志失败不会中断业务。
 
 ## 验证码配置项
 

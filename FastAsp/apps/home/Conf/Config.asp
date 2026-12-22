@@ -89,6 +89,16 @@ AppConfig = {
         csrf: true                  /* CSRF 校验开关 */
     },
 
+    /* ---------------- 日志 ---------------- */
+    log: {
+        enabled: true,
+        driver: "file",             /* file 文件型 */
+        path: "public/logs",
+        level: "debug",             /* debug < info < warn < error；上线可调 warn */
+        dateFormat: "yyyyMMdd",
+        fileFormat: "{date}.log"
+    },
+
     /* ---------------- 权限控制 Access ---------------- */
     /* enabled: true 后由 Access 接管登录态 / 权限 / 令牌 / IP 校验；
        组权限可配在 groups，也可落库（db 指用户组表名，查不到回落 groups） */

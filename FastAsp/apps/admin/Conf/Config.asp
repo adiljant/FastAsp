@@ -87,6 +87,16 @@ AppConfig = {
         csrf: true
     },
 
+    /* ---------------- 日志（后台只记告警及以上，减少噪音） ---------------- */
+    log: {
+        enabled: true,
+        driver: "file",
+        path: "public/logs",
+        level: "warn",
+        dateFormat: "yyyyMMdd",
+        fileFormat: "{date}.log"
+    },
+
     /* ---------------- 权限控制 Access（细粒度权限，按需打开） ---------------- */
     /* 后台默认用 FastAuthController 只判断登录；开启 enabled 后可按组 / 规则
        控制按钮与动作，用户组权限可落库（db）或写在 groups。 */

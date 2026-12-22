@@ -20,7 +20,7 @@ slug: /installation
 3. 确认站点 ASP 选项：
    - 启用父路径：`True`；
    - 默认编码 / CodePage 为 `65001`（UTF-8）；
-4. 给 `public/uploads`、`public/data`、`public/cache` 目录授予写入权限；
+4. 给 `public/uploads`、`public/data`、`public/cache`、`public/session`、`public/logs` 目录授予写入权限；
 5. 访问入口文件：
 
 | 入口 | 绑定应用 | 说明 |
@@ -44,6 +44,7 @@ FastAsp/
     ├── uploads/                     # 上传目录
     ├── data/                        # 数据库文件
     ├── cache/                       # 文件缓存
+    ├── session/                     # 文件型会话
     └── logs/                        # 运行日志
 ```
 

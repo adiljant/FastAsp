@@ -87,6 +87,16 @@ AppConfig = {
         csrf: false                 /* 接口用令牌 / 请求头鉴权，关闭表单 CSRF */
     },
 
+    /* ---------------- 日志（接口记 info 及以上，便于排查调用） ---------------- */
+    log: {
+        enabled: true,
+        driver: "file",
+        path: "public/logs",
+        level: "info",
+        dateFormat: "yyyyMMdd",
+        fileFormat: "{date}.log"
+    },
+
     /* ---------------- 权限控制 Access（接口令牌鉴权） ---------------- */
     /* 开启 enabled 后，受限接口用 checkToken / 请求头 X-CSRF-Token 校验；
        无登录态的公开接口在控制器 authRules 里置 false 放行。 */

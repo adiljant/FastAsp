@@ -3,7 +3,7 @@
  * 框架引导：按依赖顺序加载核心库，装配 Request / Response / Router / View /
  * Uploader / Cache / Captcha / Db / Controller，解析路由并分发到对应控制器动作
  * 配置参考 ThinkPHP：database / route / view / upload / cache / session /
- * cookie / captcha / security 分组，另保留常用扁平键兼容旧写法
+ * cookie / captcha / security / log / access 分组，另保留常用扁平键兼容旧写法
  * ========================================================================== */
 
 <!--#include file="Helpers.asp"-->
@@ -95,6 +95,14 @@ var FastAsp = (function () {
             sessionKey: "FastAspCaptcha", expire: 600
         },
         security: { xss: true, csrf: true },
+        log: {
+            enabled: true,          /* 日志总开关；false 时全部不落盘 */
+            driver: "file",         /* 预留：file 文件型（当前唯一驱动） */
+            path: "public/logs",    /* 日志目录（相对站点根） */
+            level: "debug",         /* 阈值：debug < info < warn < error；低于阈值不写 */
+            dateFormat: "yyyyMMdd", /* 文件名日期格式 */
+            fileFormat: "{date}.log"/* 文件名占位 {date}；可按通道如 "{date}.error.log" */
+        },
         access: {
             enabled: false,          /* 应用配置中打开权限控制 */
             session: "FastAspUser",  /* 登录用户存放的会话键 */
@@ -124,7 +132,7 @@ var FastAsp = (function () {
     function mergeConfig(raw) {
         raw = raw || {};
         var cfg = Json.parse(Json.stringify(defaults));
-        var groups = ["database", "view", "upload", "cache", "session", "cookie", "captcha", "security", "access"];
+        var groups = ["database", "view", "upload", "cache", "session", "cookie", "captcha", "security", "log", "access"];
         var i;
         for (i = 0; i < groups.length; i++) {
             var g = groups[i];

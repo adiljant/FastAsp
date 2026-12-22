@@ -15,6 +15,8 @@ var FastError = (function () {
         var msg = (err && err.description) ? err.description : String(err);
         var number = (err && err.number) ? err.number : "";
 
+        try { Log.error(where + ": " + msg + (number !== "" ? " (" + number + ")" : "")); } catch (e) { }
+
         if (isAjax()) {
             var body = { code: 0, msg: debug ? (where + ": " + msg) : "服务器内部错误", data: null };
             FastAsp.response.setHeader("Content-Type", "application/json; charset=utf-8");

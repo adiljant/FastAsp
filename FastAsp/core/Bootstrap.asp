@@ -305,6 +305,7 @@ var FastAsp = (function () {
         self.router = new FastRouter(self.config, self.request);
         self.access = new FastAccess(self.config.access, self.request, self.response, self.router);
         self.view = new FastView(self.config, self.request, self.response, self.router);
+        self.view.access = self.access;
         self.uploader = new FastUploader(self.request);
         self.request.uploader = self.uploader;
 

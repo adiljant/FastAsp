@@ -89,6 +89,8 @@ index: function () {
 | `cookie(n, v?, opts?)` | Cookie 读写 |
 | `input(name, def)` | 混合读取参数 |
 | `view` | 视图助手对象（布局 / 区块 / 片段 API，见下） |
+| `view.auth(rule)` | 权限布尔判断（未启用 Access 时返回 `false`），见 [权限控制](./access) |
+| `view.access()` | 取 Access 权限组件实例 |
 
 > 视图默认**不注入** `F` 工具集、`Log`、`Captcha`；需要时在控制器 `assign` 后再使用。
 

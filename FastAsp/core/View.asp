@@ -26,6 +26,7 @@ function FastView(config, request, response, router) {
     this.res = response;
     this.router = router;
     this.data = { flash: null, msg: null, title: "", year: null };
+    this.access = null;   /* FastAsp.access 实例，由 Bootstrap 装配 */
 
     /* 布局与区块状态（对齐 FastPHP View） */
     this.blocks = {};
@@ -194,7 +195,10 @@ FastView.prototype._capture = function (file, data) {
         stop: function () { self.stop(); },
         section: function (name, def) { self.section(name, def); },
         hasSection: function (name) { return self.hasSection(name); },
-        part: function (name, pdata) { self.part(name, pdata); }
+        part: function (name, pdata) { self.part(name, pdata); },
+        /* 权限判断（只返回布尔，不终止请求）；未启用 Access 时一律 false */
+        auth: function (rule) { return self.access ? self.access.auth(rule) : false; },
+        access: function () { return self.access; }
     };
 
     fn(merged, Security.htmlEncode, urlBuilder, this.req, this.res, this.content, Security,

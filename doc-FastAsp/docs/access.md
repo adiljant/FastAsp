@@ -93,6 +93,45 @@ if (this.auth("post.add")) { /* 显示发帖按钮 */ }
 if (this.access().can("post.add")) { /* ... */ }
 ```
 
+## 在视图模板中使用
+
+模板里通过 `view.auth(rule)` 只做布尔判断，控制按钮、菜单、字段的显隐（不会终止请求）：
+
+```asp
+<% if (view.auth("post.add")) { %>
+    <a href="<%= U("Article/add") %>">写文章</a>
+<% } %>
+
+<% if (view.auth("post.delete")) { %>
+    <button data-id="<%= a.id %>">删除</button>
+<% } %>
+```
+
+`view.access()` 返回 `FastAccess` 实例，可在模板里读登录态与用户信息：
+
+```asp
+<% if (view.access() && view.access().isLogin()) { %>
+    欢迎，<%= e(view.access().user().name) %>
+<% } %>
+```
+
+| 模板助手 | 说明 |
+| --- | --- |
+| `view.auth(rule)` | 权限布尔判断，等价 `access().can(rule)`；未启用 Access 时返回 `false` |
+| `view.access()` | 取 `FastAccess` 实例 |
+
+也可以在控制器先把判断结果赋值给模板，模板直接用裸变量：
+
+```js
+this.assign("canAdd", this.auth("post.add"));
+```
+
+```asp
+<% if (canAdd) { %>
+    <a href="<%= U("Article/add") %>">写文章</a>
+<% } %>
+```
+
 ### 拒绝行为
 
 | 场景 | 结果 |

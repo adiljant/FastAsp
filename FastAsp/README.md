@@ -109,7 +109,7 @@ IndexController = FastController.extend({
 - **验证**：独立验证器目录 `Validate/`（规则 / 场景 / 类级消息），规则 `required / email / url / int / number / min / max / length / in / regex / same / mobile / alpha / between`，兼容控制器内联规则
 - **上传**：扩展名校验、单文件/总大小限制、随机命名、重名避让、目录自动创建
 - **安全**：`htmlEncode / xssClean / stripTags / sqlEscape / sqlSafe / intSafe / CSRF Token`
-- **模型**：`find / select / column / count / 聚合 / insert / insertGetId / update / remove / destroy / save`，关联 `belongsTo / hasOne / hasMany / belongsToMany`；ADO 连接 ACCESS / MSSQL / MYSQL / 自定义连接串
+- **模型**：`find / select / column / count / 聚合 / insert / insertGetId / update / remove / destroy / save`，关联 `belongsTo / hasOne / hasMany / belongsToMany`；`FastCollection` 链式集合（map/filter/where/pluck/chunk/聚合）；ADO 连接 ACCESS / MSSQL / MYSQL / 自定义连接串
 - **守卫与限流**：`requireLogin / isLogin / loginUser` 登录守卫；`FastThrottle` 文件缓存固定窗口限流
 - **响应**：`success / error / jump` 自动识别 AJAX/JSON，普通请求渲染提示页（可选倒计时跳转）
 - **视图**：`<% 逻辑 %>`、`<%= 变量 %>`、`<%= e(变量) %>` 转义输出；布局默认关闭，支持 `layouts/` 母版、区块 `start/stop/section`、片段 `part`、URL 助手 `U()`

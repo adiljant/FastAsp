@@ -154,6 +154,30 @@ var roles = this.model("User").belongsToMany("Role", "user_role", "user_id", "ro
 
 > 关联模型需先在对应应用 `Models/` 中定义并注册到 `FastAsp.models`。
 
+## 数据集 Collection
+
+模型列表可包装为 `FastCollection`，提供链式集合方法（控制器 `this.collection(list)`）：
+
+```js
+var users = this.collection(this.model("User").where("status", 1).select());
+var names = users.where("city", "喀什").pluck("name");
+var active = users.filter(function (u) { return u.status === 1; });
+var total = users.sum("score");
+```
+
+| 方法 | 说明 |
+| --- | --- |
+| `all() / toArray()` | 返回原始数组 |
+| `count() / isEmpty() / isNotEmpty()` | 数量与判空 |
+| `first() / last() / get(i, def?)` | 取首 / 尾 / 指定项 |
+| `push(item) / merge(items)` | 追加 / 合并 |
+| `map(fn) / filter(fn?) / each(fn)` | 映射 / 过滤 / 遍历 |
+| `column(field, key?) / pluck(field, key?)` | 取一列，可指定键 |
+| `where(field, value)` | 按字段等值过滤 |
+| `sum / avg / max / min(field?)` | 聚合（不传字段按标量计算） |
+| `chunk(size, fn)` | 分块回调，`fn` 返回 `false` 中断 |
+| `keys() / values()` | 下标 / 值数组 |
+
 ## 模型缓存
 
 链式调用末尾加 `cache(ttl)` 即可缓存查询结果（按 SQL 为键）：

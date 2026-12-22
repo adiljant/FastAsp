@@ -155,6 +155,9 @@ FastController.prototype.error = function (msg, url, code) {
 /* 模型工厂：取注册模型实例 */
 FastController.prototype.model = function (name) { return FastAsp.model(name); };
 
+/* 包装数据集为 FastCollection */
+FastController.prototype.collection = function (items) { return FastCollection.make(items); };
+
 /* 配置读写助手 */
 FastController.prototype.config = function (key, value) { return Config(key, value); };
 

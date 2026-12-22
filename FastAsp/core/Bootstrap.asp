@@ -21,6 +21,7 @@
 <!--#include file="Upload.asp"-->
 <!--#include file="Validate.asp"-->
 <!--#include file="Model.asp"-->
+<!--#include file="Collection.asp"-->
 <!--#include file="Router.asp"-->
 <!--#include file="View.asp"-->
 <!--#include file="Controller.asp"-->
@@ -151,8 +152,8 @@ var FastAsp = (function () {
         for (var i = 0; i < files.length; i++) {
             var rel = F.joinPath(dir, files[i]);
             var text = F.readFile(rel);
-            var fn = new Function("FastAsp", "F", "Security", "FastModel", "FastDb", "FastQuery", "Json", "Cache", "Config", text);
-            fn(self, F, Security, FastModel, FastDb, FastQuery, Json, Cache, Config);
+            var fn = new Function("FastAsp", "F", "Security", "FastModel", "FastDb", "FastQuery", "FastCollection", "Json", "Cache", "Config", text);
+            fn(self, F, Security, FastModel, FastDb, FastQuery, FastCollection, Json, Cache, Config);
         }
     }
 
@@ -185,12 +186,12 @@ var FastAsp = (function () {
         if (!F.fileExists(rel)) return null;
         var text = F.readFile(rel);
         var fn = new Function(
-            "FastAsp", "F", "Security", "Validator", "FastController", "FastModel", "FastDb", "FastQuery",
+            "FastAsp", "F", "Security", "Validator", "FastController", "FastModel", "FastDb", "FastQuery", "FastCollection",
             "FastPager", "Json", "FA_Session", "FA_Cookie", "Log", "Cache", "Captcha", "FastThrottle", "Config",
             "session", "cookie", "input", "url", "dump", "captcha_check", "Request", "Response", "Server",
             "var " + ctorName + ";\n" + text + "\nreturn " + ctorName + ";"
         );
-        return fn(self, F, Security, Validator, FastController, FastModel, FastDb, FastQuery,
+        return fn(self, F, Security, Validator, FastController, FastModel, FastDb, FastQuery, FastCollection,
             FastPager, Json, FA_Session, FA_Cookie, Log, Cache, Captcha, FastThrottle, Config,
             FA_Session, FA_Cookie,
             function (n, d) { return self.request ? self.request.param(n, d) : ""; },

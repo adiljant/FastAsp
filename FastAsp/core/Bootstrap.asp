@@ -270,6 +270,9 @@ var FastAsp = (function () {
             "session", "cookie", "input", "url", "dump",
             "isset", "empty", "is_null", "is_array", "is_object", "is_string", "is_bool",
             "is_number", "is_numeric", "is_scalar", "in_array", "count", "array_key_exists", "value",
+            "trim", "ltrim", "rtrim", "strtolower", "strtoupper", "ucfirst", "strlen", "substr",
+            "str_replace", "strpos", "explode", "implode", "join", "array_keys", "array_unique",
+            "is_email", "is_url", "is_mobile", "is_alpha",
             "captcha_check", "Request", "Response", "Server",
             "var " + ctorName + ";\n" + text + "\nreturn " + ctorName + ";"
         );
@@ -281,6 +284,9 @@ var FastAsp = (function () {
             F.dump,
             isset, empty, is_null, is_array, is_object, is_string, is_bool,
             is_number, is_numeric, is_scalar, in_array, count, array_key_exists, value,
+            trim, ltrim, rtrim, strtolower, strtoupper, ucfirst, strlen, substr,
+            str_replace, strpos, explode, implode, join, array_keys, array_unique,
+            is_email, is_url, is_mobile, is_alpha,
             Captcha.check, Request, Response, Server);
     }
 

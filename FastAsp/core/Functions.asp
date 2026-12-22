@@ -128,3 +128,102 @@ function value(obj, k, def) {
     var v = obj[k];
     return (v === undefined || v === null) ? def : v;
 }
+
+/* ---------------- 字符串助手（PHP 风格） ---------------- */
+
+function trim(s) { return F.trim(s); }
+function ltrim(s) { return String(s === null || s === undefined ? "" : s).replace(/^\s+/, ""); }
+function rtrim(s) { return String(s === null || s === undefined ? "" : s).replace(/\s+$/, ""); }
+function strtolower(s) { return F.lower(s); }
+function strtoupper(s) { return F.upper(s); }
+function ucfirst(s) {
+    s = String(s === null || s === undefined ? "" : s);
+    if (s === "") return "";
+    return s.charAt(0).toUpperCase() + s.substring(1).toLowerCase();
+}
+function strlen(s) { return s === null || s === undefined ? 0 : String(s).length; }
+
+/* 子串截取；start 可为负（从尾部算），len 省略取到末尾，len 为负表示距末尾长度 */
+function substr(s, start, len) {
+    s = String(s === null || s === undefined ? "" : s);
+    var n = s.length;
+    if (start < 0) start = Math.max(0, n + start);
+    if (len === undefined) return s.substring(start);
+    if (len < 0) { var end = n + len; return s.substring(start, end < start ? start : end); }
+    return s.substring(start, start + len);
+}
+
+/* 全局替换所有出现 */
+function str_replace(search, replace, subject) {
+    var s = String(subject === null || subject === undefined ? "" : subject);
+    if (search === "") return s;
+    return s.split(String(search)).join(String(replace === null || replace === undefined ? "" : replace));
+}
+
+/* 查找子串位置；找不到返回 -1 */
+function strpos(haystack, needle, offset) {
+    var h = String(haystack === null || haystack === undefined ? "" : haystack);
+    var i = h.indexOf(String(needle), offset || 0);
+    return i;
+}
+
+/* 按分隔符拆分为数组；limit 同 PHP：正数限制元素数，负数丢弃末尾若干，0 返回整串单元素 */
+function explode(sep, str, limit) {
+    var s = String(str === null || str === undefined ? "" : str);
+    if (sep === "") return [s];
+    var parts = s.split(String(sep));
+    if (limit === undefined || limit === null) return parts;
+    if (limit > 0) {
+        if (parts.length <= limit) return parts;
+        var head = parts.slice(0, limit - 1);
+        head.push(parts.slice(limit - 1).join(String(sep)));
+        return head;
+    }
+    if (limit < 0) return parts.slice(0, Math.max(0, parts.length + limit));
+    return [s];
+}
+
+/* 数组拼接为字符串 */
+function implode(glue, arr) {
+    if (!F.isArray(arr)) return "";
+    var out = [], i;
+    for (i = 0; i < arr.length; i++) out.push(arr[i] === null || arr[i] === undefined ? "" : arr[i]);
+    return out.join(String(glue === null || glue === undefined ? "" : glue));
+}
+function join(glue, arr) { return implode(glue, arr); }
+
+/* ---------------- 数组 / 对象助手 ---------------- */
+
+/* 取对象自有键名数组 */
+function array_keys(obj) {
+    var out = [], k;
+    if (obj === null || obj === undefined) return out;
+    for (k in obj) { if (obj.hasOwnProperty(k)) out.push(k); }
+    return out;
+}
+
+/* 去重（默认宽松比较，strict 为真时全等） */
+function array_unique(arr, strict) {
+    var out = [], i, j, hit;
+    if (!F.isArray(arr)) return out;
+    for (i = 0; i < arr.length; i++) {
+        hit = false;
+        for (j = 0; j < out.length; j++) {
+            if (strict ? out[j] === arr[i] : out[j] == arr[i]) { hit = true; break; }
+        }
+        if (!hit) out.push(arr[i]);
+    }
+    return out;
+}
+
+/* ---------------- 格式校验（与验证器规则同一套正则） ---------------- */
+
+var EMAIL_RE = /^[\w\.\-\+]+@[\w\-]+(\.[\w\-]+)+$/;
+var URL_RE = /^https?:\/\/[\w\-\.]+(:\d+)?(\/[\w\-\.\?\=\&\#\/]*)?$/i;
+var MOBILE_RE = /^1[3-9]\d{9}$/;
+var ALPHA_RE = /^\w+$/;
+
+function is_email(v) { return !empty(v) && EMAIL_RE.test(F.trim(v)); }
+function is_url(v) { return !empty(v) && URL_RE.test(F.trim(v)); }
+function is_mobile(v) { return !empty(v) && MOBILE_RE.test(F.trim(v)); }
+function is_alpha(v) { return !empty(v) && ALPHA_RE.test(String(v)); }

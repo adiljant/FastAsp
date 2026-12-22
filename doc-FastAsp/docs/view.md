@@ -90,6 +90,8 @@ index: function () {
 | `input(name, def)` | 混合读取参数 |
 | `isset / empty / is_null / is_array / is_object / is_string` | 类型与变量判断，见 [助手函数](./helpers#类型与变量判断) |
 | `in_array / count / value` | 数组包含、计数、安全取值 |
+| `trim / strlen / substr / explode / implode / str_replace / strpos` | 字符串处理，见 [助手函数](./helpers#字符串助手) |
+| `array_keys / array_unique / is_email / is_url / is_mobile / is_alpha` | 数组键名、去重与格式校验 |
 | `view` | 视图助手对象（布局 / 区块 / 片段 API，见下） |
 | `view.auth(rule)` | 权限布尔判断（未启用 Access 时返回 `false`），见 [权限控制](./access) |
 | `view.access()` | 取 Access 权限组件实例 |

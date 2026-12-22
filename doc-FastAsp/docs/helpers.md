@@ -44,7 +44,7 @@ slug: /helpers
 
 ### 类型与变量判断
 
-控制器、模型、公共函数可直接调用；视图模板内置 `isset / empty / is_null / is_array / is_object / is_string / in_array / count / value`。
+控制器、模型、公共函数可直接调用；视图模板内置类型判断与常用字符串助手（`isset / empty / trim / strlen / substr / explode / implode / is_email / is_mobile` 等，见下表标注）。
 
 | 助手 | 说明 |
 | --- | --- |
@@ -68,6 +68,42 @@ if (!isset(name)) { this.error("缺少参数"); return; }
 if (empty(list))  { this.assign("list", []); }
 if (in_array(role, ["admin", "editor"], true)) { /* 有权限 */ }
 var uid = value(this.req.all(), "uid", 0);
+```
+
+### 字符串助手
+
+| 助手 | 说明 |
+| --- | --- |
+| `trim(s)` | 去首尾空白 |
+| `ltrim(s)` / `rtrim(s)` | 去左 / 右空白 |
+| `strtolower(s)` / `strtoupper(s)` | 大小写转换 |
+| `ucfirst(s)` | 首字母大写，其余转小写 |
+| `strlen(s)` | 字符长度；`null / undefined` 为 `0` |
+| `substr(s, start, len?)` | 子串；`start` 可为负（从尾部算），`len` 省略取到末尾，`len` 为负表示距末尾长度 |
+| `str_replace(search, replace, subject)` | 全局替换所有出现 |
+| `strpos(haystack, needle, offset?)` | 查找子串位置，找不到返回 `-1` |
+| `explode(sep, str, limit?)` | 按分隔符拆分为数组；`limit` 同 PHP（正数限元素数，负数丢末尾若干，`0` 返回整串单元素） |
+| `implode(glue, arr)` / `join(glue, arr)` | 数组拼接为字符串 |
+
+### 数组助手
+
+| 助手 | 说明 |
+| --- | --- |
+| `array_keys(obj)` | 取对象自有键名数组 |
+| `array_unique(arr, strict?)` | 去重；`strict=true` 全等比较 |
+
+### 格式校验
+
+| 助手 | 说明 |
+| --- | --- |
+| `is_email(v)` | 邮箱格式（与验证器 `email` 规则同一套正则） |
+| `is_url(v)` | `http / https` URL |
+| `is_mobile(v)` | 中国大陆手机号 `1[3-9]` 开头 11 位 |
+| `is_alpha(v)` | 仅字母、数字、下划线 |
+
+```js
+var parts = explode(",", trim(input("tags")));
+if (is_email(email)) { this.assign("email", email); }
 ```
 
 ```js

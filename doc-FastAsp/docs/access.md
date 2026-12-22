@@ -93,6 +93,53 @@ if (this.auth("post.add")) { /* 显示发帖按钮 */ }
 if (this.access().can("post.add")) { /* ... */ }
 ```
 
+## 权限存数据库（用户组表）
+
+除了在配置 `groups` 里写死权限，还可以把组权限落到数据库。配置 `access.db` 为**用户组表名**（自动拼接 `database.prefix` 表前缀）后，`rights()` 按当前组名查库，查不到再回落配置 `groups`。
+
+### 配置
+
+```js
+access: {
+    enabled: true,
+    db: "usergroup",        /* 用户组表名；留空则只读配置 groups */
+    groups: { guest: [], admin: ["*"] }   /* 数据库查不到时的回落 */
+}
+```
+
+### 表结构示例
+
+| 字段 | 说明 |
+| --- | --- |
+| `id` | 主键 |
+| `name` | 组名，与登录用户对象里的 `group` 字段对应 |
+| `rights` | 权限串，逗号或竖线分隔，支持 `post.*` 通配与 `*` |
+| `allow_ip` | 可选，该组额外的 IP 白名单，逗号 / 竖线分隔，并入 `ipAllow` |
+
+```sql
+CREATE TABLE usergroup (
+    id      INT IDENTITY(1,1) PRIMARY KEY,
+    name    VARCHAR(32) NOT NULL,
+    rights  VARCHAR(255) DEFAULT '',
+    allow_ip VARCHAR(255) DEFAULT ''
+);
+
+INSERT INTO usergroup (name, rights, allow_ip) VALUES
+('user',   'post.view, comment.add',                 ''),
+('editor', 'post.add, post.edit|post.*',             '127.0.0.1, 192.168.*'),
+('admin',  '*',                                       '');
+```
+
+### 读取规则
+
+1. 取当前用户组 `group()`；
+2. 配了 `db` 且数据库可用时，按 `name = 组名` 查组表，解析 `rights`（逗号 / 竖线分隔，去空白）；
+3. 组表查不到、或 `rights` 为空，回落配置 `groups[组名]`；
+4. 数据库行的 `allow_ip` 与配置 `ipAllow` 合并后参与 IP 白名单判断；
+5. 同一请求内按组缓存权限，不重复查库。
+
+> 组表的 `rights` 写法与配置 `groups` 完全一致：精确 `post.add`、前缀通配 `post.*`、`*` 全放行。
+
 ## 在视图模板中使用
 
 模板里通过 `view.auth(rule)` 只做布尔判断，控制按钮、菜单、字段的显隐（不会终止请求）：
@@ -244,7 +291,7 @@ LoginController = FastController.extend({
         }
 
         var user = this.model("User").where("username", this.req.post("username")).find();
-        if (!user || user.password !== this.req.post("password")) {
+        if (!user || !password_verify(this.req.post("password"), user.password)) {
             this.error("账号或密码错误");
             return;
         }

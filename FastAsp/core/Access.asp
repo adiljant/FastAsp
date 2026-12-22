@@ -18,11 +18,14 @@
  *   }
  * ========================================================================== */
 
-function FastAccess(cfg, request, response, router) {
+function FastAccess(cfg, request, response, router, db) {
     this.cfg = cfg || {};
     this.req = request;
     this.res = response;
     this.router = router;
+    this.db = db || null;            /* FastDb 实例，由 Bootstrap 装配（可空） */
+    this._rightsCache = null;        /* 当前请求内按组缓存权限 */
+    this._dbAllowIp = [];           /* 数据库组附带的 IP 白名单 */
 }
 
 /* ------------------------------ 登录态 ------------------------------ */
@@ -42,6 +45,8 @@ FastAccess.prototype.login = function (user) {
 
 /* 退出：清空用户与全部访问令牌 */
 FastAccess.prototype.logout = function () {
+    this._rightsCache = null;
+    this._dbAllowIp = [];
     FA_Session(this._userKey(), null);
     try {
         var keys = Session.Contents;
@@ -66,10 +71,47 @@ FastAccess.prototype.group = function () {
 };
 FastAccess.prototype.isSuper = function () { return this.group() === (this.cfg.super || "admin"); };
 
-/* 当前用户组的权限列表 */
+/* 权限 / IP 串拆分：逗号或竖线分隔，去空白 */
+FastAccess.prototype._parseRights = function (str) {
+    var out = [], parts = String(str || "").split(/[,|]/), i;
+    for (i = 0; i < parts.length; i++) {
+        var p = F.trim(parts[i]);
+        if (p) out.push(p);
+    }
+    return out;
+};
+
+/* 数据库用户组表名（含表前缀）；未配 db 返回空串 */
+FastAccess.prototype._dbTable = function () {
+    var t = this.cfg.db;
+    if (!t) return "";
+    var prefix = (this.db && this.db.cfg && this.db.cfg.prefix) || "";
+    return prefix + t;
+};
+
+/* 当前用户组的权限数组：先查数据库用户组表，查不到回落配置 groups */
 FastAccess.prototype.rights = function () {
-    var groups = this.cfg.groups || {};
-    return groups[this.group()] || [];
+    var g = this.group();
+    if (this._rightsCache && this._rightsCache.group === g) return this._rightsCache.rights;
+
+    var rights = [], table = this._dbTable();
+    if (table && this.db) {
+        try {
+            var gName = Security.sqlSafe(g);
+            var rs = this.db.query("SELECT rights, allow_ip FROM " + this.db.q(table) + " WHERE name='" + gName + "'");
+            var row = this.db.one(rs);
+            if (row) {
+                rights = this._parseRights(row.rights);
+                this._dbAllowIp = this._parseRights(row.allow_ip);
+            }
+        } catch (e) { Log.error("Access 权限读取失败: " + e.description); }
+    }
+    if (!rights.length) {
+        var groups = this.cfg.groups || {};
+        rights = groups[g] || [];
+    }
+    this._rightsCache = { group: g, rights: rights };
+    return rights;
 };
 
 /* ------------------------------ 权限判断 ------------------------------ */
@@ -254,7 +296,9 @@ FastAccess.prototype._ipMatch = function (ip, pattern) {
 /* 检查 IP：先黑名单，后白名单（白名单非空即只允许名单内） */
 FastAccess.prototype.checkIp = function () {
     var ip = this.req.ip();
-    var deny = this.cfg.ipDeny || [], allow = this.cfg.ipAllow || [], i;
+    var deny = this.cfg.ipDeny || [], i;
+    var allow = (this.cfg.ipAllow || []).concat(this._dbAllowIp);
+    this.rights();   /* 触发组权限与数据库 allow_ip 读取 */
     for (i = 0; i < deny.length; i++) {
         if (this._ipMatch(ip, deny[i])) return this.deny(403, "IP 已被禁止访问");
     }

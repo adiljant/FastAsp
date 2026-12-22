@@ -173,7 +173,8 @@ AppConfig = {
 | `session` | `FastAspUser` | 登录用户存放的会话键 |
 | `uid` / `group` | `uid` / `group` | 用户对象中的主键、用户组字段名 |
 | `guest` / `super` | `guest` / `admin` | 未登录组、超级组名 |
-| `groups` | `{}` | 组名 → 权限列表（`*` 全放行，`post.*` 前缀通配） |
+| `db` | `""` | 用户组表名（拼表前缀）；配了则按组名查库取 `rights`，查不到回落 `groups` |
+| `groups` | `{}` | 组名 → 权限列表（`*` 全放行，`post.*` 前缀通配）；数据库查不到时回落 |
 | `loginUrl` / `denyUrl` | `""` | 未登录 / 无权限页面跳转地址 |
 | `token` | `false` | 是否启用按动作隔离的 CSRF 令牌 |
 | `tokenKey` | `_token` | 令牌表单字段名 |

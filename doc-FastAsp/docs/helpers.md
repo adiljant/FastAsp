@@ -20,6 +20,9 @@ slug: /helpers
 | `dump(obj)` | `dump(obj)` | 对象转字符串，便于调试输出 |
 | `now()` | `now()` | 当前时间字符串 `yyyy-MM-dd HH:mm:ss` |
 | `captcha_check(code)` | `captcha_check(code)` | 验证码校验，等价 `Captcha.check` |
+| `md5(str)` | `md5(str)` | MD5 十六进制摘要，等价 `Hash.md5` |
+| `password_hash(plain)` | `password_hash(plain)` | 加盐口令哈希，等价 `Hash.password_hash` |
+| `password_verify(plain, stored)` | `password_verify(plain, stored)` | 口令校验，等价 `Hash.password_verify` |
 
 ### 路由内省
 
@@ -130,6 +133,7 @@ config({ "debug": false, "cache.ttl": 1800 });  // 批量写
 | `Security.sqlEscape(v)` / `Security.sqlSafe(v)` | SQL 转义 / 转义并剥离注释 |
 | `Security.intSafe(v)` | 强制整型转换 |
 | `Security.token()` / `Security.field()` / `Security.checkCsrf(v)` | CSRF Token |
+| `Hash.md5(s)` / `Hash.password_hash(p)` / `Hash.password_verify(p, h)` | 摘要与口令哈希，见 [安全组件](./security#密码哈希hash) |
 
 ## 控制器内等价助手
 

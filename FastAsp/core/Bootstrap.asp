@@ -10,6 +10,7 @@
 <!--#include file="Session.asp"-->
 <!--#include file="Cookie.asp"-->
 <!--#include file="Security.asp"-->
+<!--#include file="Hash.asp"-->
 <!--#include file="Json.asp"-->
 <!--#include file="Pager.asp"-->
 <!--#include file="Log.asp"-->
@@ -101,6 +102,7 @@ var FastAsp = (function () {
             group: "group",
             guest: "guest",
             super: "admin",
+            db: "",                  /* 用户组表名；配了则按组名查库取权限，查不到回落 groups */
             groups: { guest: [], user: [], editor: [], admin: ["*"] },
             loginUrl: "",
             denyUrl: "",
@@ -171,7 +173,7 @@ var FastAsp = (function () {
             Log: Log, FA_Session: FA_Session, FA_Cookie: FA_Cookie, Captcha: Captcha,
             FastModel: FastModel, FastDb: FastDb, FastQuery: FastQuery,
             FastCollection: FastCollection, FastThrottle: FastThrottle, Config: Config,
-            FastAccess: FastAccess
+            FastAccess: FastAccess, Hash: Hash
         };
     }
 
@@ -255,12 +257,12 @@ var FastAsp = (function () {
         if (!F.fileExists(rel)) return null;
         var text = F.readFile(rel);
         var fn = new Function(
-            "FastAsp", "F", "Security", "Validator", "FastController", "FastAuthController", "FastAccess", "FastModel", "FastDb", "FastQuery", "FastCollection",
+            "FastAsp", "F", "Security", "Hash", "Validator", "FastController", "FastAuthController", "FastAccess", "FastModel", "FastDb", "FastQuery", "FastCollection",
             "FastPager", "Json", "FA_Session", "FA_Cookie", "Log", "Cache", "Captcha", "FastThrottle", "Config",
             "session", "cookie", "input", "url", "dump", "captcha_check", "Request", "Response", "Server",
             "var " + ctorName + ";\n" + text + "\nreturn " + ctorName + ";"
         );
-        return fn(self, F, Security, Validator, FastController, FastAuthController, FastAccess, FastModel, FastDb, FastQuery, FastCollection,
+        return fn(self, F, Security, Hash, Validator, FastController, FastAuthController, FastAccess, FastModel, FastDb, FastQuery, FastCollection,
             FastPager, Json, FA_Session, FA_Cookie, Log, Cache, Captcha, FastThrottle, Config,
             FA_Session, FA_Cookie,
             function (n, d) { return self.request ? self.request.param(n, d) : ""; },
@@ -324,6 +326,7 @@ var FastAsp = (function () {
         if (dbCfg && (dbCfg.connstr || dbCfg.path || dbCfg.server)) {
             try { self.db = new FastDb(dbCfg); } catch (e) { self.db = null; Log.error("DB 连接失败: " + e.description); }
         }
+        if (self.access) self.access.db = self.db;
 
         loadAppModels(route.app);
         loadAppValidates(route.app);

@@ -35,6 +35,15 @@ function now() { return F.now(); }
 /* 验证码校验 */
 function captcha_check(code) { return Captcha.check(code); }
 
+/* 密码哈希：返回 $fa$<salt>$<digest> 存储串 */
+function password_hash(plain) { return Hash.password_hash(plain); }
+
+/* 校验明文与存储哈希是否匹配 */
+function password_verify(plain, stored) { return Hash.password_verify(plain, stored); }
+
+/* MD5 十六进制摘要 */
+function md5(str) { return Hash.md5(str); }
+
 /* ---------------- 路由内省 ---------------- */
 
 /* 当前应用名 */

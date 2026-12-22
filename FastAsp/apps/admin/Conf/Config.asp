@@ -1,21 +1,110 @@
 /* ==========================================================================
- * admin 应用配置（ThinkPHP 风格分组）
+ * admin 后台管理 · 默认配置（ThinkPHP 风格分组，覆盖核心默认值）
+ * 后台默认走 FastAuthController 登录守卫（控制器内声明 sessionKey /
+ * guestActions）；需要细粒度权限时再打开 access 分组。
  * ========================================================================== */
+
 AppConfig = {
-    debug: true,
+
+    /* ---------------- 应用扁平项 ---------------- */
+    debug: true,                    /* 上线前改为 false */
     charset: "utf-8",
 
-    view: { layout: "layout" },
+    /* ---------------- 路由 ---------------- */
+    route: {
+        controllerKey: "c",
+        actionKey: "a",
+        groupKey: "g",
+        routeMap: {},
+        urlSuffix: "html,htm",
+        urlSuffixOut: ".html"
+    },
 
+    /* ---------------- 数据库 ---------------- */
     database: {
         type: "ACCESS",
         provider: "Microsoft.Jet.OLEDB.4.0",
-        path: "public/data/app.mdb"
+        path: "public/data/app.mdb",
+        server: "", name: "", user: "", password: "", connstr: "",
+        driver: "MySQL ODBC 8.0 Driver",
+        prefix: "fa_",
+        pk: "id"
     },
 
+    /* ---------------- 视图 ---------------- */
+    view: {
+        layout: "layout",
+        layoutDir: "",
+        contentName: "__content"
+    },
+
+    /* ---------------- 上传（后台收紧类型与大小） ---------------- */
+    upload: {
+        savePath: "public/uploads/admin",
+        allowExt: "jpg,png,gif,bmp,webp,pdf,doc,docx,xls,xlsx",
+        maxSize: "5Mb",
+        maxFileSize: "5Mb",
+        charset: "utf-8",
+        overwrite: false,
+        randomName: true
+    },
+
+    /* ---------------- 缓存（后台短 TTL，避免数据陈旧） ---------------- */
     cache: {
         path: "public/cache",
         prefix: "fa_admin_",
         ttl: 1800
+    },
+
+    /* ---------------- Session / Cookie ---------------- */
+    session: {
+        prefix: "admin_"
+    },
+    cookie: {
+        path: "/admin",
+        httponly: true,
+        secure: false               /* HTTPS 站点置 true */
+    },
+
+    /* ---------------- 验证码（后台登录用） ---------------- */
+    captcha: {
+        length: 4,
+        width: 120,
+        height: 40,
+        charset: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+        sessionKey: "FastAspCaptcha",
+        expire: 600
+    },
+
+    /* ---------------- 安全 ---------------- */
+    security: {
+        xss: true,
+        csrf: true
+    },
+
+    /* ---------------- 权限控制 Access（细粒度权限，按需打开） ---------------- */
+    /* 后台默认用 FastAuthController 只判断登录；开启 enabled 后可按组 / 规则
+       控制按钮与动作，用户组权限可落库（db）或写在 groups。 */
+    access: {
+        enabled: false,
+        session: "AdminUser",
+        uid: "uid",
+        group: "group",
+        guest: "guest",
+        super: "admin",
+        db: "usergroup",               /* 配了则按组名查库取 rights，查不到回落 groups */
+        groups: {
+            guest:  [],
+            editor: ["post.edit", "comment.delete"],
+            admin:  ["*"]
+        },
+        loginUrl: "Admin/login",       /* 未登录跳转（路由路径） */
+        denyUrl: "",
+        token: true,                   /* 后台写操作按动作隔离令牌 */
+        tokenKey: "_token",
+        tokenTtl: 7200,
+        tokenOnce: true,
+        ipAllow: [],                   /* 内网后台可填 ["192.168.*", "10.0.0.0/8"] */
+        ipDeny: []
     }
 };

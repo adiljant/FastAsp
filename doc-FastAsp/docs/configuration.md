@@ -78,6 +78,18 @@ AppConfig = {
 };
 ```
 
+## 各应用预置配置
+
+示例工程按应用角色各带一份 `Conf/Config.asp`，未写出的键继承核心默认值：
+
+| 应用 | 定位 | 视图布局 | 缓存前缀 | 关键差异 |
+| --- | --- | --- | --- | --- |
+| `home` | 前台门户 | 开启 `layout` | `fa_home_` | 图片上传、表单 CSRF 开启、Access 默认关闭 |
+| `admin` | 后台管理 | 开启 `layout` | `fa_admin_` | 短 TTL、上传收紧到图片/文档、令牌与内网 IP 白名单预留、Access 按需打开 |
+| `api` | 接口 JSON | 关闭（`layout: ""`） | `fa_api_` | 纯 JSON、关闭表单 CSRF、令牌可复用、短 TTL 数据缓存 |
+
+三份配置均覆盖 `route / database / view / upload / cache / session / cookie / captcha / security / access` 全分组，可直接对照修改。
+
 ## 路由配置项
 
 | 键 | 默认值 | 说明 |

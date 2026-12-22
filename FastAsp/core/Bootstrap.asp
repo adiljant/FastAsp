@@ -89,8 +89,8 @@ var FastAsp = (function () {
         for (var i = 0; i < files.length; i++) {
             var rel = F.joinPath(dir, files[i]);
             var text = F.readFile(rel);
-            var fn = new Function("FastAsp", "F", "Security", "FastModel", "FastDb", text);
-            fn(self, F, Security, FastModel, FastDb);
+            var fn = new Function("FastAsp", "F", "Security", "FastModel", "FastDb", "Json", text);
+            fn(self, F, Security, FastModel, FastDb, Json);
         }
     }
 
@@ -110,11 +110,12 @@ var FastAsp = (function () {
         if (!F.fileExists(rel)) return null;
         var text = F.readFile(rel);
         var fn = new Function(
-            "FastAsp", "F", "Security", "Validator", "FA_Session", "FA_Cookie",
-            "Request", "Response", "Server",
+            "FastAsp", "F", "Security", "Validator", "FastController", "FastModel", "FastDb",
+            "Json", "FA_Session", "FA_Cookie", "Request", "Response", "Server",
             "var " + ctorName + ";\n" + text + "\nreturn " + ctorName + ";"
         );
-        return fn(self, F, Security, Validator, FA_Session, FA_Cookie, Request, Response, Server);
+        return fn(self, F, Security, Validator, FastController, FastModel, FastDb,
+            Json, FA_Session, FA_Cookie, Request, Response, Server);
     }
 
     function run(options) {

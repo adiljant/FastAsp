@@ -48,25 +48,26 @@ FastView.prototype.routeController = function () {
 /* 模板文本 -> 可执行 JScript 代码 */
 FastView.prototype._compile = function (text) {
     text = String(text || "").replace(/<%@[\s\S]*?%>/g, "");
-    var code = "var viewData=$;var __out=[];\n";
+    var body = "";
     var re = /<%([\s\S]*?)%>/g;
     var last = 0, m;
     while ((m = re.exec(text)) !== null) {
         if (m.index > last) {
-            code += "__out.push(" + F.jsStringLiteral(text.substring(last, m.index)) + ");\n";
+            body += "__out.push(" + F.jsStringLiteral(text.substring(last, m.index)) + ");\n";
         }
-        var body = m[1];
-        if (body.charAt(0) === "=") {
-            code += "__out.push(String(" + body.substring(1) + "));\n";
+        var chunk = m[1];
+        if (chunk.charAt(0) === "=") {
+            body += "__out.push(String(" + chunk.substring(1) + "));\n";
         } else {
-            code += body + "\n";
+            body += chunk + "\n";
         }
         last = re.lastIndex;
     }
     if (last < text.length) {
-        code += "__out.push(" + F.jsStringLiteral(text.substring(last)) + ");\n";
+        body += "__out.push(" + F.jsStringLiteral(text.substring(last)) + ");\n";
     }
-    code += "return __out.join('');";
+    /* with($) 让模板中的裸数据变量（title/list/...）解析到注入对象 */
+    var code = "var viewData=$;var __out=[];\nwith ($) {\n" + body + "\n}\nreturn __out.join('');";
     return code;
 };
 

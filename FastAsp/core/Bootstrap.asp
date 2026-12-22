@@ -14,6 +14,7 @@
 <!--#include file="Pager.asp"-->
 <!--#include file="Log.asp"-->
 <!--#include file="Cache.asp"-->
+<!--#include file="Throttle.asp"-->
 <!--#include file="Captcha.asp"-->
 <!--#include file="Request.asp"-->
 <!--#include file="Response.asp"-->
@@ -185,12 +186,12 @@ var FastAsp = (function () {
         var text = F.readFile(rel);
         var fn = new Function(
             "FastAsp", "F", "Security", "Validator", "FastController", "FastModel", "FastDb", "FastQuery",
-            "FastPager", "Json", "FA_Session", "FA_Cookie", "Log", "Cache", "Captcha", "Config",
+            "FastPager", "Json", "FA_Session", "FA_Cookie", "Log", "Cache", "Captcha", "FastThrottle", "Config",
             "session", "cookie", "input", "url", "dump", "captcha_check", "Request", "Response", "Server",
             "var " + ctorName + ";\n" + text + "\nreturn " + ctorName + ";"
         );
         return fn(self, F, Security, Validator, FastController, FastModel, FastDb, FastQuery,
-            FastPager, Json, FA_Session, FA_Cookie, Log, Cache, Captcha, Config,
+            FastPager, Json, FA_Session, FA_Cookie, Log, Cache, Captcha, FastThrottle, Config,
             FA_Session, FA_Cookie,
             function (n, d) { return self.request ? self.request.param(n, d) : ""; },
             function (p, pr) { return self.router ? self.router.buildUrl(p, pr) : "#"; },

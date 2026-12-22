@@ -68,12 +68,13 @@ this.display("Article/show");        // 默认母版
 this.display("Article/show", null);   // 不套母版
 ```
 
-### fetch(template)
+### fetch(template, withLayout)
 
-仅渲染模板返回字符串，不直接输出：
+仅渲染模板返回字符串，不直接输出；`withLayout=false` 时跳过布局：
 
 ```js
 var html = this.fetch("Article/item");
+var bare = this.fetch("Article/item", false);
 ```
 
 ### redirect(url)
@@ -178,6 +179,38 @@ if (!this.checkCaptcha(this.req.post("captcha"))) {
 }
 ```
 
+### 登录守卫
+
+| 方法 | 说明 |
+| --- | --- |
+| `isLogin(sessionKey?)` | 是否已登录，默认会话键 `FastAspUid`，可传 `AdminLogin` 等自定义键 |
+| `loginUser(sessionKey?)` | 读取当前登录标识（会话值） |
+| `requireLogin(loginUrl?, sessionKey?)` | 未登录跳转到 `loginUrl` 并结束响应；返回是否通过 |
+
+```js
+beforeAction: function () {
+    if (!this.requireLogin("/admin.asp/Index/login", "AdminLogin")) return;
+}
+```
+
+### 限流（Throttle）
+
+全局 `FastThrottle` 为文件缓存固定窗口限流器，常用于登录、提交等接口防爆破：
+
+```js
+// 同一 key 60 秒内最多 5 次
+if (!FastThrottle.check("login:" + this.req.ip(), 5, 60)) {
+    this.error("操作过于频繁，请稍后再试");
+    return;
+}
+```
+
+| 方法 | 说明 |
+| --- | --- |
+| `FastThrottle.check(key, max, windowSec)` | 当前窗口是否允许通过 |
+| `FastThrottle.remaining(key, max, windowSec)` | 窗口内剩余可用次数 |
+| `FastThrottle.reset(key)` | 清空计数 |
+
 ### 布局 layout
 
 在控制器中设置 `this.layout` 可覆盖默认布局；`display(template, layout)` 的参数优先级最高：
@@ -239,20 +272,25 @@ this.assign("home", url("Index/index"));
 Log.debug(dump(this.req.all()));
 ```
 
-### success(msg, url)
+### jump(status, msg, url?, code?)
 
-**自动判断请求类型**：Ajax / JSON 请求直接返回 JSON `{ code: 1, msg, url }`；普通请求把提示写入 Flash（Session）后跳转到 `url`：
+统一提示页（对齐 FastPHP `renderResult`）：页面模式展示 `msg`，传了 `url` 则 3 秒后自动跳转并给出链接；`status` 为 `0` 表示成功。
+
+### success(msg, url?)
+
+**自动判断请求类型**：Ajax / JSON 请求返回 JSON `{ code: 1, msg, url, data }`；普通请求渲染提示页，`url` 存在时倒计时跳转：
 
 ```js
 this.success("提交成功", this.router.buildUrl("Index/index"));
 ```
 
-### error(msg, code)
+### error(msg, url?, code?)
 
-**自动判断请求类型**：Ajax / JSON 请求返回 JSON `{ code: 0, msg, data: null }`；普通请求输出友好错误页并结束响应：
+**自动判断请求类型**：Ajax / JSON 请求返回 JSON `{ code: 0, msg, data: null }`；普通请求渲染错误提示页，`url` 存在时倒计时跳转，`code` 为业务状态码（默认 200）：
 
 ```js
 this.error("用户名或密码错误");
+this.error("登录已过期", this.router.buildUrl("Index/login"));
 ```
 
 ### beforeAction()

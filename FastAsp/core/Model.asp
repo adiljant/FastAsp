@@ -495,3 +495,47 @@ FastModel.prototype.selectWhere = function (where, order, limit) {
     if (limit) q.limit(limit);
     return q.select();
 };
+
+/* ----------------------------- 关联关系 ----------------------------- */
+
+/* 取关联模型实例（按注册名，经 FastAsp.model 解析） */
+FastModel.prototype._related = function (name) {
+    return FastAsp.model(name);
+};
+
+/* belongsTo：当前记录外键 foreignKey 指向关联表主键 ownerKey；返回关联单条记录 */
+FastModel.prototype.belongsTo = function (name, foreignKey, ownerKey, row) {
+    var rel = this._related(name);
+    if (!rel || !row) return null;
+    var ok = ownerKey || rel.pk;
+    var val = row[foreignKey];
+    if (val === null || val === undefined) return null;
+    return rel.query().where(ok, "=", val).find();
+};
+
+/* hasMany：关联表外键 foreignKey 指向当前表主键 localKey；返回记录列表 */
+FastModel.prototype.hasMany = function (name, foreignKey, localKey, row) {
+    var rel = this._related(name);
+    if (!rel || !row) return [];
+    var lk = localKey || this.pk;
+    return rel.query().where(foreignKey, "=", row[lk]).select();
+};
+
+/* hasOne：同 hasMany，但只取第一条 */
+FastModel.prototype.hasOne = function (name, foreignKey, localKey, row) {
+    var list = this.hasMany(name, foreignKey, localKey, row);
+    return list.length ? list[0] : null;
+};
+
+/* belongsToMany：经中间表 pivotTable 关联；localField 为中间表存当前键的字段，
+ * relatedField 为中间表存关联键的字段；返回关联记录列表 */
+FastModel.prototype.belongsToMany = function (name, pivotTable, localField, relatedField, row) {
+    var rel = this._related(name);
+    if (!rel || !row) return [];
+    var pq = new FastQuery(this.db, pivotTable, this.prefix, "");
+    var rows = pq.where(localField, "=", row[this.pk]).select();
+    var ids = [], i;
+    for (i = 0; i < rows.length; i++) ids.push(rows[i][relatedField]);
+    if (!ids.length) return [];
+    return rel.query().where(rel.pk, "IN", ids).select();
+};

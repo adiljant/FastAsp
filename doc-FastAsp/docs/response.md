@@ -74,4 +74,4 @@ this.res.download("public/uploads/report.pdf", "报告.pdf");
 | --- | --- |
 | `this.json(data, code)` | `res.json(data, code)` |
 | `this.redirect(url)` | `res.redirect(url)` |
-| `this.error(msg)` | Ajax 走 `res.json`，否则错误页 + `res.end()` |
+| `this.success / this.error / this.jump` | Ajax / JSON 走 `res.json`，否则渲染提示页（可选 URL 倒计时跳转）+ `res.end()` |

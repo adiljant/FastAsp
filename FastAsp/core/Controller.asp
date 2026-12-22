@@ -24,6 +24,28 @@ FastController.prototype.session = function (k, v) { return FA_Session(k, v); };
 /* Cookie 读写：cookie(name) 读 / cookie(name, value, opts) 写 / cookie(name, null) 删 */
 FastController.prototype.cookie = function (n, v, opts) { return FA_Cookie(n, v, opts); };
 
+/* ---- 鉴权守卫 ---- */
+/* 是否已登录（默认会话键 FastAspUid，可传自定义键如 AdminLogin） */
+FastController.prototype.isLogin = function (sessionKey) {
+    return !!FA_Session(sessionKey || "FastAspUid");
+};
+
+/* 读取当前登录标识（会话值） */
+FastController.prototype.loginUser = function (sessionKey) {
+    return FA_Session(sessionKey || "FastAspUid");
+};
+
+/* 要求登录：未登录跳转 loginUrl 并结束响应；返回是否通过 */
+FastController.prototype.requireLogin = function (loginUrl, sessionKey) {
+    var k = sessionKey || "FastAspUid";
+    if (!FA_Session(k)) {
+        if (loginUrl) this.res.redirect(loginUrl);
+        this.res.end();
+        return false;
+    }
+    return true;
+};
+
 /* 缓存读写：cache(key) 读 / cache(key, value, ttl) 写 */
 FastController.prototype.cache = function (k, v, ttl) {
     if (v === undefined) return Cache.get(k);
@@ -96,26 +118,38 @@ FastController.prototype.validate = function (name, data) {
     return new Validator(rules, data || this.req.all(), options);
 };
 
-/* 成功提示：Ajax 直接返回 JSON；否则 Flash 存 Session 后跳转 */
+/* 统一提示页（对齐 FastPHP renderResult）：页面模式展示 msg，url 存在时 3 秒后自动跳转 */
+FastController.prototype.jump = function (status, msg, url, code) {
+    var title = status === 0 ? "操作成功" : "提示";
+    var msgHtml = Security.htmlEncode(String(msg || ""));
+    var urlHtml = url ? Security.htmlEncode(String(url)) : "";
+    var head = urlHtml ? "<meta http-equiv='refresh' content='3;url=" + urlHtml + "'>" : "";
+    var link = urlHtml
+        ? "<p><a href='" + urlHtml + "'>如果没有自动跳转，请点击这里</a></p>"
+        : "<p><a href='javascript:history.back()'>返回上一页</a></p>";
+    this.res.status(code || 200);
+    this.res.write("<!DOCTYPE html><html><head><meta charset='utf-8'>" + head +
+        "<title>" + title + "</title></head><body style='font-family:-apple-system,sans-serif;text-align:center;padding:80px 20px;color:#333;'>" +
+        "<h2>" + msgHtml + "</h2>" + link + "</body></html>");
+    this.res.end();
+};
+
+/* 成功提示：Ajax / JSON 返回 JSON；否则跳提示页（可选 url 自动跳转） */
 FastController.prototype.success = function (msg, url) {
     if (this.req.isAjax() || this.req.isJson()) {
         this.json({ code: 1, msg: msg, url: url || "", data: null });
         return;
     }
-    FA_Session("FastAspFlash", Json.stringify({ type: "success", msg: msg }));
-    if (url) this.res.redirect(url);
+    this.jump(0, msg, url, 200);
 };
 
-/* 失败提示：Ajax / JSON 请求返回 JSON，否则输出简单错误页 */
-FastController.prototype.error = function (msg, code) {
+/* 失败提示：Ajax / JSON 返回 JSON；否则跳提示页（可选 url 自动跳转） */
+FastController.prototype.error = function (msg, url, code) {
     if (this.req.isAjax() || this.req.isJson()) {
         this.json({ code: code || 0, msg: msg, data: null });
         return;
     }
-    this.res.status(code || 200);
-    this.res.write("<div style='padding:20px;font-family:sans-serif'><h3>提示</h3><p>" +
-        Security.htmlEncode(msg) + "</p><p><a href='javascript:history.back()'>返回上一页</a></p></div>");
-    this.res.end();
+    this.jump(1, msg, url, code || 200);
 };
 
 /* 模型工厂：取注册模型实例 */

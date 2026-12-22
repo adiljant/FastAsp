@@ -129,6 +129,31 @@ model.remove(5);
 model.destroy([1, 2, 3]);
 ```
 
+## 关联关系
+
+关联方法基于已取出的记录行查询，经 `FastAsp.model(注册名)` 解析关联模型：
+
+| 方法 | 说明 |
+| --- | --- |
+| `belongsTo(name, foreignKey, ownerKey, row)` | 当前记录外键指向关联表主键，返回关联单条记录 |
+| `hasMany(name, foreignKey, localKey, row)` | 关联表外键指向当前表主键，返回记录列表 |
+| `hasOne(name, foreignKey, localKey, row)` | 同 `hasMany`，只取第一条 |
+| `belongsToMany(name, pivotTable, localField, relatedField, row)` | 经中间表关联，返回关联记录列表 |
+
+```js
+// Article 属于 User：articles.user_id -> users.id
+var article = this.model("Article").find(id);
+var author = this.model("Article").belongsTo("User", "user_id", "id", article);
+
+// User 拥有多篇文章：articles.user_id -> users.id
+var articles = this.model("User").hasMany("Article", "user_id", "id", user);
+
+// 经中间表 user_role 关联角色
+var roles = this.model("User").belongsToMany("Role", "user_role", "user_id", "role_id", user);
+```
+
+> 关联模型需先在对应应用 `Models/` 中定义并注册到 `FastAsp.models`。
+
 ## 模型缓存
 
 链式调用末尾加 `cache(ttl)` 即可缓存查询结果（按 SQL 为键）：

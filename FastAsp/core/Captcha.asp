@@ -1,0 +1,106 @@
+/* ==========================================================================
+ * FastAsp / Captcha.asp
+ * 验证码：纯 SVG 输出（不依赖 AspJpeg / GDI 等第三方组件），码值存 Session
+ * 配置（ThinkPHP 风格 captcha 分组）：
+ *   captcha: { length: 4, width: 120, height: 40, charset: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+ *              sessionKey: "FastAspCaptcha", expire: 600 }
+ * 用法：
+ *   页面：<img src="/captcha.asp" onclick="this.src='/captcha.asp?_='+Math.random()" />
+ *   校验：if (!Captcha.check(this.req.post("captcha"))) { this.error("验证码错误"); return; }
+ * ========================================================================== */
+
+var Captcha = (function () {
+
+    function cfg() {
+        var c = (typeof Config === "function") ? Config("captcha") : null;
+        return F.extend({
+            length: 4,
+            width: 120,
+            height: 40,
+            charset: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+            sessionKey: "FastAspCaptcha",
+            expire: 600
+        }, c || {});
+    }
+
+    function randomCode(len) {
+        var set = cfg().charset, out = "", i;
+        for (i = 0; i < len; i++) {
+            out += set.charAt(Math.floor(Math.random() * set.length));
+        }
+        return out;
+    }
+
+    /* 取当前码；不存在则生成 */
+    function generate() {
+        var c = cfg();
+        var code = FA_Session(c.sessionKey);
+        if (!code) {
+            code = randomCode(c.length);
+            FA_Session(c.sessionKey, code);
+        }
+        return code;
+    }
+
+    /* 校验（不区分大小写）；校验通过后立即销毁，防止重放 */
+    function check(input) {
+        var c = cfg();
+        var saved = FA_Session(c.sessionKey);
+        if (!saved) return false;
+        var ok = F.lower(String(input || "")) === F.lower(saved);
+        FA_Session(c.sessionKey, null);
+        return ok;
+    }
+
+    function _rand(min, max) { return min + Math.random() * (max - min); }
+
+    /* 输出 SVG 图片 */
+    function image() {
+        var c = cfg();
+        var code = generate();
+        var W = Security.intSafe(c.width) || 120;
+        var H = Security.intSafe(c.height) || 40;
+        var palette = ["#2c3e50", "#c0392b", "#2980b9", "#27ae60", "#8e44ad", "#d35400"];
+        var i, x, y, ch, rotate, color;
+
+        var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + W + "' height='" + H +
+            "' viewBox='0 0 " + W + " " + H + "'>";
+        svg += "<rect width='100%' height='100%' fill='#f4f6f8'/>";
+
+        /* 干扰线 */
+        for (i = 0; i < 3; i++) {
+            var x1 = _rand(0, W), y1 = _rand(0, H), x2 = _rand(0, W), y2 = _rand(0, H);
+            svg += "<line x1='" + x1.toFixed(1) + "' y1='" + y1.toFixed(1) + "' x2='" +
+                x2.toFixed(1) + "' y2='" + y2.toFixed(1) + "' stroke='" +
+                palette[Math.floor(Math.random() * palette.length)] + "' stroke-width='1' opacity='0.5'/>";
+        }
+
+        /* 干扰点 */
+        for (i = 0; i < 24; i++) {
+            svg += "<circle cx='" + _rand(0, W).toFixed(1) + "' cy='" + _rand(0, H).toFixed(1) +
+                "' r='1' fill='#999' opacity='0.6'/>";
+        }
+
+        /* 字符 */
+        var step = (W - 20) / code.length;
+        for (i = 0; i < code.length; i++) {
+            ch = code.charAt(i);
+            x = 12 + step * i + step / 2;
+            y = H / 2 + _rand(-3, 3);
+            rotate = _rand(-25, 25).toFixed(1);
+            color = palette[Math.floor(Math.random() * palette.length)];
+            svg += "<text x='" + x.toFixed(1) + "' y='" + y.toFixed(1) +
+                "' font-family='Verdana, Arial, sans-serif' font-size='22' font-weight='bold' fill='" +
+                color + "' text-anchor='middle' transform='rotate(" + rotate + " " + x.toFixed(1) + " " +
+                y.toFixed(1) + ")'>" + Security.htmlEncode(ch) + "</text>";
+        }
+        svg += "</svg>";
+
+        Response.ContentType = "image/svg+xml; charset=utf-8";
+        Response.Charset = "utf-8";
+        Response.Write(svg);
+        Response.End();
+    }
+
+    return { generate: generate, check: check, image: image };
+})();

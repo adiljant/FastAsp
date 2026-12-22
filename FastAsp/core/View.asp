@@ -82,19 +82,27 @@ FastView.prototype.fetch = function (template) {
     var code = this._compile(text);
     var fn;
     try {
-        fn = new Function("$", "e", "U", "req", "res", "__content", "Sec", code);
+        fn = new Function("$", "e", "U", "req", "res", "__content", "Sec", "config", "session", "cookie", "input", code);
     } catch (ex) {
         return "<!-- 模板编译错误: " + ex.description + " -->";
     }
     var self = this;
     var urlBuilder = function (p, params) { return self.router.buildUrl(p, params); };
-    return fn(this.data, Security.htmlEncode, urlBuilder, this.req, this.res, "", Security);
+    return fn(this.data, Security.htmlEncode, urlBuilder, this.req, this.res, "", Security,
+        Config, FA_Session, FA_Cookie,
+        function (n, d) { return self.req ? self.req.param(n, d) : ""; });
+};
+
+/* 默认布局名（分组 view.layout 优先，兼容扁平 layout） */
+FastView.prototype._defaultLayout = function () {
+    if (this.cfg.view && this.cfg.view.layout !== undefined) return this.cfg.view.layout;
+    return this.cfg.layout;
 };
 
 /* 渲染（可套母版）；layout 传 null 表示不使用布局 */
 FastView.prototype.render = function (template, layout) {
     var inner = this.fetch(template);
-    var layoutName = (layout === undefined) ? this.cfg.layout : layout;
+    var layoutName = (layout === undefined) ? this._defaultLayout() : layout;
     if (!layoutName) return inner;
 
     var layoutRel = F.joinPath(this.cfg.appDir, this.cfg.app, this.cfg.viewDir, layoutName + ".asp");
@@ -102,8 +110,10 @@ FastView.prototype.render = function (template, layout) {
 
     var text = F.readFile(F.mapPath(layoutRel));
     var code = this._compile(text);
-    var fn = new Function("$", "e", "U", "req", "res", "__content", "Sec", code);
+    var fn = new Function("$", "e", "U", "req", "res", "__content", "Sec", "config", "session", "cookie", "input", code);
     var self = this;
     var urlBuilder = function (p, params) { return self.router.buildUrl(p, params); };
-    return fn(this.data, Security.htmlEncode, urlBuilder, this.req, this.res, inner, Security);
+    return fn(this.data, Security.htmlEncode, urlBuilder, this.req, this.res, inner, Security,
+        Config, FA_Session, FA_Cookie,
+        function (n, d) { return self.req ? self.req.param(n, d) : ""; });
 };

@@ -1,7 +1,9 @@
 /* ==========================================================================
  * FastAsp / Bootstrap.asp
  * 框架引导：按依赖顺序加载核心库，装配 Request / Response / Router / View /
- * Uploader / Db / Controller，解析路由并分发到对应控制器动作
+ * Uploader / Cache / Captcha / Db / Controller，解析路由并分发到对应控制器动作
+ * 配置参考 ThinkPHP：database / route / view / upload / cache / session /
+ * cookie / captcha / security 分组，另保留常用扁平键兼容旧写法
  * ========================================================================== */
 
 <!--#include file="Helpers.asp"-->
@@ -11,6 +13,8 @@
 <!--#include file="Json.asp"-->
 <!--#include file="Pager.asp"-->
 <!--#include file="Log.asp"-->
+<!--#include file="Cache.asp"-->
+<!--#include file="Captcha.asp"-->
 <!--#include file="Request.asp"-->
 <!--#include file="Response.asp"-->
 <!--#include file="Upload.asp"-->
@@ -19,12 +23,13 @@
 <!--#include file="Router.asp"-->
 <!--#include file="View.asp"-->
 <!--#include file="Controller.asp"-->
+<!--#include file="Functions.asp"-->
 <!--#include file="Error.asp"-->
 
 var FastAsp = (function () {
 
     var self = {
-        version: "1.1.0",
+        version: "1.2.0",
         config: {},
         request: null,
         response: null,
@@ -35,31 +40,36 @@ var FastAsp = (function () {
         models: {}
     };
 
+    /* ThinkPHP 风格默认配置（分组 + 常用扁平键） */
     var defaults = {
+        /* 应用 / 路由扁平项 */
         debug: false,
         charset: "utf-8",
         app: "home",
         defaultApp: "home",
-        entry: "index",
-        entryScript: "index.asp",
-        baseUrl: "/",
+        defaultController: "Index",
+        defaultAction: "index",
         multiApp: true,
         appPrefix: true,
         appDir: "apps",
         viewDir: "Views",
-        layout: "layout",
-        defaultController: "Index",
-        defaultAction: "index",
+        defaultLayout: "layout",
         controllerKey: "c",
         actionKey: "a",
         groupKey: "g",
         routeMap: {},
-        db: {
+        urlSuffix: "",        /* 允许剥离的后缀，逗号分隔；空为 html/htm/shtml/json/xml */
+        urlSuffixOut: "",     /* 生成 URL 时追加的后缀，如 ".html" */
+
+        database: {
             type: "ACCESS",
             provider: "Microsoft.Jet.OLEDB.4.0",
             path: "public/data/app.mdb",
-            server: "", name: "", user: "", password: "", connstr: ""
+            server: "", name: "", user: "", password: "", connstr: "",
+            driver: "MySQL ODBC 8.0 Driver",
+            prefix: "", pk: "id"
         },
+        view: { layout: "layout", layoutDir: "", contentName: "__content" },
         upload: {
             savePath: "public/uploads",
             allowExt: "*",
@@ -69,12 +79,57 @@ var FastAsp = (function () {
             overwrite: false,
             randomName: true
         },
+        cache: { path: "public/cache", prefix: "fa_", ttl: 3600 },
+        session: { prefix: "" },
+        cookie: {},
+        captcha: {
+            length: 4, width: 120, height: 40,
+            charset: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+            sessionKey: "FastAspCaptcha", expire: 600
+        },
         security: { xss: true, csrf: true }
     };
 
     function capitalize(s) {
         s = String(s || "");
         return s.charAt(0).toUpperCase() + s.substring(1);
+    }
+
+    /* 合并配置：分组深度覆盖，兼容旧版扁平键（db / layout 等） */
+    function mergeConfig(raw) {
+        raw = raw || {};
+        var cfg = Json.parse(Json.stringify(defaults));
+        var groups = ["database", "view", "upload", "cache", "session", "cookie", "captcha", "security"];
+        var i;
+        for (i = 0; i < groups.length; i++) {
+            var g = groups[i];
+            if (raw[g]) cfg[g] = F.extend({}, cfg[g], raw[g]);
+        }
+        /* route 分组 -> 扁平路由键 */
+        if (raw.route) {
+            var routeKeys = ["controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut"];
+            for (i = 0; i < routeKeys.length; i++) {
+                if (raw.route[routeKeys[i]] !== undefined) cfg[routeKeys[i]] = raw.route[routeKeys[i]];
+            }
+        }
+        /* 旧版兼容：db -> database */
+        if (raw.db) cfg.database = F.extend({}, cfg.database, raw.db);
+        /* 旧版兼容：扁平 layout -> view.layout */
+        if (raw.layout !== undefined) cfg.view.layout = raw.layout;
+
+        /* 扁平标量覆盖 */
+        var scalars = ["debug", "charset", "app", "defaultApp", "defaultController", "defaultAction",
+            "multiApp", "appPrefix", "appDir", "viewDir", "defaultLayout",
+            "controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut"];
+        for (i = 0; i < scalars.length; i++) {
+            var k = scalars[i];
+            if (raw[k] !== undefined) cfg[k] = raw[k];
+        }
+
+        /* 兼容镜像：db / layout 指向分组 */
+        cfg.db = cfg.database;
+        cfg.layout = cfg.view.layout;
+        return cfg;
     }
 
     /* 读取应用配置文件（返回对象，覆盖默认配置） */
@@ -94,8 +149,8 @@ var FastAsp = (function () {
         for (var i = 0; i < files.length; i++) {
             var rel = F.joinPath(dir, files[i]);
             var text = F.readFile(rel);
-            var fn = new Function("FastAsp", "F", "Security", "FastModel", "FastDb", "FastQuery", "Json", text);
-            fn(self, F, Security, FastModel, FastDb, FastQuery, Json);
+            var fn = new Function("FastAsp", "F", "Security", "FastModel", "FastDb", "FastQuery", "Json", "Cache", "Config", text);
+            fn(self, F, Security, FastModel, FastDb, FastQuery, Json, Cache, Config);
         }
     }
 
@@ -104,8 +159,8 @@ var FastAsp = (function () {
         var rel = F.joinPath(defaults.appDir, app, "Common", "Function.asp");
         if (!F.fileExists(rel)) return;
         var text = F.readFile(rel);
-        var fn = new Function("FastAsp", "F", "Security", "FA_Session", "FA_Cookie", "Log", text);
-        fn(self, F, Security, FA_Session, FA_Cookie, Log);
+        var fn = new Function("FastAsp", "F", "Security", "FA_Session", "FA_Cookie", "Log", "Cache", "Captcha", "Config", text);
+        fn(self, F, Security, FA_Session, FA_Cookie, Log, Cache, Captcha, Config);
     }
 
     /* 加载控制器文件，返回控制器构造函数 */
@@ -116,11 +171,16 @@ var FastAsp = (function () {
         var text = F.readFile(rel);
         var fn = new Function(
             "FastAsp", "F", "Security", "Validator", "FastController", "FastModel", "FastDb", "FastQuery",
-            "FastPager", "Json", "FA_Session", "FA_Cookie", "Log", "Config", "Request", "Response", "Server",
+            "FastPager", "Json", "FA_Session", "FA_Cookie", "Log", "Cache", "Captcha", "Config",
+            "session", "cookie", "input", "url", "dump", "captcha_check", "Request", "Response", "Server",
             "var " + ctorName + ";\n" + text + "\nreturn " + ctorName + ";"
         );
         return fn(self, F, Security, Validator, FastController, FastModel, FastDb, FastQuery,
-            FastPager, Json, FA_Session, FA_Cookie, Log, Config, Request, Response, Server);
+            FastPager, Json, FA_Session, FA_Cookie, Log, Cache, Captcha, Config,
+            FA_Session, FA_Cookie,
+            function (n, d) { return self.request ? self.request.param(n, d) : ""; },
+            function (p, pr) { return self.router ? self.router.buildUrl(p, pr) : "#"; },
+            F.dump, Captcha.check, Request, Response, Server);
     }
 
     /* 动作方法查找（大小写不敏感回落） */
@@ -142,12 +202,16 @@ var FastAsp = (function () {
         var corePath = Server.MapPath("core/Bootstrap.asp");
         F.setRoot(F.parentDir(corePath));
 
-        /* 先合并默认配置与入口选项 */
-        self.config = F.extend({}, defaults, options);
-        self.config.db = F.extend({}, defaults.db, options.db || {});
-        self.config.upload = F.extend({}, defaults.upload, options.upload || {});
+        /* 先按默认配置解析路由，确定实际应用 */
+        var probeRouter = new FastRouter(mergeConfig(options), new FastRequest());
+        var route = probeRouter.resolve();
 
+        /* 按实际应用合并配置 */
+        var appConfig = loadAppConfig(route.app);
+        self.config = mergeConfig(F.extend({}, options, appConfig));
+        self.config.app = route.app;
         self.config.entryScript = self.requestScriptName();
+
         Response.Charset = self.config.charset;
 
         /* 装配核心对象 */
@@ -164,19 +228,14 @@ var FastAsp = (function () {
             self.uploader.parse(self.config.upload);
         }
 
-        /* 先解析路由，确定实际应用 */
-        var route = self.router.resolve();
+        /* 重新基于真实请求解析路由 */
+        route = self.router.resolve();
         self.config.app = route.app;
 
-        /* 按实际应用合并配置 */
-        var appConfig = loadAppConfig(route.app);
-        self.config = F.extend(self.config, appConfig);
-        self.config.db = F.extend({}, defaults.db, appConfig.db || {}, options.db || {});
-        self.config.upload = F.extend({}, defaults.upload, appConfig.upload || {}, options.upload || {});
-
         /* 数据库连接（配置可用时才连接） */
-        if (self.config.db && (self.config.db.connstr || self.config.db.path || self.config.db.server)) {
-            try { self.db = new FastDb(self.config.db); } catch (e) { self.db = null; Log.error("DB 连接失败: " + e.description); }
+        var dbCfg = self.config.database;
+        if (dbCfg && (dbCfg.connstr || dbCfg.path || dbCfg.server)) {
+            try { self.db = new FastDb(dbCfg); } catch (e) { self.db = null; Log.error("DB 连接失败: " + e.description); }
         }
 
         loadAppModels(route.app);
@@ -209,9 +268,23 @@ var FastAsp = (function () {
         return m;
     };
 
-    /* 配置读写助手 */
-    self.configGet = function (key) { return self.config[key]; };
-    self.configSet = function (key, value) { self.config[key] = value; };
+    /* 配置读写助手（支持点号分组，如 Config("database.type")） */
+    self.configGet = function (key) {
+        var parts = String(key).split("."), o = self.config, i;
+        for (i = 0; i < parts.length; i++) {
+            if (o === null || o === undefined) return undefined;
+            o = o[parts[i]];
+        }
+        return o;
+    };
+    self.configSet = function (key, value) {
+        var parts = String(key).split("."), o = self.config, i;
+        for (i = 0; i < parts.length - 1; i++) {
+            if (o[parts[i]] === null || o[parts[i]] === undefined) o[parts[i]] = {};
+            o = o[parts[i]];
+        }
+        o[parts[parts.length - 1]] = value;
+    };
 
     self.requestScriptName = function () {
         var sn = Request.ServerVariables("SCRIPT_NAME") + "";

@@ -44,7 +44,10 @@ IndexController = FastController.extend({
 | `maxlength` | 数值 | 最大字符长度 |
 | `in` | 数组 | 取值范围 |
 | `regex` | 正则 / 字符串 | 自定义正则 |
-| `same` | 字段名 | 与另一字段一致（如确认密码） |
+| `same` / `confirm` | 字段名 | 与另一字段一致（如确认密码） |
+| `mobile` | `true/false` | 中国大陆手机号 |
+| `alpha` | `true/false` | 只能含字母、数字、下划线 |
+| `between` | 数组 `[min, max]` | 数值区间 |
 | `label` | 字符串 | 字段中文名，用于错误提示 |
 | `message` | 字符串 | 自定义错误消息（覆盖默认） |
 
@@ -53,11 +56,21 @@ IndexController = FastController.extend({
 ```js
 {
     password:  { required: true, minlength: 6, label: "密码" },
-    confirm:   { required: true, same: "password", label: "确认密码" },
+    confirm:   { required: true, confirm: "password", label: "确认密码" },
+    mobile:    { mobile: true, label: "手机号" },
     role:      { in: ["admin", "editor", "guest"], label: "角色" },
-    nickname:  { regex: /^\w+$/, message: "昵称只能包含字母数字下划线" },
-    age:       { int: true, min: 18, max: 60 }
+    nickname:  { alpha: true, label: "昵称" },
+    age:       { int: true, between: [18, 60], label: "年龄" }
 }
+```
+
+## 独立验证入口
+
+除控制器 `this.validate(rules)` 外，也可直接实例化验证器：
+
+```js
+var v = new Validator(rules, this.req.all());
+if (!v.check()) { this.error(v.firstError()); return; }
 ```
 
 ## 验证器 API

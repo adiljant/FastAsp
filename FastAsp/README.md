@@ -2,7 +2,7 @@
 
 > 跑在经典 ASP（JScript）上的现代化 MVC 框架 —— 为熟悉老 ASP 的开发者平滑过渡 MVC 思想而设计。
 
-FastAsp 参考 [MoAspEnginer](https://github.com/) V3.1.1 的入口、控制器、视图约定，用 **JScript（ECMAScript 3 兼容）** 重写，并补齐现代框架常用能力：多应用、多入口、Request/Response 封装、表单验证、上传类、安全处理、模型基类与模板视图引擎。
+FastAsp 参考 [MoAspEnginer](https://github.com/) V3.1.1 的入口、控制器、视图约定，用 **JScript（ECMAScript 3 兼容）** 重写，配置与分层风格对齐 ThinkPHP，补齐现代框架常用能力：单入口多应用、Request/Response 封装、表单验证、上传类、文件缓存、SVG 验证码、安全处理、模型基类、查询构造器与模板视图引擎。
 
 ## 适用场景
 
@@ -21,24 +21,28 @@ FastAsp 参考 [MoAspEnginer](https://github.com/) V3.1.1 的入口、控制器�
 
 ```
 FastAsp/
-├── index.asp                 # 前台入口（绑定 home 应用）
+├── index.asp                 # 单入口（按路径识别应用，默认 home）
 ├── admin.asp                 # 后台入口（绑定 admin 应用）
 ├── api.asp                   # API 入口（绑定 api 应用）
+├── captcha.asp               # SVG 验证码图片入口
 ├── core/                     # 框架核心
-│   ├── Bootstrap.asp         # 引导装配 + 路由分发
+│   ├── Bootstrap.asp         # 引导装配 + 分组配置 + 路由分发
 │   ├── Helpers.asp           # 全局工具函数 F
 │   ├── Security.asp          # XSS / SQL 转义 / CSRF Token
 │   ├── Session.asp / Cookie.asp
 │   ├── Json.asp              # 极简 JSON 编解码
-│   ├── Request.asp           # 请求封装
-│   ├── Response.asp          # 响应封装
-│   ├── Router.asp            # 路由解析
+│   ├── Request.asp           # 请求封装（方法 / 类型判断）
+│   ├── Response.asp         # 响应封装
+│   ├── Router.asp            # 路由解析（后缀剥离 / URL 生成）
 │   ├── Controller.asp         # 控制器基类
 │   ├── Model.asp             # ADO 封装 + 查询构造器 + 模型基类
 │   ├── View.asp              # 模板引擎 + 母版布局
 │   ├── Upload.asp            # multipart 上传类
 │   ├── Validate.asp          # 表单验证
 │   ├── Pager.asp             # 分页助手
+│   ├── Cache.asp             # 文件缓存
+│   ├── Captcha.asp           # SVG 验证码
+│   ├── Functions.asp          # 全局助手函数
 │   ├── Log.asp               # 文件日志
 │   └── Error.asp             # 异常 / 404 处理
 ├── apps/                     # 多应用目录
@@ -52,7 +56,9 @@ FastAsp/
 │   └── api/                  # JSON 接口应用
 └── public/
     ├── uploads/              # 上传目录
-    └── data/                 # 数据库文件
+    ├── data/                 # 数据库文件
+    ├── cache/                # 文件缓存
+    └── logs/                 # 运行日志
 ```
 
 ## 快速开始
@@ -91,16 +97,19 @@ IndexController = FastController.extend({
 
 ## 核心能力
 
-- **Request**：`get / post / param / int / clean / only / except / cookie / session / server / header / isAjax / ip / file`
-- **Response**：`write / json / redirect / setHeader / status / cookie / download / end`
-- **路由**：单入口多应用、PATH_INFO / 查询参数 / IIS 重写、静态映射 `routeMap`、动作参数
-- **查询构造器**：`where / whereOr / field / order / group / having / join / limit / page / column / count / sum / avg / max / min / insertGetId / save / destroy`
+- **Request**：`get / post / param / int / clean / only / except / cookie / session / server / header / isGet / isPost / isPut / isDelete / isAjax / isJson / ip / file`
+- **Response**：`write / json / redirect / setHeader / status / cookie / download / end`；控制器 `success / error` 自动判断 Ajax / JSON
+- **路由**：单入口多应用、PATH_INFO / 查询参数 / IIS 重写、URL 后缀剥离、静态映射 `routeMap`、动作参数、URL 生成
+- **查询构造器**：`where / whereOr / field / order / group / having / join / limit / page / cache / column / count / sum / avg / max / min / insertGetId / save / destroy`
 - **分页**：`FastPager` 页码窗口、上下页、分页 HTML
-- **验证**：`required / email / url / int / number / min / max / length / minlength / maxlength / in / regex / same`
+- **缓存**：文件缓存（TTL），模型查询缓存与控制器片段缓存
+- **验证码**：纯 SVG，Session 存码、一次性校验，无第三方组件依赖
+- **验证**：`required / email / url / int / number / min / max / length / minlength / maxlength / in / regex / same / mobile / alpha / between`
 - **上传**：扩展名校验、单文件/总大小限制、随机命名、重名避让、目录自动创建
 - **安全**：`htmlEncode / xssClean / stripTags / sqlEscape / sqlSafe / intSafe / CSRF Token`
 - **模型**：`find / select / column / count / 聚合 / insert / insertGetId / update / remove / destroy / save`，ADO 连接 ACCESS / MSSQL / MYSQL / 自定义连接串
-- **视图**：`<% 逻辑 %>`、`<%= 变量 %>`、`<%= e(变量) %>` 转义输出、母版布局、URL 助手 `U()`
+- **视图**：`<% 逻辑 %>`、`<%= 变量 %>`、`<%= e(变量) %>` 转义输出、控制器级母版布局、URL 助手 `U()`
+- **配置**：ThinkPHP 风格分组（database / route / view / upload / cache / session / cookie / captcha / security），点号助手读写
 
 ## 文档
 

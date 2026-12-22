@@ -4,34 +4,30 @@ const sidebars = {
     {
       type: 'category',
       label: '入门',
-      items: [
-        'intro',
-        'installation',
-        'structure',
-        'configuration',
-      ],
+      items: ['intro', 'installation', 'structure', 'configuration'],
     },
     {
       type: 'category',
-      label: '核心概念',
+      label: '核心',
       items: [
         'routing',
         'controller',
         'request',
         'response',
-        'view',
+        'database',
         'model',
+        'view',
       ],
     },
     {
       type: 'category',
-      label: '常用功能',
-      items: [
-        'validation',
-        'upload',
-        'security',
-        'multi-app',
-      ],
+      label: '工程',
+      items: ['error-log', 'debug', 'validation', 'cache'],
+    },
+    {
+      type: 'category',
+      label: '杂项',
+      items: ['upload', 'security', 'captcha', 'multi-app'],
     },
     {
       type: 'category',

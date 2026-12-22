@@ -105,14 +105,26 @@ FastRequest.prototype.header = function (name) {
 
 /* ---------------- 请求方法与类型 ---------------- */
 
+/* 真实请求方法（支持 _method 隐藏域 / X-HTTP-Method-Override 覆盖） */
 FastRequest.prototype.method = function () {
-    return this.server("REQUEST_METHOD").toUpperCase();
+    var m = this.server("REQUEST_METHOD").toUpperCase();
+    var override = this.header("X-HTTP-Method-Override") || this.post("_method") || this.get("_method");
+    if (override) m = String(override).toUpperCase();
+    return m;
 };
 
 FastRequest.prototype.isGet = function () { return this.method() === "GET"; };
 FastRequest.prototype.isPost = function () { return this.method() === "POST"; };
+FastRequest.prototype.isPut = function () { return this.method() === "PUT"; };
+FastRequest.prototype.isDelete = function () { return this.method() === "DELETE"; };
+FastRequest.prototype.isOptions = function () { return this.method() === "OPTIONS"; };
+FastRequest.prototype.isHead = function () { return this.method() === "HEAD"; };
 FastRequest.prototype.isAjax = function () {
     return this.header("X-Requested-With").toLowerCase() === "xmlhttprequest";
+};
+/* 是否 JSON 请求（Content-Type: application/json） */
+FastRequest.prototype.isJson = function () {
+    return this.header("Content-Type").toLowerCase().indexOf("application/json") >= 0;
 };
 FastRequest.prototype.isHttps = function () {
     return this.server("HTTPS") === "on" || this.server("SERVER_PORT") === "443";

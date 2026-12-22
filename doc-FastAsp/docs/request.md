@@ -52,10 +52,15 @@ var referer = this.req.server("HTTP_REFERER");
 
 | 方法 | 说明 |
 | --- | --- |
-| `method()` | 请求方法（大写：GET / POST） |
+| `method()` | 请求方法（大写：GET / POST / PUT / DELETE…），支持 `_method` 隐藏域与 `X-HTTP-Method-Override` 覆盖 |
 | `isGet()` | 是否 GET |
 | `isPost()` | 是否 POST |
+| `isPut()` | 是否 PUT |
+| `isDelete()` | 是否 DELETE |
+| `isOptions()` | 是否 OPTIONS |
+| `isHead()` | 是否 HEAD |
 | `isAjax()` | 是否 Ajax（`X-Requested-With: XMLHttpRequest`） |
+| `isJson()` | 是否 JSON 请求（`Content-Type: application/json`） |
 | `isHttps()` | 是否 HTTPS |
 
 ## URL 与客户端信息

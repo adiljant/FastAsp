@@ -1,34 +1,25 @@
 ---
-sidebar_position: 4
+sidebar_position: 3
 slug: /configuration
 ---
 
 # 配置
 
-配置分两级：`core/Bootstrap.asp` 内的**默认配置**，被 `apps/<app>/Conf/Config.asp` 的**应用配置**覆盖；入口 `FastAsp.run(options)` 还可传入临时选项。
+配置分三级：`core/Bootstrap.asp` 内的**默认配置**，被 `apps/<app>/Conf/Config.asp` 的**应用配置**覆盖；入口 `FastAsp.run(options)` 还可传入临时选项。配置按 ThinkPHP 风格分组，同时保留常用扁平键兼容旧写法。
 
-## 配置项一览
+## 配置分组一览
 
-| 键 | 默认值 | 说明 |
-| --- | --- | --- |
-| `debug` | `false` | 调试模式：错误页显示详细信息 |
-| `charset` | `utf-8` | 响应编码 |
-| `app` | `home` | 当前应用名 |
-| `entry` | `index` | 入口标识 |
-| `entryScript` | 自动探测 | 当前入口脚本名（自动取 `SCRIPT_NAME`  basename） |
-| `baseUrl` | `/` | URL 生成前缀 |
-| `multiApp` | `true` | 是否从路径首段识别应用 |
-| `appDir` | `apps` | 应用目录 |
-| `viewDir` | `Views` | 视图目录 |
-| `layout` | `layout` | 默认母版名；空字符串表示不使用母版 |
-| `defaultController` | `Index` | 默认控制器 |
-| `defaultAction` | `index` | 默认动作 |
-| `defaultApp` | `home` | 默认应用（路径未带应用段时） |
-| `appPrefix` | `true` | 生成 URL 时是否带上应用段 |
-| `routeMap` | `{}` | 静态路由映射 `{ "路径": "控制器/动作" }` |
-| `controllerKey` | `c` | 查询参数中的控制器键名 |
-| `actionKey` | `a` | 查询参数中的动作键名 |
-| `groupKey` | `g` | 查询参数中的分组键名 |
+| 分组 | 说明 |
+| --- | --- |
+| `database` | 数据库连接、驱动、表前缀、主键（见 [数据库](./database)） |
+| `route` | 路由键名、静态映射、URL 后缀 |
+| `view` | 布局、布局目录、内容占位名 |
+| `upload` | 上传保存目录、扩展名、大小限制、命名策略 |
+| `cache` | 文件缓存目录、前缀、默认有效期 |
+| `session` | Session 配置（预留前缀） |
+| `cookie` | Cookie 配置 |
+| `captcha` | 验证码位数、尺寸、字符集、Session 键 |
+| `security` | XSS、CSRF 开关 |
 
 ## 应用配置示例
 
@@ -38,18 +29,26 @@ slug: /configuration
 AppConfig = {
     debug: true,
     charset: "utf-8",
-    layout: "layout",
 
-    /* 静态路由映射 */
-    routeMap: {
-        "about": "Index/about"
+    view: {
+        layout: "layout"            // 默认布局；空字符串关闭母版
     },
 
-    db: {
-        type: "ACCESS",                 // ACCESS | MSSQL | MYSQL | OTHER
+    route: {
+        controllerKey: "c",
+        actionKey: "a",
+        groupKey: "g",
+        routeMap: {
+            "about": "Index/about"
+        },
+        urlSuffix: "html,htm",
+        urlSuffixOut: ".html"
+    },
+
+    database: {
+        type: "ACCESS",
         provider: "Microsoft.Jet.OLEDB.4.0",
-        path: "public/data/app.mdb",
-        server: "", name: "", user: "", password: "", connstr: ""
+        path: "public/data/app.mdb"
     },
 
     upload: {
@@ -62,67 +61,82 @@ AppConfig = {
         randomName: true
     },
 
+    cache: {
+        path: "public/cache",
+        prefix: "fa_home_",
+        ttl: 3600
+    },
+
+    captcha: {
+        length: 4,
+        width: 120,
+        height: 40
+    },
+
     security: { xss: true, csrf: true }
 };
 ```
 
-## 数据库配置
+## 路由配置项
 
-### ACCESS
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `controllerKey` | `c` | 查询参数中的控制器键名 |
+| `actionKey` | `a` | 查询参数中的动作键名 |
+| `groupKey` | `g` | 查询参数中的分组键名 |
+| `routeMap` | `{}` | 静态路由映射 `{ "路径": "控制器/动作" }` |
+| `urlSuffix` | `html,htm,shtml,json,xml` | 允许剥离的后缀，逗号分隔 |
+| `urlSuffixOut` | `""` | 生成 URL 时追加的后缀，如 `.html` |
 
-```js
-db: {
-    type: "ACCESS",
-    provider: "Microsoft.Jet.OLEDB.4.0",   // 64 位可用 Microsoft.ACE.OLEDB.12.0
-    path: "public/data/app.mdb"
-}
-```
+## 视图配置项
 
-### MSSQL
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `layout` | `layout` | 默认布局名；空字符串关闭母版 |
+| `layoutDir` | `""` | 布局目录预留 |
+| `contentName` | `__content` | 布局中子模板内容占位名 |
 
-```js
-db: {
-    type: "MSSQL",
-    server: ".",
-    name: "库名",
-    user: "sa",
-    password: "密码"
-}
-```
+## 缓存配置项
 
-### MYSQL
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `path` | `public/cache` | 缓存目录 |
+| `prefix` | `fa_` | 缓存文件前缀 |
+| `ttl` | `3600` | 默认有效期（秒） |
 
-```js
-db: {
-    type: "MYSQL",
-    driver: "MySQL ODBC 8.0 Driver",
-    server: "127.0.0.1",
-    name: "库名",
-    user: "root",
-    password: "密码"
-}
-```
+## 验证码配置项
 
-### 自定义连接串
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `length` | `4` | 字符位数 |
+| `width` / `height` | `120 / 40` | 图片尺寸 |
+| `charset` | `ABC...23456789` | 可选字符集 |
+| `sessionKey` | `FastAspCaptcha` | 存码 Session 键 |
+| `expire` | `600` | 预留有效期（秒） |
 
-```js
-db: { type: "OTHER", connstr: "Provider=...;Data Source=..." }
-```
+## 扁平兼容键
 
-## 上传默认策略
+旧版扁平键仍可识别，并自动归入对应分组：
 
-| 键 | 说明 |
+| 旧键 | 归入分组 |
 | --- | --- |
-| `savePath` | 保存目录（相对应用根目录） |
-| `allowExt` | 允许扩展名，逗号分隔；`*` 表示不限 |
-| `maxSize` | 上传总大小限制，字节或 `"2Mb"` / `"512kb"` |
-| `maxFileSize` | 单文件大小限制 |
-| `charset` | 表单文本解码字符集 |
-| `overwrite` | 是否覆盖同名文件 |
-| `randomName` | 是否随机命名（时间戳 + 随机数） |
+| `db` | `database` |
+| `layout` | `view.layout` |
+| `debug` / `charset` / `app` / `multiApp` / `appPrefix` / `appDir` / `viewDir` | 应用扁平项 |
+| `upload` / `security` | 同名分组 |
+
+## 代码中读取配置
+
+全局 `Config` 助手支持点号分组：
+
+```js
+Config("database.type");        // 读取
+Config("debug", false);         // 写入
+this.config("cache.ttl");       // 控制器内等价写法
+```
 
 ## 入口选项
 
 ```js
-FastAsp.run({ app: "home", entry: "index", db: { type: "OTHER", connstr: "..." } });
+FastAsp.run({ app: "home", entry: "index", database: { type: "OTHER", connstr: "..." } });
 ```

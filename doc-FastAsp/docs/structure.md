@@ -25,6 +25,9 @@ slug: /structure
 | `Validate.asp` | 表单验证类 `Validator` |
 | `Pager.asp` | 分页助手 `FastPager` |
 | `Log.asp` | 文件日志 `Log` |
+| `Cache.asp` | 文件缓存 `Cache` |
+| `Captcha.asp` | SVG 验证码 `Captcha` |
+| `Functions.asp` | 全局常用助手函数 |
 | `Error.asp` | 统一异常页与 404 处理 |
 
 ## 应用目录 `apps/<app>/`
@@ -84,5 +87,7 @@ ctrl.<动作>(...路由参数)
 | `FastModel` / `FastDb` / `FastQuery` | 模型基类 / 数据库封装 / 查询构造器 |
 | `FastPager` | 分页助手 |
 | `Validator` | 验证类 |
+| `Cache` | 文件缓存助手 |
+| `Captcha` | 验证码助手 |
 | `Config` | 全局配置读写助手 |
 | `Log` | 日志助手 |

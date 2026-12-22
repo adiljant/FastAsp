@@ -46,6 +46,12 @@ IndexController = FastController.extend({
             return;
         }
 
+        /* 验证码校验 */
+        if (!this.checkCaptcha(this.req.post("captcha"))) {
+            this.error("验证码错误，请刷新后重试");
+            return;
+        }
+
         /* 处理上传（表单 enctype="multipart/form-data"） */
         var up = this.req.uploader;
         var fileInfo = null;

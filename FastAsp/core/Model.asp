@@ -126,6 +126,7 @@ function FastQuery(db, table, prefix, pk) {
     this._limit = "";
     this._offset = 0;
     this._top = "";
+    this._cacheTtl = undefined;
 }
 
 /* 标识符包裹 */
@@ -294,8 +295,26 @@ FastQuery.prototype.buildSelect = function (aggregate) {
     return sql;
 };
 
+/* 缓存：cache(ttl 秒)；写入后如需刷新请自行 Cache.clear() */
+FastQuery.prototype.cache = function (ttl) {
+    this._cacheTtl = (ttl === undefined || ttl === null) ? 3600 : Security.intSafe(ttl);
+    return this;
+};
+
+FastQuery.prototype._cacheKey = function (suffix) {
+    return "model:" + this.table + ":" + suffix + ":" + this.buildSelect();
+};
+
 /* ---- 查询执行 ---- */
 FastQuery.prototype.select = function () {
+    if (this._cacheTtl !== undefined) {
+        var k = this._cacheKey("select");
+        var hit = Cache.get(k, "__miss__");
+        if (hit !== "__miss__") return hit;
+        var rows = this.db.all(this.db.query(this.buildSelect()));
+        Cache.set(k, rows, this._cacheTtl);
+        return rows;
+    }
     return this.db.all(this.db.query(this.buildSelect()));
 };
 
@@ -303,8 +322,15 @@ FastQuery.prototype.find = function (id) {
     if (id !== undefined) {
         this.where(this.pk, "=", id);
     }
+    var k = (this._cacheTtl !== undefined) ? this._cacheKey("find") : "";
+    if (k) {
+        var hit = Cache.get(k, "__miss__");
+        if (hit !== "__miss__") return hit;
+    }
     var rows = this.db.all(this.db.query(this.buildSelect()));
-    return rows.length ? rows[0] : null;
+    var row = rows.length ? rows[0] : null;
+    if (k) Cache.set(k, row, this._cacheTtl);
+    return row;
 };
 
 /* 取某一列的值数组 */
@@ -325,8 +351,15 @@ FastQuery.prototype._clearLimit = function () {
 FastQuery.prototype.count = function (field) {
     this._clearLimit();
     var sql = this.buildSelect("SELECT COUNT(" + (field || "*") + ") AS cnt");
+    var k = (this._cacheTtl !== undefined) ? "model:" + this.table + ":count:" + sql : "";
+    if (k) {
+        var hit = Cache.get(k, "__miss__");
+        if (hit !== "__miss__") return hit;
+    }
     var row = this.db.one(this.db.query(sql));
-    return row ? Security.intSafe(row.cnt) : 0;
+    var n = row ? Security.intSafe(row.cnt) : 0;
+    if (k) Cache.set(k, n, this._cacheTtl);
+    return n;
 };
 
 FastQuery.prototype.sum = function (field) { return this._aggregate("SUM", field); };
@@ -413,6 +446,7 @@ FastModel.prototype.having = function (expr) { this._q().having(expr); return th
 FastModel.prototype.join = function (t, on, type) { this._q().join(t, on, type); return this; };
 FastModel.prototype.limit = function (o, s) { this._q().limit(o, s); return this; };
 FastModel.prototype.page = function (p, n) { this._q().page(p, n); return this; };
+FastModel.prototype.cache = function (ttl) { this._q().cache(ttl); return this; };
 
 /* 单条 / 列表 */
 FastModel.prototype.find = function (id) { return this._done(this._q().find(id)); };

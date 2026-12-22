@@ -1,19 +1,9 @@
 ---
-sidebar_position: 10
+sidebar_position: 9
 slug: /model
 ---
 
-# 数据库与模型
-
-## 分层结构
-
-| 层 | 对象 | 职责 |
-| --- | --- | --- |
-| 数据库连接 | `FastDb` | ADO 连接、记录集转数组、驱动适配、自增 ID |
-| 查询构造器 | `FastQuery` | ThinkPHP 风格链式 SQL 组装与执行 |
-| 模型基类 | `FastModel` | 表绑定、链式方法委托、活动记录 `save` |
-
-框架在 Bootstrap 中按配置自动建立连接，实例挂在 `FastAsp.db`。
+# 模型
 
 ## 定义模型
 
@@ -25,6 +15,7 @@ function UserModel() {
     this.db = FastAsp.db;
     this.table = "users";
     this.pk = "id";
+    this.prefix = "";
 }
 UserModel.prototype = new FastModel();
 UserModel.prototype.constructor = UserModel;
@@ -35,16 +26,14 @@ FastAsp.models.User = UserModel;
 ### 控制器中获取模型
 
 ```js
-// 方式一：模型工厂（推荐）
+// 模型工厂（推荐）
 var user = this.model("User");
 
-// 方式二：直接取注册表
+// 直接取注册表
 var user = FastAsp.models.User ? new FastAsp.models.User() : null;
 ```
 
-:::note
-未配置数据库或连接失败时 `FastAsp.db` 为 `null`，模型方法需先判空，避免空引用。
-:::
+数据库连接、驱动方言与配置见 [数据库](./database)。
 
 ## 查询构造器链式方法
 
@@ -73,6 +62,7 @@ var rows = this.model("User")
 | `alias(a)` | 表别名 |
 | `limit(n)` / `limit(offset, n)` | 限制条数 / 偏移条数 |
 | `page(page, listRows)` | 分页，内部换算 offset 与条数 |
+| `cache(ttl)` | 缓存本次查询结果（秒），见 [缓存](./cache) |
 | `select()` | 取列表数组 |
 | `find(id?)` | 取单条；传 id 按主键查 |
 | `column(field)` | 取某一列值数组 |
@@ -139,6 +129,21 @@ model.remove(5);
 model.destroy([1, 2, 3]);
 ```
 
+## 模型缓存
+
+链式调用末尾加 `cache(ttl)` 即可缓存查询结果（按 SQL 为键）：
+
+```js
+var list = this.model("User")
+    .where("status", 1)
+    .order("id DESC")
+    .page(1, 10)
+    .cache(600)          // 缓存 600 秒
+    .select();
+```
+
+> 写入操作不会自动刷新缓存；数据变更后可调用 `Cache.clear()` 清空。详见 [缓存](./cache)。
+
 ## 分页
 
 ```js
@@ -150,39 +155,9 @@ var list = this.model("User")
     .select();
 
 var total = this.model("User").where("status", "=", 1).count();
-var pager = this.paginate(total, 10);   // 控制器分页助手
+var pager = this.paginate(total, 10);
 this.assign("list", list);
 this.assign("pager", pager.render());
 ```
 
-分页助手详见 [控制器](./controller) 的 `paginate()` 方法。
-
-## FastDb 底层方法
-
-| 方法 | 说明 |
-| --- | --- |
-| `query(sql)` | 执行查询，返回 Recordset |
-| `execute(sql)` | 执行增删改 |
-| `all(rs)` / `one(rs)` | 记录集转数组 / 取首条 |
-| `escape(v)` | SQL 安全转义 |
-| `q(name)` | 按数据库类型包裹标识符（`[]` 或反引号） |
-| `lastInsertId()` | 取最后自增 ID |
-| `close()` | 关闭连接 |
-
-## 支持的数据库
-
-| 类型 | 说明 |
-| --- | --- |
-| `ACCESS` | Jet / ACE OLEDB，配置 `path` |
-| `MSSQL` | SQLOLEDB，配置 `server / name / user / password` |
-| `MYSQL` | ODBC 驱动，配置 `driver / server / name / user / password` |
-| `OTHER` | 自定义连接串 `connstr` |
-
-方言适配：ACCESS / MSSQL 用 `TOP n` 与方括号，MYSQL 用 `LIMIT` 与反引号。
-
-## 安全约定
-
-- 主键 / 数值条件用 `Security.intSafe()` 转换；
-- 字符串值由构造器自动转义；`whereRaw` 只用于受信片段；
-- 表名、字段名自动包裹，避免关键字冲突；
-- 复杂联表 / 子查询可在模型方法内手写 SQL 并走 `db.query`。
+分页助手 `paginate()` 详见 [控制器](./controller)。

@@ -63,6 +63,11 @@ FastRouter.prototype.resolve = function () {
         segs = mapped.concat(segs.slice(mapped.length));
     }
 
+    /* 剥离 URL 后缀（如 /Article/show/3.html） */
+    if (segs.length) {
+        segs[segs.length - 1] = this._stripSuffix(segs[segs.length - 1]);
+    }
+
     /* 多应用：首段命中应用目录则消费掉 */
     if (this.cfg.multiApp && segs.length && this._isApp(segs[0])) {
         r.app = segs.shift();
@@ -87,6 +92,19 @@ FastRouter.prototype.resolve = function () {
     r.segments = segs;
 
     return r;
+};
+
+/* 剥离末尾 URL 后缀（.html/.htm/.json/.xml...） */
+FastRouter.prototype._stripSuffix = function (seg) {
+    var dot = String(seg).lastIndexOf(".");
+    if (dot < 0) return seg;
+    var ext = String(seg).substring(dot + 1).toLowerCase();
+    var allowed = this.cfg.urlSuffix || "html,htm,shtml,json,xml";
+    var list = String(allowed).split(",");
+    var i;
+    for (i = 0; i < list.length; i++) list[i] = F.trim(list[i]).toLowerCase();
+    if (F.inArray(list, ext)) return String(seg).substring(0, dot);
+    return seg;
 };
 
 /* 名称白名单：仅字母数字下划线，防止路径穿越 */
@@ -123,6 +141,12 @@ FastRouter.prototype.buildUrl = function (path, params, entry) {
                 qs.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
             }
         }
+    }
+
+    /* 输出后缀（如配置 urlSuffix: ".html"） */
+    var outSuffix = this.cfg.urlSuffixOut || "";
+    if (outSuffix && segs.length && String(outSuffix).charAt(0) === ".") {
+        segs[segs.length - 1] += outSuffix;
     }
 
     var url = base;

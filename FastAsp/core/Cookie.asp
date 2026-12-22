@@ -17,7 +17,7 @@ var FA_Cookie = (function () {
         var c = Response.Cookies(name);
         c.Value = value;
         if (opts.expires !== undefined && opts.expires !== null) {
-            var exp = new Date(Date.now() + opts.expires * 60 * 1000);
+            var exp = new Date(new Date().getTime() + opts.expires * 60 * 1000);
             c.Expires = exp;
         }
         c.Path = opts.path || "/";

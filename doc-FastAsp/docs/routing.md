@@ -37,21 +37,39 @@ index.asp/[应用]/控制器/动作/参数1/参数2 ...
 3. **404 转发**：查询串为 `404;http://host/path` 形式；
 4. **查询参数**：`?c=控制器&a=动作&g=分组`。
 
-## 静态路由映射
+## URL 后缀
 
-配置 `routeMap` 可把固定路径映射到控制器/动作：
+路由解析前会自动剥离路径末尾的文件后缀，例如 `/Article/show/3.html` 仍按 `Article/show/3` 分发。
+
+- `urlSuffix`：允许剥离的后缀，逗号分隔；留空默认 `html, htm, shtml, json, xml`；
+- `urlSuffixOut`：生成 URL 时追加的后缀，如配置 `".html"`，`buildUrl` 会在最后一段补上。
 
 ```js
-// apps/home/Conf/Config.asp
 AppConfig = {
-    routeMap: {
-        "about": "Index/about",
-        "article/detail/1": "Article/show"
+    route: {
+        urlSuffix: "html,htm",
+        urlSuffixOut: ".html"
     }
 };
 ```
 
-键为路径段（不含应用段），值为 `控制器/动作`（可带应用段）。
+## 静态路由映射
+
+配置 `route.routeMap` 可把固定路径映射到控制器/动作：
+
+```js
+// apps/home/Conf/Config.asp
+AppConfig = {
+    route: {
+        routeMap: {
+            "about": "Index/about",
+            "article/detail/1": "Article/show"
+        }
+    }
+};
+```
+
+键为路径段，值为 `控制器/动作`（可带应用段）。
 
 ## 动作参数
 
@@ -94,10 +112,14 @@ this.router.buildUrl("Article/show", { id: 3 });
 
 ## 查询参数键名
 
-可在配置中修改：
+可在 `route` 分组中修改：
 
 ```js
-controllerKey: "c",   // 控制器参数名
-actionKey: "a",      // 动作参数名
-groupKey: "g"        // 分组参数名
+AppConfig = {
+    route: {
+        controllerKey: "c",   // 控制器参数名
+        actionKey: "a",      // 动作参数名
+        groupKey: "g"        // 分组参数名
+    }
+};
 ```

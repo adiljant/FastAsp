@@ -20,20 +20,21 @@ slug: /installation
 3. 确认站点 ASP 选项：
    - 启用父路径：`True`；
    - 默认编码 / CodePage 为 `65001`（UTF-8）；
-4. 给 `public/uploads`、`public/data` 目录授予写入权限；
+4. 给 `public/uploads`、`public/data`、`public/cache` 目录授予写入权限；
 5. 访问入口文件：
 
 | 入口 | 绑定应用 | 说明 |
 | --- | --- | --- |
-| `index.asp` | `home` | 前台 |
+| `index.asp` | 按路径识别（默认 `home`） | 统一单入口 |
 | `admin.asp` | `admin` | 后台（演示账号 `admin / 123456`） |
 | `api.asp` | `api` | JSON 接口 |
+| `captcha.asp` | — | 验证码图片（SVG） |
 
 ## 目录一览
 
 ```
 FastAsp/
-├── index.asp / admin.asp / api.asp   # 多入口
+├── index.asp / admin.asp / api.asp / captcha.asp   # 入口
 ├── core/                            # 框架核心（一般不修改）
 ├── apps/                            # 多应用目录
 │   ├── home/
@@ -41,7 +42,9 @@ FastAsp/
 │   └── api/
 └── public/
     ├── uploads/                     # 上传目录
-    └── data/                        # 数据库文件
+    ├── data/                        # 数据库文件
+    ├── cache/                       # 文件缓存
+    └── logs/                        # 运行日志
 ```
 
 ## 验证安装
@@ -52,7 +55,7 @@ FastAsp/
 {
   "code": 1,
   "msg": "ok",
-  "data": { "name": "FastAsp", "version": "1.1.0" }
+  "data": { "name": "FastAsp", "version": "1.2.0" }
 }
 ```
 

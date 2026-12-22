@@ -60,9 +60,9 @@ slug: /view
 <%= $.title %>
 ```
 
-## 母版布局
+## 布局（母版）
 
-母版中用 `<%= __content %>` 输出子模板内容：
+布局文件位于 `Views/<布局名>.asp`，母版中用 `<%= __content %>` 输出子模板内容：
 
 ```asp
 <!DOCTYPE html>
@@ -76,9 +76,23 @@ slug: /view
 </html>
 ```
 
-- 控制器 `display("Article/show")` 默认套用配置中的 `layout`；
-- `display("Article/show", null)` 关闭母版；
-- 应用配置 `layout: ""` 可全局关闭母版（如 API 应用）。
+布局与子模板共享同一份 `assign` 数据，母版可直接使用 `title`、`flash` 等变量。
+
+### 布局优先级
+
+1. `display(template, layout)` 传入的布局参数（最高）；
+2. 控制器属性 `this.layout`；
+3. 配置 `view.layout`；
+4. 传 `null` 或配置 `layout: ""` 关闭母版。
+
+```js
+// 控制器级统一布局
+this.layout = "admin";
+// 动作级关闭布局
+this.display("Index/other", null);
+```
+
+API 应用可在配置中 `view: { layout: "" }` 全局关闭母版。
 
 ## URL 助手
 

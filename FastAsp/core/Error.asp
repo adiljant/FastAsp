@@ -7,7 +7,7 @@
 var FastError = (function () {
 
     function isAjax() {
-        try { return FastAsp.request.isAjax(); } catch (e) { return false; }
+        try { return FastAsp.request.isAjax() || FastAsp.request.isJson(); } catch (e) { return false; }
     }
 
     function report(err, where) {

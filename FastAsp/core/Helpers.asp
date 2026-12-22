@@ -69,6 +69,36 @@ var F = (function () {
         return false;
     }
 
+    /* 数组判断（兼容跨实例 / 类数组） */
+    function isArray(v) {
+        return v !== null && v !== undefined && typeof v === "object" &&
+            typeof v.length === "number" && !(typeof v === "string");
+    }
+
+    function upper(s) { return String(s === null || s === undefined ? "" : s).toUpperCase(); }
+    function lower(s) { return String(s === null || s === undefined ? "" : s).toLowerCase(); }
+
+    /* 当前时间字符串 yyyy-MM-dd HH:mm:ss */
+    function now() { return formatDate(new Date()); }
+
+    /* 取扩展名（小写，不含点） */
+    function getExt(name) {
+        var n = String(name || "");
+        var idx = n.lastIndexOf(".");
+        return idx >= 0 ? lower(n.substring(idx + 1)) : "";
+    }
+
+    /* 简单字符串哈希（用于缓存文件名，避免非法字符） */
+    function hashCode(s) {
+        s = String(s || "");
+        var h = 0, i, c;
+        for (i = 0; i < s.length; i++) {
+            c = s.charCodeAt(i);
+            h = ((h << 5) - h + c) | 0;
+        }
+        return "h" + Math.abs(h).toString(36);
+    }
+
     /* 对象合并，src 覆盖 dest，返回 dest */
     function extend(dest) {
         var i, src, k;
@@ -239,6 +269,12 @@ var F = (function () {
         toInt: toInt,
         toBool: toBool,
         inArray: inArray,
+        isArray: isArray,
+        upper: upper,
+        lower: lower,
+        now: now,
+        getExt: getExt,
+        hashCode: hashCode,
         extend: extend,
         format: format,
         randomStr: randomStr,
@@ -246,6 +282,7 @@ var F = (function () {
         sizeToBytes: sizeToBytes,
         formatDate: formatDate,
         jsStringLiteral: jsStringLiteral,
+        fso: fso,
         fileExists: fileExists,
         dirExists: dirExists,
         readFile: readFile,

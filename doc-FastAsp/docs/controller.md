@@ -40,12 +40,13 @@ IndexController = FastController.extend({
 
 | 属性 | 说明 |
 | --- | --- |
-| `this.req` | Request 实例（见 [Request](./request)） |
-| `this.res` | Response 实例（见 [Response](./response)） |
+| `this.req` | Request 实例（见 [请求](./request)） |
+| `this.res` | Response 实例（见 [响应](./response)） |
 | `this.view` | View 实例 |
 | `this.router` | 路由器，用于 `buildUrl` |
 | `this.route` | 当前路由信息：`app / controller / action / group / args` |
 | `this.app` | 当前应用名 |
+| `this.layout` | 控制器级布局覆盖，`null` 走配置默认布局 |
 
 ## 基类方法
 
@@ -115,15 +116,74 @@ var user = this.model("User");
 var list = user.where("status", 1).order("id DESC").page(1, 10).select();
 ```
 
-详见 [数据库与模型](./model)。
+详见 [模型](./model) 与 [数据库](./database)。
 
 ### config(key, value)
 
-配置读写助手：
+配置读写助手，支持点号分组：
 
 ```js
 var debug = this.config("debug");
+var dbType = this.config("database.type");
 this.config("defaultAction", "index");
+```
+
+### session(key, value?)
+
+Session 读写代理：`session(key)` 读取、`session(key, value)` 写入、`session(key, null)` 删除：
+
+```js
+this.session("AdminLogin", "1");
+var login = this.session("AdminLogin");
+this.session("AdminLogin", null);
+```
+
+### cookie(name, value?, opts?)
+
+Cookie 读写代理：`cookie(name)` 读取、`cookie(name, value, opts)` 写入、`cookie(name, null)` 删除。选项见 [响应](./response) 的 Cookie 说明。
+
+```js
+this.cookie("visit", "1", { expires: 60, path: "/" });
+var visit = this.cookie("visit");
+```
+
+### cache(key, value?, ttl?)
+
+文件缓存读写助手，详见 [缓存](./cache)：
+
+```js
+var summary = this.cache("panel:summary");
+if (summary === null) {
+    summary = this.model("Stat").summary();
+    this.cache("panel:summary", summary, 1800);
+}
+```
+
+### checkCaptcha(input)
+
+验证码校验，详见 [验证码](./captcha)：
+
+```js
+if (!this.checkCaptcha(this.req.post("captcha"))) {
+    this.error("验证码错误");
+    return;
+}
+```
+
+### 布局 layout
+
+在控制器中设置 `this.layout` 可覆盖默认布局；`display(template, layout)` 的参数优先级最高：
+
+```js
+IndexController = FastController.extend({
+    layout: "admin",          // 本控制器统一使用 admin 布局
+    index: function () {
+        this.display("Index/index");
+    },
+    other: function () {
+        this.display("Index/other", null);   // 动作级关闭布局
+    }
+});
 ```
 
 ### 分页助手 paginate(total, listRows)
@@ -149,9 +209,31 @@ Log.error("DB 连接失败: " + ex.description);
 Log.debug("调试信息");
 ```
 
+## 全局助手函数
+
+控制器、视图与公共函数中可直接使用：
+
+| 助手 | 说明 |
+| --- | --- |
+| `e(str)` | HTML 转义（等价 `Security.htmlEncode`），视图输出用户内容时用 |
+| `url(path, params)` | 生成 URL（等价 `this.router.buildUrl`） |
+| `input(name, def)` | 混合读取参数（优先 POST 其次 GET） |
+| `session(k, v?)` | Session 读写 |
+| `cookie(n, v?, opts?)` | Cookie 读写 |
+| `config(k, v?)` | 配置读写（点号分组） |
+| `dump(obj)` | 对象转字符串，便于调试 |
+| `now()` | 当前时间 `yyyy-MM-dd HH:mm:ss` |
+| `captcha_check(code)` | 验证码校验 |
+
+```js
+var name = input("username");
+this.assign("home", url("Index/index"));
+Log.debug(dump(this.req.all()));
+```
+
 ### success(msg, url)
 
-写入 Flash 提示（Session）后跳转：
+**自动判断请求类型**：Ajax / JSON 请求直接返回 JSON `{ code: 1, msg, url }`；普通请求把提示写入 Flash（Session）后跳转到 `url`：
 
 ```js
 this.success("提交成功", this.router.buildUrl("Index/index"));
@@ -159,7 +241,7 @@ this.success("提交成功", this.router.buildUrl("Index/index"));
 
 ### error(msg, code)
 
-Ajax 请求返回 JSON，否则输出友好错误页并结束响应：
+**自动判断请求类型**：Ajax / JSON 请求返回 JSON `{ code: 0, msg, data: null }`；普通请求输出友好错误页并结束响应：
 
 ```js
 this.error("用户名或密码错误");
@@ -184,7 +266,7 @@ UserController = FastController.extend({
         var model = this.model("User");
         var page = this.req.int("page", 1);
         var list = model ? model.getList(page, 10) : [];
-        var total = model ? model.count() : 0;
+        var total = model ? model.countActive() : 0;
         this.assign("list", list);
         this.assign("pager", this.paginate(total, 10).render());
         this.display("User/index");

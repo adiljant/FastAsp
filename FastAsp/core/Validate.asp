@@ -77,15 +77,28 @@ Validator.prototype._checkField = function (field, rule) {
     if (rule.maxlength !== undefined && value.length > rule.maxlength) {
         fail("{0} 长度不能超过 " + rule.maxlength + " 个字符"); return;
     }
-    if (rule.in instanceof Array && !F.inArray(rule.in, value)) {
+    if (F.isArray(rule.in) && !F.inArray(rule.in, value)) {
         fail("{0} 取值不在允许范围内"); return;
     }
     if (rule.regex) {
         var re = (rule.regex instanceof RegExp) ? rule.regex : new RegExp(rule.regex);
         if (!re.test(value)) { fail("{0} 格式不正确"); return; }
     }
-    if (rule.same) {
-        if (value !== this._value(rule.same)) { fail("{0} 两次输入不一致"); return; }
+    if (rule.same || rule.confirm) {
+        var target = rule.same || rule.confirm;
+        if (value !== this._value(target)) { fail("{0} 两次输入不一致"); return; }
+    }
+    if (rule.mobile && !/^1[3-9]\d{9}$/.test(value)) {
+        fail("{0} 手机号格式不正确"); return;
+    }
+    if (rule.alpha && !/^\w+$/.test(value)) {
+        fail("{0} 只能包含字母、数字或下划线"); return;
+    }
+    if (rule.between && F.isArray(rule.between)) {
+        var num = parseFloat(value);
+        if (isNaN(num) || num < rule.between[0] || num > rule.between[1]) {
+            fail("{0} 数值须在 " + rule.between[0] + " ~ " + rule.between[1] + " 之间"); return;
+        }
     }
 };
 

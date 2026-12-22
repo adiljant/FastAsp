@@ -1,0 +1,36 @@
+/* ==========================================================================
+ * FastAsp / Functions.asp
+ * 全局常用助手函数（经典 ASP JScript 5.8，ECMAScript 3 兼容）
+ * 控制器 / 视图通过注入参数访问；页面全局亦可直接调用
+ * ========================================================================== */
+
+/* HTML 转义输出（视图中 e(str)） */
+function e(str) { return Security.htmlEncode(str); }
+
+/* URL 生成：url("Article/show", { id: 3 }) */
+function url(path, params) {
+    return FastAsp.router ? FastAsp.router.buildUrl(path, params) : "#";
+}
+
+/* 输入读取：input("name", 默认值)，优先 POST 其次 GET */
+function input(name, def) {
+    return FastAsp.request ? FastAsp.request.param(name, def) : "";
+}
+
+/* Session 读写 */
+function session(k, v) { return FA_Session(k, v); }
+
+/* Cookie 读写 */
+function cookie(n, v, opts) { return FA_Cookie(n, v, opts); }
+
+/* 配置读写（点号分组） */
+function config(k, v) { return Config(k, v); }
+
+/* 调试输出 */
+function dump(obj) { return F.dump(obj); }
+
+/* 当前时间字符串 */
+function now() { return F.now(); }
+
+/* 验证码校验 */
+function captcha_check(code) { return Captcha.check(code); }

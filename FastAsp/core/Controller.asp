@@ -15,7 +15,24 @@ function FastController() {
     this.router = FastAsp.router;
     this.route = FastAsp.router.route;
     this.app = FastAsp.config.app;
+    this.layout = null;   /* 控制器级布局覆盖，null 走配置默认布局 */
 }
+
+/* Session 读写：session(key) 读 / session(key, value) 写 / session(key, null) 删 */
+FastController.prototype.session = function (k, v) { return FA_Session(k, v); };
+
+/* Cookie 读写：cookie(name) 读 / cookie(name, value, opts) 写 / cookie(name, null) 删 */
+FastController.prototype.cookie = function (n, v, opts) { return FA_Cookie(n, v, opts); };
+
+/* 缓存读写：cache(key) 读 / cache(key, value, ttl) 写 */
+FastController.prototype.cache = function (k, v, ttl) {
+    if (v === undefined) return Cache.get(k);
+    Cache.set(k, v, ttl);
+    return true;
+};
+
+/* 验证码校验 */
+FastController.prototype.checkCaptcha = function (input) { return Captcha.check(input); };
 
 /* 赋值到视图 */
 FastController.prototype.assign = function (name, value) {
@@ -23,9 +40,10 @@ FastController.prototype.assign = function (name, value) {
     return this;
 };
 
-/* 渲染模板并输出（可传 layout=null 关闭母版） */
+/* 渲染模板并输出；layout 优先级：参数 > 控制器 this.layout > 配置默认；null 关闭母版 */
 FastController.prototype.display = function (template, layout) {
-    this.res.write(this.view.render(template, layout));
+    var lay = (layout === undefined) ? this.layout : layout;
+    this.res.write(this.view.render(template, lay));
 };
 
 /* 仅渲染模板返回字符串，不输出 */
@@ -46,16 +64,20 @@ FastController.prototype.validate = function (rules) {
     return new Validator(rules, this.req.all());
 };
 
-/* 成功提示（Flash 存 Session 后跳转） */
+/* 成功提示：Ajax 直接返回 JSON；否则 Flash 存 Session 后跳转 */
 FastController.prototype.success = function (msg, url) {
+    if (this.req.isAjax() || this.req.isJson()) {
+        this.json({ code: 1, msg: msg, url: url || "", data: null });
+        return;
+    }
     FA_Session("FastAspFlash", Json.stringify({ type: "success", msg: msg }));
     if (url) this.res.redirect(url);
 };
 
-/* 失败提示：Ajax 返回 JSON，否则输出简单错误页 */
+/* 失败提示：Ajax / JSON 请求返回 JSON，否则输出简单错误页 */
 FastController.prototype.error = function (msg, code) {
-    if (this.req.isAjax()) {
-        this.res.json({ code: code || 0, msg: msg, data: null });
+    if (this.req.isAjax() || this.req.isJson()) {
+        this.json({ code: code || 0, msg: msg, data: null });
         return;
     }
     this.res.status(code || 200);

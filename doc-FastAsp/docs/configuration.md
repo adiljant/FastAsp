@@ -114,6 +114,56 @@ AppConfig = {
 | `sessionKey` | `FastAspCaptcha` | 存码 Session 键 |
 | `expire` | `600` | 预留有效期（秒） |
 
+## 应用扁平项
+
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `debug` | `false` | 调试模式：错误页显示位置与详情，上线前关闭 |
+| `charset` | `utf-8` | 响应编码 |
+| `app` / `defaultApp` | `home` | 默认应用名 |
+| `defaultController` | `Index` | 默认控制器 |
+| `defaultAction` | `index` | 默认动作 |
+| `multiApp` | `true` | 是否开启单入口多应用识别 |
+| `appPrefix` | `true` | 生成 URL 时是否带上应用段 |
+| `appDir` | `apps` | 应用目录 |
+| `viewDir` | `Views` | 视图目录 |
+
+## 数据库配置项
+
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `type` | `ACCESS` | `ACCESS / MSSQL / MYSQL / OTHER` |
+| `provider` | `Microsoft.Jet.OLEDB.4.0` | ACCESS 提供程序（64 位可用 ACE 12.0） |
+| `path` | `public/data/app.mdb` | ACCESS 数据库文件路径 |
+| `server` / `name` / `user` / `password` | `""` | MSSQL / MYSQL 连接参数 |
+| `connstr` | `""` | `OTHER` 类型自定义连接串 |
+| `driver` | `MySQL ODBC 8.0 Driver` | MYSQL ODBC 驱动名 |
+| `prefix` | `""` | 表前缀 |
+| `pk` | `id` | 主键名 |
+
+详见 [数据库](./database)。
+
+## 上传配置项
+
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `savePath` | `public/uploads` | 保存目录（自动创建） |
+| `allowExt` | `*` | 允许扩展名，逗号分隔；`*` 不限 |
+| `maxSize` | `-1` | 上传总大小限制，字节或 `"2Mb"` |
+| `maxFileSize` | `-1` | 单文件大小限制 |
+| `charset` | `utf-8` | 表单文本解码字符集 |
+| `overwrite` | `false` | 是否覆盖同名文件 |
+| `randomName` | `true` | 是否随机命名 |
+
+## 安全与其他分组
+
+| 分组 | 键 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `security` | `xss` | `true` | XSS 清洗开关 |
+| `security` | `csrf` | `true` | CSRF 校验开关（预留） |
+| `session` | `prefix` | `""` | Session 键前缀（预留） |
+| `cookie` | — | `{}` | Cookie 默认选项预留 |
+
 ## 扁平兼容键
 
 旧版扁平键仍可识别，并自动归入对应分组：

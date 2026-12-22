@@ -56,3 +56,43 @@ JScript 语法与 JavaScript 同源，老 ASP 开发者学会后向前端、Node
 ## 安全上能直接用于公网吗？
 
 不建议。经典 ASP 运行环境老化，框架只提供基础转义与校验。公网业务请使用现代框架并配合 WAF、HTTPS、权限与审计体系。
+
+## 概念对照（FastAsp ↔ ThinkPHP）
+
+| 概念 | FastAsp | ThinkPHP |
+| --- | --- | --- |
+| 入口 | `index.asp` 单入口 | `public/index.php` |
+| 应用 | `apps/<app>/` | `app/<应用>/` |
+| 控制器 | `Controllers/XxxController.asp` | `app/controller/Xxx.php` |
+| 模型 | `Models/XxxModel.asp` | `app/model/Xxx.php` |
+| 视图 | `Views/<控制器>/<动作>.asp` | `view/...` |
+| 配置 | `Conf/Config.asp` 分组 | `config/` 目录 |
+| 请求 | `this.req`（`FastRequest`） | `$request` |
+| 响应 | `this.res`（`FastResponse`） | `$response` |
+| 数据库 | `FastDb / FastQuery / FastModel` | `Db / 查询构造器 / Model` |
+| 验证 | `Validator` | `Validate` |
+| 缓存 | `Cache` 文件缓存 | `Cache`（多驱动） |
+| 日志 | `Log` | `log` |
+| 路由 | `Router` | `Route` |
+| 前置钩子 | `beforeAction` | 中间件（前置） |
+
+## 经典 ASP 环境下暂不提供的能力
+
+以下能力是现代框架常见项，但受经典 ASP 宿主限制，FastAsp **未实现**，避免在文档中给出空承诺：
+
+| 能力 | 现状与替代方式 |
+| --- | --- |
+| 命令行控制台 | ASP 由 IIS 请求驱动，无 CLI 宿主；定时任务用系统计划任务调用 URL 或独立 `.asp` |
+| 全局中间件栈 | 仅有控制器 `beforeAction` 前置钩子，无后置 / 管道式中间件 |
+| 依赖注入容器 / 门面 | 无容器，模型经 `FastAsp.model(name)` 工厂获取 |
+| 数据库迁移工具 | 无迁移命令，表结构变更手工维护 |
+| 多语言包机制 | 无语言包；多语言在视图模板内自行处理 |
+| ORM 关联预载入 | 查询构造器支持 `join`，暂无 `hasOne / belongsTo` 等关联预载入 |
+| 连接池 / 异步队列 | 无现代连接池与队列生态；重任务需另起进程或外部服务 |
+
+## 版本说明
+
+| 版本 | 主要内容 |
+| --- | --- |
+| 1.1.0 | 单入口多应用、查询构造器、分页、日志、Request/Response/上传/验证基础能力 |
+| 1.2.0 | ThinkPHP 分组配置、文件缓存、SVG 验证码、请求类型判断、控制器助手、布局覆盖、助手函数、完善文档 |

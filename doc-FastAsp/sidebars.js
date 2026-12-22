@@ -27,7 +27,7 @@ const sidebars = {
     {
       type: 'category',
       label: '杂项',
-      items: ['upload', 'security', 'captcha', 'multi-app'],
+      items: ['upload', 'security', 'captcha', 'helpers', 'cache', 'multi-app'],
     },
     {
       type: 'category',

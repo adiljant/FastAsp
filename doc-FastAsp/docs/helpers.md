@@ -1,0 +1,96 @@
+---
+sidebar_position: 14
+slug: /helpers
+---
+
+# 助手函数
+
+控制器、视图与应用公共函数中可直接调用两类助手：**全局函数**（`Functions.asp` 注入）与 **工具集 `F`**（`Helpers.asp`，内部模块与业务代码均可使用）。
+
+## 全局助手函数
+
+| 助手 | 签名 | 说明 |
+| --- | --- | --- |
+| `e(str)` | `e(str)` | HTML 转义，等价 `Security.htmlEncode`；视图输出用户内容时优先使用 |
+| `url(path, params)` | `url(path, params)` | 生成 URL，等价 `this.router.buildUrl` |
+| `input(name, def)` | `input(name, def)` | 混合读取参数，优先 POST 其次 GET |
+| `session(k, v?)` | `session(k, v)` | Session 读写；`v` 省略读取，`null` 删除 |
+| `cookie(n, v?, opts?)` | `cookie(n, v, opts)` | Cookie 读写；`v` 省略读取，`null` 删除 |
+| `config(k, v?)` | `config(k, v)` | 配置读写，支持点号分组，如 `config("database.type")` |
+| `dump(obj)` | `dump(obj)` | 对象转字符串，便于调试输出 |
+| `now()` | `now()` | 当前时间字符串 `yyyy-MM-dd HH:mm:ss` |
+| `captcha_check(code)` | `captcha_check(code)` | 验证码校验，等价 `Captcha.check` |
+
+```js
+var name = input("username");
+this.assign("home", url("Index/index"));
+Log.debug(dump(this.req.all()));
+this.config("cache.ttl", 1800);
+```
+
+## 工具集 F（常用方法）
+
+`F` 在控制器、模型、公共函数中可直接使用；视图默认不注入 `F`。
+
+### 类型与字符串
+
+| 方法 | 说明 |
+| --- | --- |
+| `F.isEmpty(v)` | 是否为空串 / `null` / `undefined` |
+| `F.trim(s)` | 去首尾空白 |
+| `F.toStr(v)` | 转字符串 |
+| `F.toInt(v, def)` | 安全转整型，失败返回 `def` |
+| `F.toBool(v)` | 转布尔（`1/true/on/yes` 为真） |
+| `F.inArray(arr, val)` | 值是否在数组中 |
+| `F.isArray(v)` | 鸭式判断数组 / 类数组 |
+| `F.upper(s)` / `F.lower(s)` | 大小写转换 |
+| `F.now()` | 当前时间字符串 |
+| `F.getExt(name)` | 取小写扩展名（不含点） |
+| `F.hashCode(s)` | 字符串哈希（缓存文件名用） |
+| `F.format(tpl, ...args)` | 模板填充，`"你好 {0}"` 形式 |
+| `F.extend(dest, src)` | 对象合并，`src` 覆盖 `dest` |
+
+### 随机与换算
+
+| 方法 | 说明 |
+| --- | --- |
+| `F.randomStr(len)` | 随机数字字母串 |
+| `F.randomNum(len)` | 随机数字串 |
+| `F.sizeToBytes(v)` | `"2Mb"` / `"512kb"` 换算为字节 |
+| `F.formatDate(d, fmt?)` | 日期格式化，默认 `yyyy-MM-dd HH:mm:ss` |
+
+### 文件系统（FSO）
+
+| 方法 | 说明 |
+| --- | --- |
+| `F.mapPath(rel)` | 相对路径转物理路径 |
+| `F.joinPath(...)` | 拼接路径段 |
+| `F.fileExists(p)` / `F.dirExists(p)` | 文件 / 目录是否存在 |
+| `F.readFile(p)` / `F.writeFile(p, text)` | 读 / 写文本（Unicode） |
+| `F.appendFile(p, text)` | 追加写入（日志用） |
+| `F.createDirRecursive(dir)` | 递归创建目录 |
+| `F.listFiles(dir, ext?)` | 列出目录文件（可按后缀过滤） |
+| `F.parentDir(p)` | 取父目录 |
+| `F.jsStringLiteral(s)` | 转 JS 字符串字面量（模板编译用） |
+
+### 校验与安全对照
+
+安全类方法在 `Security` 上，不在 `F`：
+
+| 方法 | 说明 |
+| --- | --- |
+| `Security.htmlEncode(str)` | HTML 转义 |
+| `Security.xssClean(str)` | XSS 清洗 |
+| `Security.sqlEscape(v)` / `Security.sqlSafe(v)` | SQL 转义 / 转义并剥离注释 |
+| `Security.intSafe(v)` | 强制整型转换 |
+| `Security.token()` / `Security.field()` / `Security.checkCsrf(v)` | CSRF Token |
+
+## 控制器内等价助手
+
+| 全局函数 | 控制器方法 | 说明 |
+| --- | --- | --- |
+| `session(k, v?)` | `this.session(k, v?)` | Session 读写 |
+| `cookie(n, v?, opts?)` | `this.cookie(n, v?, opts?)` | Cookie 读写 |
+| `config(k, v?)` | `this.config(k, v?)` | 配置读写 |
+| — | `this.cache(k, v?, ttl?)` | 文件缓存读写，见 [缓存](./cache) |
+| `captcha_check(code)` | `this.checkCaptcha(code)` | 验证码校验 |

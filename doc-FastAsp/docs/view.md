@@ -51,6 +51,12 @@ slug: /view
 | `res` | Response 实例 |
 | `__content` | 母版中引用子模板内容 |
 | `Sec` | Security 安全组件 |
+| `config(k, v?)` | 配置读写（点号分组） |
+| `session(k, v?)` | Session 读写 |
+| `cookie(n, v?, opts?)` | Cookie 读写 |
+| `input(name, def)` | 混合读取参数 |
+
+> 视图默认**不注入** `F` 工具集、`Log`、`Captcha`；需要时在控制器 `assign` 后再使用。
 
 读取数据（模板内 `with($)` 包裹，裸变量可直接解析）：
 

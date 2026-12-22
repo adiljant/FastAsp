@@ -87,7 +87,10 @@ JScript 语法与 JavaScript 同源，老 ASP 开发者学会后向前端、Node
 | 依赖注入容器 / 门面 | 无容器，模型经 `FastAsp.model(name)` 工厂获取 |
 | 数据库迁移工具 | 无迁移命令，表结构变更手工维护 |
 | 多语言包机制 | 无语言包；多语言在视图模板内自行处理 |
-| ORM 关联预载入 | 查询构造器支持 `join`，暂无 `hasOne / belongsTo` 等关联预载入 |
+| ORM 关联预载入 | 支持 `belongsTo / hasOne / hasMany / belongsToMany`（基于已取记录行查询），暂无 `with` 关联预载入 |
+| Redis / Memcache 缓存 | 内置文件缓存；Redis/Memcache 需 COM/扩展驱动，宿主未提供，未内置 |
+| 图片处理 | 缩略图 / 水印依赖 GDI+ 或 COM 图片组件，宿主未内置；可在控制器调用第三方组件 |
+| Markdown 渲染 | 未内置 Markdown 解析器；内容输出前在外部转好 HTML 即可 |
 | 连接池 / 异步队列 | 无现代连接池与队列生态；重任务需另起进程或外部服务 |
 
 ## 版本说明
@@ -96,3 +99,4 @@ JScript 语法与 JavaScript 同源，老 ASP 开发者学会后向前端、Node
 | --- | --- |
 | 1.1.0 | 单入口多应用、查询构造器、分页、日志、Request/Response/上传/验证基础能力 |
 | 1.2.0 | ThinkPHP 分组配置、文件缓存、SVG 验证码、请求类型判断、控制器助手、布局覆盖、助手函数、完善文档 |
+| 1.3.0 | FastPHP 风格布局/区块/片段、登录守卫、限流、模型关联、数据集 Collection、提示页跳转 |

@@ -22,7 +22,8 @@ slug: /structure
 | `Model.asp` | ADO 封装 `FastDb`、查询构造器 `FastQuery`、模型基类 `FastModel` |
 | `View.asp` | 模板引擎：编译 `.asp` 模板、注入数据、套母版 |
 | `Upload.asp` | multipart 上传解析与保存 |
-| `Validate.asp` | 表单验证类 `Validator` |
+| `Validate.asp` | 表单验证类 `Validator`（含 csrf / captcha 规则） |
+| `Access.asp` | 权限控制组件 `FastAccess`：登录态、用户组、权限规则、CSRF 令牌、IP 限制 |
 | `Pager.asp` | 分页助手 `FastPager` |
 | `Log.asp` | 文件日志 `Log` |
 | `Cache.asp` | 文件缓存 `Cache` |
@@ -95,6 +96,7 @@ ctrl.<动作>(...路由参数)
 | `FA_Cookie` | Cookie 读写函数 |
 | `FastController` | 控制器基类 |
 | `FastAuthController` | 登录守卫基类（Session 键 + 免登录白名单） |
+| `FastAccess` | 权限组件（登录态 / 用户组 / 权限规则 / CSRF 令牌 / IP 限制），启用后挂 `FastAsp.access` |
 | `FastModel` / `FastDb` / `FastQuery` | 模型基类 / 数据库封装 / 查询构造器 |
 | `FastPager` | 分页助手 |
 | `Validator` | 验证类 |

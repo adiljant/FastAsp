@@ -129,6 +129,52 @@ model.remove(5);
 model.destroy([1, 2, 3]);
 ```
 
+## 事务
+
+基于 ADO 连接的 `BeginTrans / CommitTrans / RollbackTrans` 包装，模型与 DB 实例均提供事务方法：
+
+| 方法 | 说明 |
+| --- | --- |
+| `beginTrans()` | 开启事务（已在事务中重复开启不报错） |
+| `commit()` | 提交事务 |
+| `rollback()` | 回滚事务 |
+| `inTransaction()` | 是否处于事务中 |
+
+### 模型层示例：转账
+
+```js
+var model = this.model("Account");
+model.beginTrans();
+try {
+    model.where("id", "=", fromId).update({ balance: "-100" });
+    model.where("id", "=", toId).update({ balance: "+100" });
+    model.commit();
+    this.success("转账成功");
+} catch (ex) {
+    model.rollback();
+    this.error("转账失败：" + ex.description);
+}
+```
+
+### DB 层示例
+
+直接拿框架连接使用：
+
+```js
+var db = FastAsp.db;
+db.beginTrans();
+try {
+    db.execute("UPDATE users SET status=1 WHERE id=5");
+    db.execute("INSERT INTO logs (...) VALUES (...)");
+    db.commit();
+} catch (ex) {
+    db.rollback();
+    throw ex;
+}
+```
+
+> 事务绑定当前 ADO 连接；请求结束关闭连接时若仍在事务中，会自动回滚未提交部分。ACCESS 事务受驱动支持范围限制，复杂写入建议在 MySQL / MSSQL 上验证。
+
 ## 关联关系
 
 关联方法基于已取出的记录行查询，经 `FastAsp.model(注册名)` 解析关联模型：

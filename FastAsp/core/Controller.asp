@@ -16,6 +16,7 @@ function FastController() {
     this.route = FastAsp.router.route;
     this.app = FastAsp.config.app;
     this.layout = null;   /* 控制器级布局覆盖，null 走配置默认布局 */
+    this.authRules = null; /* 权限规则映射：{ action: 规则 / false / "*" }，交给 Access 守卫 */
 }
 
 /* Session 读写：session(key) 读 / session(key, value) 写 / session(key, null) 删 */
@@ -44,6 +45,20 @@ FastController.prototype.requireLogin = function (loginUrl, sessionKey) {
         return false;
     }
     return true;
+};
+
+/* Access 权限组件实例（配置 access.enabled 后可用） */
+FastController.prototype.access = function () { return FastAsp.access; };
+
+/* 只判断权限，不终止请求（模板 / 菜单显隐用） */
+FastController.prototype.auth = function (rule) {
+    return FastAsp.access ? FastAsp.access.auth(rule) : false;
+};
+
+/* 校验权限，不通过终止请求（401/403） */
+FastController.prototype.checkAuth = function (rule, msg) {
+    if (!FastAsp.access) return true;
+    return FastAsp.access.check(rule, msg);
 };
 
 /* 缓存读写：cache(key) 读 / cache(key, value, ttl) 写 */
@@ -177,8 +192,10 @@ FastController.prototype.paginate = function (total, listRows) {
     return new FastPager(total, page, listRows, builder);
 };
 
-/* 动作执行前钩子（子类覆写） */
-FastController.prototype.beforeAction = function () { };
+/* 动作执行前钩子：默认执行 authRules 守卫；子类覆写时可调用父类逻辑 */
+FastController.prototype.beforeAction = function () {
+    if (this.authRules && FastAsp.access) FastAsp.access.guardRules(this.authRules, this.route.action);
+};
 
 /* 继承助手：复制方法到子类原型 */
 FastController.extend = function (methods) {

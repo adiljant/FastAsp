@@ -12,6 +12,7 @@
 function FastDb(cfg) {
     this.cfg = cfg || {};
     this.conn = null;
+    this._trans = false;   /* 是否处于事务中 */
     /* 字段包裹符：ACCESS/MSSQL 用方括号，MYSQL 用反引号 */
     this.quoteChar = (this._type() === "MYSQL") ? "`" : "[";
     this.connect();
@@ -103,9 +104,39 @@ FastDb.prototype.lastInsertId = function () {
     return row && row.id !== null && row.id !== undefined ? Security.intSafe(row.id) : 0;
 };
 
+/* ------------------------------ 事务 ------------------------------ */
+
+/* 开启事务（ADO BeginTrans）；已在事务中则重复开启不报错 */
+FastDb.prototype.beginTrans = function () {
+    try {
+        if (this.conn && !this._trans) { this.conn.BeginTrans(); this._trans = true; }
+    } catch (e) { Log.error("BeginTrans 失败: " + e.description); }
+    return this;
+};
+
+/* 提交事务 */
+FastDb.prototype.commit = function () {
+    try {
+        if (this.conn && this._trans) { this.conn.CommitTrans(); this._trans = false; }
+    } catch (e) { Log.error("CommitTrans 失败: " + e.description); }
+    return this;
+};
+
+/* 回滚事务 */
+FastDb.prototype.rollback = function () {
+    try {
+        if (this.conn && this._trans) { this.conn.RollbackTrans(); this._trans = false; }
+    } catch (e) { Log.error("RollbackTrans 失败: " + e.description); }
+    return this;
+};
+
+/* 是否处于事务中 */
+FastDb.prototype.inTransaction = function () { return !!this._trans; };
+
 FastDb.prototype.close = function () {
-    try { if (this.conn) this.conn.Close(); } catch (e) { }
+    try { if (this.conn) { if (this._trans) this.conn.RollbackTrans(); this.conn.Close(); } } catch (e) { }
     this.conn = null;
+    this._trans = false;
 };
 
 /* ----------------------------- FastQuery ----------------------------- */
@@ -486,6 +517,13 @@ FastModel.prototype.save = function (data) {
     }
     return this.insertGetId(data);
 };
+
+/* ------------------------------ 事务 ------------------------------ */
+
+FastModel.prototype.beginTrans = function () { if (this.db) this.db.beginTrans(); return this; };
+FastModel.prototype.commit = function () { if (this.db) this.db.commit(); return this; };
+FastModel.prototype.rollback = function () { if (this.db) this.db.rollback(); return this; };
+FastModel.prototype.inTransaction = function () { return this.db ? this.db.inTransaction() : false; };
 
 /* 兼容旧版：select(where, order, limit) */
 FastModel.prototype.selectWhere = function (where, order, limit) {

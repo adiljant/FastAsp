@@ -12,6 +12,7 @@ const sidebars = {
       items: [
         'routing',
         'controller',
+        'access',
         'request',
         'response',
         'database',

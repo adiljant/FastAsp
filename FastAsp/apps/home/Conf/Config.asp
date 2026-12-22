@@ -38,5 +38,29 @@ AppConfig = {
         height: 40
     },
 
-    security: { xss: true, csrf: true }
+    security: { xss: true, csrf: true },
+
+    /* 权限控制（enabled: true 后由 Access 接管登录态 / 权限 / 令牌 / IP 校验） */
+    access: {
+        enabled: false,
+        session: "FastAspUser",
+        uid: "uid",
+        group: "group",
+        guest: "guest",
+        super: "admin",
+        groups: {
+            guest:  [],
+            user:   ["post.add", "comment.add"],
+            editor: ["post.*", "comment.*"],
+            admin:  ["*"]
+        },
+        loginUrl: "",
+        denyUrl: "",
+        token: false,
+        tokenKey: "_token",
+        tokenTtl: 7200,
+        tokenOnce: true,
+        ipAllow: [],
+        ipDeny: []
+    }
 };

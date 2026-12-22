@@ -22,7 +22,7 @@ slug: /request
 | `all()` | 全部参数对象（GET 合并 POST） |
 | `only(keys)` | 只取指定键的参数对象 |
 | `except(keys)` | 排除指定键后的参数对象 |
-| `session(key, value?)` | Session 读写助手 |
+| `session(key, value?)` | Session 读写；`session({k:v})` 批量写，`null` 删除 |
 
 ```js
 var name = this.req.param("username");

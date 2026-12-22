@@ -2,7 +2,7 @@
  * FastAsp / Validate.asp
  * 表单验证类：规则驱动，支持 required / email / url / int / number /
  * min / max / length / minlength / maxlength / in / regex / same / confirm /
- * mobile / alpha / between；支持场景（scene）与类级消息映射
+ * mobile / alpha / between / csrf / captcha；支持场景（scene）与类级消息映射
  *
  * 独立验证器（apps/<app>/Validate/XxxValidate.asp）结构：
  *   XxxValidate = {
@@ -64,6 +64,17 @@ Validator.prototype._checkField = function (field, rule) {
     var empty = F.isEmpty(value);
 
     if (rule.required && empty) { fail("required", "{0} 不能为空"); return; }
+
+    /* CSRF 令牌校验：token 优先取数据中的 _csrf 字段，否则取当前字段值 */
+    if (rule.csrf) {
+        var tokenVal = (this.data._csrf !== undefined && this.data._csrf !== null) ? this.data._csrf : value;
+        if (!Security.checkCsrf(tokenVal)) { fail("csrf", "{0} 表单令牌无效，请刷新页面重试"); return; }
+    }
+    /* 图形验证码校验（不区分大小写，通过后立即销毁） */
+    if (rule.captcha) {
+        if (!Captcha.check(value)) { fail("captcha", "{0} 验证码错误"); return; }
+    }
+
     if (empty) return; /* 非必填且为空，跳过后续规则 */
 
     if (rule.email && !/^[\w\.\-\+]+@[\w\-]+(\.[\w\-]+)+$/.test(value)) {

@@ -42,17 +42,18 @@ this.res.redirect("/index.asp/Index/index");
 
 ### cookie(name, value, opts)
 
-写入 Cookie；`opts` 见 [Cookie 封装](#cookie-选项)。
+写入 Cookie；`cookie(name, null)` 删除；`cookie({ n: v, ... }, opts)` 批量写入。`opts` 见 [Cookie 选项](#cookie-选项)。
 
 ```js
 this.res.cookie("visit", "1", { expires: 60, path: "/" });
+this.res.cookie({ n1: "v1", n2: "v2" }, { expires: 120 });
 ```
 
 ### Cookie 选项
 
 | 选项 | 说明 |
 | --- | --- |
-| `expires` | 有效期（分钟）；`-1` 表示立即过期删除 |
+| `expires` / `expire` | 有效期（分钟）；`-1` 表示立即过期删除（两者等价，`expire` 为别名） |
 | `path` | 路径，默认 `/` |
 | `domain` | 域名 |
 | `secure` | 是否仅 HTTPS 传输 |

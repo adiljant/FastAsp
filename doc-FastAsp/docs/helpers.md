@@ -14,9 +14,9 @@ slug: /helpers
 | `e(str)` | `e(str)` | HTML 转义，等价 `Security.htmlEncode`；视图输出用户内容时优先使用 |
 | `url(path, params)` | `url(path, params)` | 生成 URL，等价 `this.router.buildUrl` |
 | `input(name, def)` | `input(name, def)` | 混合读取参数，优先 POST 其次 GET |
-| `session(k, v?)` | `session(k, v)` | Session 读写；`v` 省略读取，`null` 删除 |
-| `cookie(n, v?, opts?)` | `cookie(n, v, opts)` | Cookie 读写；`v` 省略读取，`null` 删除 |
-| `config(k, v?)` | `config(k, v)` | 配置读写，支持点号分组，如 `config("database.type")` |
+| `session(k, v?)` | `session(k, v)` | Session 读写；`v` 省略读取，`null` 删除；`session({k:v})` 批量写 |
+| `cookie(n, v?, opts?)` | `cookie(n, v, opts)` | Cookie 读写；`v` 省略读取，`null` 删除；`cookie({n:v}, opts)` 批量写；`opts` 见下 |
+| `config(k, v?)` | `config(k, v)` | 配置读写；点号分组、整段对象深度合并、`config({...})` 批量写 |
 | `dump(obj)` | `dump(obj)` | 对象转字符串，便于调试输出 |
 | `now()` | `now()` | 当前时间字符串 `yyyy-MM-dd HH:mm:ss` |
 | `captcha_check(code)` | `captcha_check(code)` | 验证码校验，等价 `Captcha.check` |
@@ -44,6 +44,34 @@ var name = input("username");
 this.assign("home", url("Index/index"));
 Log.debug(dump(this.req.all()));
 this.config("cache.ttl", 1800);
+```
+
+### Session / Cookie 写法
+
+```js
+/* Session */
+session("uid", 12);                 // 写
+var uid = session("uid");           // 读
+session({ uid: 12, name: "阿地江" }); // 批量写
+session("uid", null);               // 删
+
+/* Cookie：opts = { expires, expire, path, domain, secure, httponly } */
+cookie("visit", "1", { expires: 60, path: "/" });
+cookie({ n1: "v1", n2: "v2" }, { expires: 120 });
+var visit = cookie("visit");
+cookie("visit", null);
+```
+
+### 配置写法
+
+```js
+config();                            // 全量
+config("database");                  // 整段
+config("database.host");             // 单项
+config("debug", false);              // 写标量
+config("database", { port: 3307 });  // 整段深度合并
+config("database.port", 3307);        // 点号写
+config({ "debug": false, "cache.ttl": 1800 });  // 批量写
 ```
 
 ## 工具集 F（常用方法）

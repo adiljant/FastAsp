@@ -32,6 +32,61 @@ IndexController = FastAuthController.extend({
 - 构造变量名：`IndexController`；
 - 路由 `Index` → 该文件；动作 `index` → 同名方法（不区分大小写回落）。
 
+## 控制器继承体系
+
+继承链自上而下：
+
+```text
+FastController          框架基类：请求/响应/视图/模型/校验/提示页/内省
+   └── FastAuthController  登录守卫基类：Session 键 + 免登录白名单
+          └── 业务控制器    XxxController = FastAuthController.extend({ ... })
+```
+
+- `FastController.extend(methods)`：把方法复制到子类原型，返回子类构造函数；
+- `FastAuthController.extend(methods)`：同机制，自带登录守卫 `beforeAction`；
+- 子类覆写的方法会覆盖同名父类方法；构造属性在基类构造函数中初始化。
+
+### 项目自定义基类
+
+多个后台控制器共享同一套公共行为（统一布局、公共赋值、菜单、站点开关）时，可在项目里再封装一层基类：
+
+```js
+/* apps/admin/Controllers/AdminBaseController.asp（约定位置，按需放置） */
+function AdminBaseController() {
+    FastAuthController.call(this);
+    this.sessionKey = "AdminLogin";
+    this.guestActions = ["login"];
+}
+AdminBaseController.prototype = new FastAuthController();
+AdminBaseController.prototype.constructor = AdminBaseController;
+
+AdminBaseController.prototype.initLayout = function () {
+    this.layout = "admin";
+    this.assign("systemName", "后台管理");
+};
+
+AdminBaseController.extend = function (methods) {
+    function Child() { AdminBaseController.call(this); }
+    Child.prototype = new AdminBaseController();
+    Child.prototype.constructor = Child;
+    for (var k in methods) { if (methods.hasOwnProperty(k)) Child.prototype[k] = methods[k]; }
+    return Child;
+};
+```
+
+业务控制器继承项目基类：
+
+```js
+IndexController = AdminBaseController.extend({
+    index: function () {
+        this.initLayout();
+        this.display("Index/index");
+    }
+});
+```
+
+> 基类文件需要被控制器加载前可用：可放在应用 `Common/` 目录作为模块，或在入口统一 `include`；`extend` 复用的是原型链，不要在方法里直接改父类原型。
+
 ## 基类属性
 
 | 属性 | 说明 |
@@ -123,32 +178,53 @@ var list = user.where("status", 1).order("id DESC").page(1, 10).select();
 
 详见 [模型](./model) 与 [数据库](./database)。
 
-### config(key, value)
+### config(key, value?)
 
-配置读写助手，支持点号分组：
+配置读写助手，支持点号分组、整段对象深度合并与批量写入：
 
 ```js
+/* 读取 */
 var debug = this.config("debug");
 var dbType = this.config("database.type");
+
+/* 写标量 */
 this.config("defaultAction", "index");
+
+/* 整段对象深度合并（保留未覆盖的键） */
+this.config("database", { port: 3307, name: "demo" });
+
+/* 点号路径写 */
+this.config("database.port", 3307);
+
+/* 批量写入（对象，键可带点号） */
+this.config({ "debug": false, "cache.ttl": 1800 });
 ```
 
 ### session(key, value?)
 
-Session 读写代理：`session(key)` 读取、`session(key, value)` 写入、`session(key, null)` 删除：
+Session 读写代理：
+
+- `session(key)` 读取；
+- `session(key, value)` 写入；
+- `session(key, null)` 删除；
+- `session({ k: v, ... })` 批量写入。
 
 ```js
 this.session("AdminLogin", "1");
 var login = this.session("AdminLogin");
+this.session({ uid: 12, name: "阿地江" });
 this.session("AdminLogin", null);
 ```
 
 ### cookie(name, value?, opts?)
 
-Cookie 读写代理：`cookie(name)` 读取、`cookie(name, value, opts)` 写入、`cookie(name, null)` 删除。选项见 [响应](./response) 的 Cookie 说明。
+Cookie 读写代理：`cookie(name)` 读取、`cookie(name, value, opts)` 写入、`cookie(name, null)` 删除、`cookie({ n: v, ... }, opts)` 批量写入。
+
+`opts`：`{ expires: 分钟数, path: "/", domain: "", secure: false, httponly: true }`（`expire` 为 `expires` 别名）。
 
 ```js
 this.cookie("visit", "1", { expires: 60, path: "/" });
+this.cookie({ n1: "v1", n2: "v2" }, { expires: 120 });
 var visit = this.cookie("visit");
 ```
 
@@ -251,6 +327,22 @@ beforeAction: function () {
 index: function () {
     Log.info("访问 " + this.appName() + "/" + this.controllerName() + "/" + this.actionName());
 }
+```
+
+### 权限组件 Access
+
+启用 `access.enabled` 后，控制器可直接调用权限代理方法，完整能力见 [权限控制 Access](./access)：
+
+| 方法 | 说明 |
+| --- | --- |
+| `this.access()` | 返回 `FastAccess` 单例 |
+| `this.auth(rule)` | 只判断权限布尔，不终止请求（菜单 / 按钮显隐用） |
+| `this.checkAuth(rule, msg?)` | 校验权限，不通过按 401/403 终止请求 |
+| `this.authRules` | 规则映射属性，动作前自动守卫（`{ action: 规则 / false / "*" }`） |
+
+```js
+if (this.auth("post.add")) { /* 显示发帖按钮 */ }
+this.checkAuth("post.add", "您没有发帖权限");
 ```
 
 ### 限流（Throttle）

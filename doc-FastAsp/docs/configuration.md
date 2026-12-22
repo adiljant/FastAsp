@@ -20,6 +20,7 @@ slug: /configuration
 | `cookie` | Cookie 配置 |
 | `captcha` | 验证码位数、尺寸、字符集、Session 键 |
 | `security` | XSS、CSRF 开关 |
+| `access` | 登录态、用户组、权限规则、CSRF 令牌、IP 黑白名单（见 [权限控制](./access)） |
 
 ## 应用配置示例
 
@@ -160,9 +161,27 @@ AppConfig = {
 | 分组 | 键 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `security` | `xss` | `true` | XSS 清洗开关 |
-| `security` | `csrf` | `true` | CSRF 校验开关（预留） |
+| `security` | `csrf` | `true` | CSRF 校验开关 |
 | `session` | `prefix` | `""` | Session 键前缀（预留） |
 | `cookie` | — | `{}` | Cookie 默认选项预留 |
+
+## 权限 access 分组
+
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `enabled` | `false` | 是否装配 Access 权限组件 |
+| `session` | `FastAspUser` | 登录用户存放的会话键 |
+| `uid` / `group` | `uid` / `group` | 用户对象中的主键、用户组字段名 |
+| `guest` / `super` | `guest` / `admin` | 未登录组、超级组名 |
+| `groups` | `{}` | 组名 → 权限列表（`*` 全放行，`post.*` 前缀通配） |
+| `loginUrl` / `denyUrl` | `""` | 未登录 / 无权限页面跳转地址 |
+| `token` | `false` | 是否启用按动作隔离的 CSRF 令牌 |
+| `tokenKey` | `_token` | 令牌表单字段名 |
+| `tokenTtl` | `7200` | 令牌有效期（秒） |
+| `tokenOnce` | `true` | 令牌是否一次性消费 |
+| `ipAllow` / `ipDeny` | `[]` | IP 白名单 / 黑名单（精确 / 通配 / CIDR） |
+
+完整用法见 [权限控制 Access](./access)。
 
 ## 扁平兼容键
 
@@ -175,15 +194,30 @@ AppConfig = {
 | `debug` / `charset` / `app` / `multiApp` / `appPrefix` / `appDir` / `viewDir` | 应用扁平项 |
 | `upload` / `security` | 同名分组 |
 
-## 代码中读取配置
+## 代码中读写配置
 
-全局 `Config` 助手支持点号分组：
+全局 `Config`（控制器内 `this.config` 等价）支持点号分组、整段深度合并与批量写入：
 
 ```js
-Config("database.type");        // 读取
-Config("debug", false);         // 写入
-this.config("cache.ttl");       // 控制器内等价写法
+/* 读取 */
+Config();                       // 全量配置
+Config("database");            // 整段
+Config("database.type");       // 单项
+
+/* 写标量 */
+Config("debug", false);
+Config("database.port", 3307);
+
+/* 整段对象深度合并（只覆盖写出的键，其余继承） */
+Config("database", { port: 3307, name: "demo" });
+
+/* 批量写入（对象，键可带点号） */
+Config({ "debug": false, "cache.ttl": 1800 });
+
+this.config("cache.ttl", 1800);   // 控制器内等价写法
 ```
+
+> 对象值按深度合并，不会整体替换整段；数组值直接覆盖。写入只影响当前请求内存，不落文件。
 
 ## 入口选项
 

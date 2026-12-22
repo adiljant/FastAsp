@@ -119,6 +119,8 @@ submit: function () {
 | `mobile` | `true/false` | 中国大陆手机号 |
 | `alpha` | `true/false` | 只能含字母、数字、下划线 |
 | `between` | 数组 `[min, max]` | 数值区间 |
+| `csrf` | `true/false` | CSRF 令牌校验；优先取数据中的 `_csrf` 字段，否则取当前字段值 |
+| `captcha` | `true/false` | 图形验证码校验（不区分大小写，通过后立即销毁） |
 | `label` | 字符串 | 字段中文名，用于错误提示 |
 | `message` | 字符串 | 单条自定义错误消息（覆盖默认） |
 
@@ -131,7 +133,9 @@ submit: function () {
     mobile:    { mobile: true, label: "手机号" },
     role:      { in: ["admin", "editor", "guest"], label: "角色" },
     nickname:  { alpha: true, label: "昵称" },
-    age:       { int: true, between: [18, 60], label: "年龄" }
+    age:       { int: true, between: [18, 60], label: "年龄" },
+    _csrf:     { csrf: true, label: "表单令牌" },
+    captcha:   { captcha: true, label: "验证码" }
 }
 ```
 
@@ -168,6 +172,31 @@ username: { required: true, message: "请填写用户名" }
 message: { "username.required": "请填写用户名" }
 ```
 
+## CSRF 与验证码规则
+
+`csrf` 与 `captcha` 属于安全类校验，**不受"非必填为空跳过"影响**，配置即校验：
+
+```js
+rule: {
+    _csrf:   { csrf: true, label: "表单令牌" },
+    captcha: { captcha: true, label: "验证码" }
+}
+```
+
+- `csrf`：令牌优先读提交数据里的 `_csrf` 字段（对应 `Security.field()` 输出的隐藏域）；取不到再用当前字段值比对 Session 中的令牌。
+- `captcha`：当前字段值与 Session 中验证码比对，通过后立即销毁，防止重放。
+
+自定义提示：
+
+```js
+message: {
+    "_csrf.csrf": "表单令牌无效，请刷新页面重试",
+    "captcha.captcha": "验证码错误"
+}
+```
+
+> Access 启用后，也可在控制器里用 `this.access().checkToken(action)` 做按动作隔离的令牌校验，见 [权限控制 Access](./access)。
+
 ## 非必填字段
 
-非必填且为空时，除 `required` 外的规则会自动跳过；如需"可选但填了就校验格式"，不要加 `required`。
+非必填且为空时，除 `required`、`csrf`、`captcha` 外的规则会自动跳过；如需"可选但填了就校验格式"，不要加 `required`。

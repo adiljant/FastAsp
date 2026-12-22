@@ -20,6 +20,7 @@
 <!--#include file="Response.asp"-->
 <!--#include file="Upload.asp"-->
 <!--#include file="Validate.asp"-->
+<!--#include file="Access.asp"-->
 <!--#include file="Model.asp"-->
 <!--#include file="Collection.asp"-->
 <!--#include file="Router.asp"-->
@@ -39,6 +40,7 @@ var FastAsp = (function () {
         view: null,
         uploader: null,
         db: null,
+        access: null,
         models: {},
         validators: {},
         modules: {}
@@ -91,7 +93,24 @@ var FastAsp = (function () {
             charset: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
             sessionKey: "FastAspCaptcha", expire: 600
         },
-        security: { xss: true, csrf: true }
+        security: { xss: true, csrf: true },
+        access: {
+            enabled: false,          /* 应用配置中打开权限控制 */
+            session: "FastAspUser",  /* 登录用户存放的会话键 */
+            uid: "uid",
+            group: "group",
+            guest: "guest",
+            super: "admin",
+            groups: { guest: [], user: [], editor: [], admin: ["*"] },
+            loginUrl: "",
+            denyUrl: "",
+            token: false,
+            tokenKey: "_token",
+            tokenTtl: 7200,
+            tokenOnce: true,
+            ipAllow: [],
+            ipDeny: []
+        }
     };
 
     function capitalize(s) {
@@ -103,7 +122,7 @@ var FastAsp = (function () {
     function mergeConfig(raw) {
         raw = raw || {};
         var cfg = Json.parse(Json.stringify(defaults));
-        var groups = ["database", "view", "upload", "cache", "session", "cookie", "captcha", "security"];
+        var groups = ["database", "view", "upload", "cache", "session", "cookie", "captcha", "security", "access"];
         var i;
         for (i = 0; i < groups.length; i++) {
             var g = groups[i];
@@ -151,7 +170,8 @@ var FastAsp = (function () {
             FastAsp: self, F: F, Security: Security, Json: Json, Cache: Cache,
             Log: Log, FA_Session: FA_Session, FA_Cookie: FA_Cookie, Captcha: Captcha,
             FastModel: FastModel, FastDb: FastDb, FastQuery: FastQuery,
-            FastCollection: FastCollection, FastThrottle: FastThrottle, Config: Config
+            FastCollection: FastCollection, FastThrottle: FastThrottle, Config: Config,
+            FastAccess: FastAccess
         };
     }
 
@@ -235,12 +255,12 @@ var FastAsp = (function () {
         if (!F.fileExists(rel)) return null;
         var text = F.readFile(rel);
         var fn = new Function(
-            "FastAsp", "F", "Security", "Validator", "FastController", "FastAuthController", "FastModel", "FastDb", "FastQuery", "FastCollection",
+            "FastAsp", "F", "Security", "Validator", "FastController", "FastAuthController", "FastAccess", "FastModel", "FastDb", "FastQuery", "FastCollection",
             "FastPager", "Json", "FA_Session", "FA_Cookie", "Log", "Cache", "Captcha", "FastThrottle", "Config",
             "session", "cookie", "input", "url", "dump", "captcha_check", "Request", "Response", "Server",
             "var " + ctorName + ";\n" + text + "\nreturn " + ctorName + ";"
         );
-        return fn(self, F, Security, Validator, FastController, FastAuthController, FastModel, FastDb, FastQuery, FastCollection,
+        return fn(self, F, Security, Validator, FastController, FastAuthController, FastAccess, FastModel, FastDb, FastQuery, FastCollection,
             FastPager, Json, FA_Session, FA_Cookie, Log, Cache, Captcha, FastThrottle, Config,
             FA_Session, FA_Cookie,
             function (n, d) { return self.request ? self.request.param(n, d) : ""; },
@@ -283,6 +303,7 @@ var FastAsp = (function () {
         self.request = new FastRequest();
         self.response = new FastResponse();
         self.router = new FastRouter(self.config, self.request);
+        self.access = new FastAccess(self.config.access, self.request, self.response, self.router);
         self.view = new FastView(self.config, self.request, self.response, self.router);
         self.uploader = new FastUploader(self.request);
         self.request.uploader = self.uploader;
@@ -353,8 +374,25 @@ var FastAsp = (function () {
         return exp;
     };
 
-    /* 配置读写助手（支持点号分组，如 Config("database.type")） */
+    /* 对象深度合并（src 覆盖 dest，返回 dest） */
+    function deepMerge(dest, src) {
+        var k;
+        for (k in src) {
+            if (!src.hasOwnProperty(k)) continue;
+            var sv = src[k];
+            if (sv !== null && typeof sv === "object" && !F.isArray(sv) &&
+                dest[k] !== null && dest[k] !== undefined && typeof dest[k] === "object" && !F.isArray(dest[k])) {
+                deepMerge(dest[k], sv);
+            } else {
+                dest[k] = sv;
+            }
+        }
+        return dest;
+    }
+
+    /* 配置读取：Config() 全量 / Config("db") 整段 / Config("db.host") 单项 */
     self.configGet = function (key) {
+        if (key === undefined || key === null || key === "") return self.config;
         var parts = String(key).split("."), o = self.config, i;
         for (i = 0; i < parts.length; i++) {
             if (o === null || o === undefined) return undefined;
@@ -362,13 +400,26 @@ var FastAsp = (function () {
         }
         return o;
     };
+
+    /* 配置写入：
+     * Config("debug", true)            顶层标量
+     * Config("database", { port: 3307 })  整段对象深度合并
+     * Config("database.port", 3307)    点号标量
+     * Config("database", { ... })      点号路径对象深度合并
+     */
     self.configSet = function (key, value) {
         var parts = String(key).split("."), o = self.config, i;
         for (i = 0; i < parts.length - 1; i++) {
-            if (o[parts[i]] === null || o[parts[i]] === undefined) o[parts[i]] = {};
+            if (o[parts[i]] === null || o[parts[i]] === undefined || typeof o[parts[i]] !== "object") o[parts[i]] = {};
             o = o[parts[i]];
         }
-        o[parts[parts.length - 1]] = value;
+        var last = parts[parts.length - 1];
+        if (value !== null && typeof value === "object" && !F.isArray(value)) {
+            if (o[last] === null || o[last] === undefined || typeof o[last] !== "object" || F.isArray(o[last])) o[last] = {};
+            deepMerge(o[last], value);
+        } else {
+            o[last] = value;
+        }
     };
 
     self.requestScriptName = function () {
@@ -382,8 +433,23 @@ var FastAsp = (function () {
     return self;
 })();
 
-/* 全局配置助手：Config("db.type") / Config("debug", true) */
+/* 全局配置助手：
+ * Config()                  全量配置
+ * Config("db") / Config("db.host") 读取
+ * Config("debug", true)     写标量
+ * Config("db", { port: 3307 }) 整段深度合并
+ * Config("db.host", "x")    点号写
+ * Config({ "debug": true, "db.port": 3307 }) 批量写入
+ */
 function Config(key, value) {
+    /* 批量写入：第一个参数为对象 */
+    if (key !== null && typeof key === "object" && !F.isArray(key)) {
+        var k;
+        for (k in key) {
+            if (key.hasOwnProperty(k)) FastAsp.configSet(k, key[k]);
+        }
+        return;
+    }
     if (value === undefined) return FastAsp.configGet(key);
     FastAsp.configSet(key, value);
 }

@@ -88,6 +88,8 @@ if (!Security.checkCsrf(this.req.post("_csrf"))) {
 }
 ```
 
+> 需要按动作隔离、带有效期、一次性消费的令牌，使用 [权限控制 Access](./access) 的 `token() / checkToken()`；表单也可直接在验证器里配 `csrf` 规则自动校验（见 [表单验证](./validation)）。
+
 ## 安全清单
 
 FastAsp 提供的是**基础防护**，上线前仍需自查：

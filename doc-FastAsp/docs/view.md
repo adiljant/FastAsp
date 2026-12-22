@@ -36,6 +36,41 @@ slug: /view
 <% } %>
 ```
 
+## 完整示例：列表页
+
+控制器准备数据并赋值：
+
+```js
+index: function () {
+    var list = this.model("Article").where("status", 1).order("id DESC").page(1, 10).select();
+    this.assign("list", list);
+    this.assign("title", "文章列表");
+    this.display("Article/index");
+}
+```
+
+模板 `Views/Article/index.asp`：
+
+```asp
+<% if (list && list.length) { %>
+    <table>
+        <thead><tr><th>标题</th><th>时间</th></tr></thead>
+        <tbody>
+        <% for (var i = 0; i < list.length; i++) { var a = list[i]; %>
+            <tr>
+                <td><a href="<%= U("Article/show", { id: a.id }) %>"><%= e(a.title) %></a></td>
+                <td><%= e(a.created_at) %></td>
+            </tr>
+        <% } %>
+        </tbody>
+    </table>
+<% } else { %>
+    <p>暂无数据</p>
+<% } %>
+```
+
+> 输出用户内容一律过 `e()` 转义；`U()` 生成带应用段与后缀的 URL。
+
 ## 模板作用域
 
 模板函数可用的变量与助手：
@@ -138,19 +173,55 @@ var html = this.fetch("Index/part", false);
 
 ## 片段（partial）
 
-`view.part` 引入片段并可传局部数据；片段同样访问控制器数据与区块 API：
+`view.part` 引入片段并可传局部数据；片段同样访问控制器数据与区块 API。局部数据在片段内以**裸变量**取用：
 
 ```asp
-<!-- Views/partials/nav.asp，或 Views/Nav/menu.asp -->
-<nav><%= e(title) %></nav>
+<!-- Views/partials/avatar.asp -->
+<img class="avatar" src="<%= e(src) %>" alt="<%= e(name) %>">
 
-<!-- 引入 -->
-<% view.part("partials/nav", { title: "菜单" }); %>
+<!-- 引入并传局部数据 -->
+<% view.part("partials/avatar", { src: "/static/a.png", name: "阿地江" }); %>
 ```
+
+片段定位：先按 `partials/` 外的路径找，找不到再回退 `Views/partials/`；文件找不到时 `part()` 返回 `false`，页面不报错（路径写错会静默少一块，优先排查这里）。
 
 ## 多层布局
 
-布局内可再声明自己的布局，框架按 while 循环逐层套壳，最多 10 层，防止循环引用。
+布局内可再声明自己的布局，框架按循环逐层套壳，最多 10 层，防止循环引用。典型三层：`base` 管 `<html>`，`main` 管导航与容器，页面只管自身段落。
+
+```asp
+<!-- Views/layouts/base.asp -->
+<!DOCTYPE html>
+<html>
+<head><title><%= view.section("title", "FastAsp") %></title></head>
+<body>
+    <%= __content %>
+    <% view.section("scripts") %>
+</body>
+</html>
+```
+
+```asp
+<!-- Views/layouts/main.asp：在 base 之上再套一层 -->
+<% view.layout("base"); %>
+<header><% view.part("nav") %></header>
+<div class="wrap"><%= __content %></div>
+```
+
+```asp
+<!-- 页面 Article/detail.asp -->
+<% view.start("title"); %><%= e(article.title) %> - FastAsp<% view.stop(); %>
+<h1><%= e(article.title) %></h1>
+```
+
+渲染顺序：页面先渲染 → 结果作为 `__content` 交给 `main` → `main` 的结果再交给 `base`。每层都能读控制器变量、使用区块与片段 API。
+
+## 常用配方
+
+- **整站一套骨架，个别页换骨架**：控制器给默认布局，动作里 `this.layout = "blank"` 临时切换。
+- **只要一段 HTML（接口局部片段 / Ajax 刷新）**：`this.fetch("Article/item", false)` 不套布局返回字符串。
+- **前台 / 后台不同骨架**：应用配置各自 `view.layout`，互不干扰。
+- **区块按名字跨层共享**：页面定义的 `title`，任意上层布局都能 `view.section("title")` 输出，无需逐层传递。
 
 ## URL 助手
 

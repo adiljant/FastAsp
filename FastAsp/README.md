@@ -34,10 +34,12 @@ FastAsp/
 │   ├── Response.asp          # 响应封装
 │   ├── Router.asp            # 路由解析
 │   ├── Controller.asp         # 控制器基类
-│   ├── Model.asp             # ADO 封装 + 模型基类
+│   ├── Model.asp             # ADO 封装 + 查询构造器 + 模型基类
 │   ├── View.asp              # 模板引擎 + 母版布局
 │   ├── Upload.asp            # multipart 上传类
 │   ├── Validate.asp          # 表单验证
+│   ├── Pager.asp             # 分页助手
+│   ├── Log.asp               # 文件日志
 │   └── Error.asp             # 异常 / 404 处理
 ├── apps/                     # 多应用目录
 │   ├── home/                 # 前台应用
@@ -61,14 +63,14 @@ FastAsp/
    - `admin.asp` —— 后台（演示账号 `admin / 123456`）
    - `api.asp` —— JSON 接口
 
-### 路由示例
+### 路由示例（单入口）
 
-| URL | 控制器 | 动作 |
-| --- | --- | --- |
-| `index.asp` | `IndexController` | `index` |
-| `index.asp/Article/index` | `ArticleController` | `index` |
-| `index.asp/Article/show/3` | `ArticleController` | `show(3)` |
-| `index.asp?c=User&a=show&id=3` | `UserController` | `show(3)` |
+| URL | 应用 | 控制器 | 动作 |
+| --- | --- | --- | --- |
+| `index.asp` | home | `IndexController` | `index` |
+| `index.asp/home/Article/index` | home | `ArticleController` | `index` |
+| `index.asp/home/Article/show/3` | home | `ArticleController` | `show(3)` |
+| `index.asp?c=User&a=show&id=3` | 默认应用 | `UserController` | `show(3)` |
 
 也支持 IIS 重写（`HTTP_X_REWRITE_URL` / 404 转发）后的美化路径。
 
@@ -89,13 +91,15 @@ IndexController = FastController.extend({
 
 ## 核心能力
 
-- **Request**：`get / post / param / int / clean / cookie / server / header / isAjax / ip / file`
+- **Request**：`get / post / param / int / clean / only / except / cookie / session / server / header / isAjax / ip / file`
 - **Response**：`write / json / redirect / setHeader / status / cookie / download / end`
-- **路由**：PATH_INFO、查询参数、IIS 重写三种来源；多应用首段识别
+- **路由**：单入口多应用、PATH_INFO / 查询参数 / IIS 重写、静态映射 `routeMap`、动作参数
+- **查询构造器**：`where / whereOr / field / order / group / having / join / limit / page / column / count / sum / avg / max / min / insertGetId / save / destroy`
+- **分页**：`FastPager` 页码窗口、上下页、分页 HTML
 - **验证**：`required / email / url / int / number / min / max / length / minlength / maxlength / in / regex / same`
 - **上传**：扩展名校验、单文件/总大小限制、随机命名、重名避让、目录自动创建
 - **安全**：`htmlEncode / xssClean / stripTags / sqlEscape / sqlSafe / intSafe / CSRF Token`
-- **模型**：`find / select / insert / update / remove`，ADO 连接 ACCESS / MSSQL / MYSQL / 自定义连接串
+- **模型**：`find / select / column / count / 聚合 / insert / insertGetId / update / remove / destroy / save`，ADO 连接 ACCESS / MSSQL / MYSQL / 自定义连接串
 - **视图**：`<% 逻辑 %>`、`<%= 变量 %>`、`<%= e(变量) %>` 转义输出、母版布局、URL 助手 `U()`
 
 ## 文档

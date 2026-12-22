@@ -19,6 +19,11 @@
         form p { line-height: 2; }
         input[type=text], input[type=email], input[type=file] { padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; }
         button { padding: 8px 22px; background: #2c3e50; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+        .pagination { margin-top: 18px; }
+        .pagination a, .pagination span { display: inline-block; padding: 5px 11px; margin-right: 6px; border: 1px solid #ddd; border-radius: 4px; text-decoration: none; color: #2c3e50; }
+        .pagination a.active { background: #2c3e50; color: #fff; }
+        .pagination .disabled { color: #bbb; }
+        .pagination .info { border: 0; color: #888; }
     </style>
 </head>
 <body>
@@ -26,6 +31,7 @@
     <strong style="color:#fff">FastAsp</strong>
     <a href="<%= U("Index/index") %>">首页</a>
     <a href="<%= U("Article/index") %>">文章</a>
+    <a href="<%= U("User/index") %>">用户</a>
     <a href="<%= U("Index/form") %>">表单演示</a>
     <a href="<%= U("Index/about") %>">关于</a>
 </header>

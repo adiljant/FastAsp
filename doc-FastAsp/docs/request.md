@@ -20,13 +20,19 @@ slug: /request
 | `query()` | 全部 GET 参数对象 |
 | `form()` | 全部 POST 参数对象 |
 | `all()` | 全部参数对象（GET 合并 POST） |
+| `only(keys)` | 只取指定键的参数对象 |
+| `except(keys)` | 排除指定键后的参数对象 |
+| `session(key, value?)` | Session 读写助手 |
 
 ```js
 var name = this.req.param("username");
 var age  = this.req.int("age");
 var page = this.req.get("page", 1);
 
-var data = this.req.all();
+var data   = this.req.all();
+var safe  = this.req.only(["username", "email"]);
+var filter = this.req.except(["password"]);
+var login = this.req.session("AdminLogin");
 ```
 
 ## Cookie / Server / Header

@@ -22,7 +22,8 @@ FastAsp 是一个跑在**经典 ASP（JScript）**上的现代化 MVC 框架。�
 | 响应 | 文本输出、JSON、跳转、响应头、状态码、Cookie、文件下载 |
 | 路由 | PATH_INFO 美化路径、查询参数、IIS 重写三种来源；动作参数；URL 生成 |
 | 视图 | `<% 逻辑 %>` 模板编译、转义输出、母版布局、URL 助手 |
-| 数据库 | ADO 封装，支持 ACCESS / MSSQL / MYSQL / 自定义连接串；模型基类 CRUD |
+| 数据库 | ADO 封装 + ThinkPHP 风格查询构造器：where/field/order/limit/page/group/having/join/聚合；模型 CRUD |
+| 分页 | 分页助手 `FastPager`：页码窗口、上下页、分页 HTML |
 | 验证 | required / email / url / int / number / min / max / length / in / regex / same |
 | 上传 | multipart 解析、扩展名校验、大小限制、随机命名、重名避让、目录自动创建 |
 | 安全 | HTML 转义、XSS 清洗、SQL 转义、整型安全转换、CSRF Token |

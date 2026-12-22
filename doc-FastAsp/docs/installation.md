@@ -46,16 +46,26 @@ FastAsp/
 
 ## 验证安装
 
-访问 `index.asp`，看到 FastAsp 首页即安装成功；访问 `api.asp` 应返回 JSON：
+访问 `index.asp`，看到 FastAsp 首页即安装成功；访问 `api.asp/api/Index/index` 应返回 JSON：
 
 ```json
 {
   "code": 1,
   "msg": "ok",
-  "data": { "name": "FastAsp", "version": "1.0.0" }
+  "data": { "name": "FastAsp", "version": "1.1.0" }
 }
 ```
 
+## 单入口路由
+
+所有请求统一进入 `index.asp`，路径格式 `/[应用]/控制器/动作/参数`，例如：
+
+- `index.asp/home/Article/index`
+- `index.asp/home/Article/show/3`
+- `index.asp/admin/Index/index`
+
+详见 [路由](./routing)。
+
 ## IIS 美化 URL（可选）
 
-框架支持从 `HTTP_X_REWRITE_URL` 或 IIS 404 转发中读取路径。如需去掉入口脚本名，可在 URL 重写模块中配置规则，把 `/Article/show/3` 转发到 `index.asp/Article/show/3`。
+框架支持从 `HTTP_X_REWRITE_URL` 或 IIS 404 转发中读取路径。如需去掉入口脚本名，可在 URL 重写模块中配置规则，把 `/home/Article/show/3` 转发到 `index.asp/home/Article/show/3`。

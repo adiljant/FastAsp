@@ -6,3 +6,4 @@
         <p><%= e(a.summary) %></p>
     </div>
 <% } %>
+<%= pager %>

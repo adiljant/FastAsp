@@ -175,6 +175,16 @@ var F = (function () {
         return true;
     }
 
+    /* 追加写入（日志用） */
+    function appendFile(p, text) {
+        var fp = mapPath(p);
+        createDirRecursive(parentDir(fp));
+        var f = fso().OpenTextFile(fp, 8, true, -1); /* ForAppending, Unicode */
+        f.Write(text);
+        f.Close();
+        return true;
+    }
+
     function parentDir(p) {
         var fp = mapPath(p);
         return fso().GetParentFolderName(fp);
@@ -240,6 +250,8 @@ var F = (function () {
         dirExists: dirExists,
         readFile: readFile,
         writeFile: writeFile,
+        appendFile: appendFile,
+        parentDir: parentDir,
         createDirRecursive: createDirRecursive,
         listFiles: listFiles,
         dump: dump

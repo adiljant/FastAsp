@@ -1,18 +1,29 @@
 /* ==========================================================================
  * FastAsp / Model.asp
- * 数据库层：FastDb（ADO 连接 + 记录集转数组）与 FastModel（模型基类）
- * 支持 ACCESS / MSSQL / MYSQL / 自定义连接串；参数值统一走安全转义
+ * 数据库层：
+ *   FastDb    ADO 连接 + 记录集转数组 + 驱动适配
+ *   FastQuery ThinkPHP 风格链式查询构造器
+ *   FastModel 模型基类（活动记录 + 链式查询委托）
+ * 支持 ACCESS / MSSQL / MYSQL / 自定义连接串；参数值统一安全转义
  * ========================================================================== */
+
+/* ------------------------------ FastDb ------------------------------ */
 
 function FastDb(cfg) {
     this.cfg = cfg || {};
     this.conn = null;
+    /* 字段包裹符：ACCESS/MSSQL 用方括号，MYSQL 用反引号 */
+    this.quoteChar = (this._type() === "MYSQL") ? "`" : "[";
     this.connect();
 }
 
+FastDb.prototype._type = function () {
+    return String(this.cfg.type || "ACCESS").toUpperCase();
+};
+
 FastDb.prototype._connString = function () {
     var c = this.cfg;
-    var type = (c.type || "ACCESS").toUpperCase();
+    var type = this._type();
     if (type === "OTHER" && c.connstr) return c.connstr;
 
     if (type === "ACCESS") {
@@ -75,67 +86,378 @@ FastDb.prototype.escape = function (v) {
     return Security.sqlSafe(v);
 };
 
+/* 包裹标识符（表名 / 字段名） */
+FastDb.prototype.q = function (name) {
+    var c = this.quoteChar;
+    if (c === "[") return "[" + String(name).replace(/[\[\]]/g, "") + "]";
+    return "`" + String(name).replace(/`/g, "") + "`";
+};
+
+/* 取最后插入自增 ID */
+FastDb.prototype.lastInsertId = function () {
+    var sql;
+    if (this._type() === "MYSQL") sql = "SELECT LAST_INSERT_ID() AS id";
+    else if (this._type() === "MSSQL") sql = "SELECT SCOPE_IDENTITY() AS id";
+    else sql = "SELECT @@IDENTITY AS id";
+    var row = this.one(this.query(sql));
+    return row && row.id !== null && row.id !== undefined ? Security.intSafe(row.id) : 0;
+};
+
 FastDb.prototype.close = function () {
     try { if (this.conn) this.conn.Close(); } catch (e) { }
     this.conn = null;
 };
 
-/* ---------------- 模型基类 ---------------- */
+/* ----------------------------- FastQuery ----------------------------- */
+
+function FastQuery(db, table, prefix, pk) {
+    this.db = db;
+    this.prefix = prefix || "";
+    this.table = this.prefix + table;
+    this.pk = pk || "id";
+    this._alias = "";
+    this._fields = "*";
+    this._where = [];
+    this._whereOr = [];
+    this._order = "";
+    this._group = "";
+    this._having = "";
+    this._joins = [];
+    this._limit = "";
+    this._offset = 0;
+    this._top = "";
+}
+
+/* 标识符包裹 */
+FastQuery.prototype._q = function (name) { return this.db.q(name); };
+
+/* 字段 / 表 / 别名 */
+FastQuery.prototype.table = function (t) { this.table = this.prefix + t; return this; };
+FastQuery.prototype.alias = function (a) { this._alias = a; return this; };
+FastQuery.prototype.field = function (cols) { this._fields = cols || "*"; return this; };
+
+/* ---- where 条件 ----
+ * where("status=1 AND id>2")            原始条件（受信）
+ * where("status", 1)                    status='1'
+ * where("id", ">", 5)
+ * where({ name: "a", status: 1 })       对象多条件 AND
+ * where([["a","=",1],["b","=",2]])      数组条件
+ */
+FastQuery.prototype.where = function (a, b, c) {
+    var frag = this._buildCond(a, b, c);
+    if (frag) this._where.push(frag);
+    return this;
+};
+
+FastQuery.prototype.whereOr = function (a, b, c) {
+    var frag = this._buildCond(a, b, c);
+    if (frag) this._whereOr.push(frag);
+    return this;
+};
+
+/* 原始 WHERE 片段（受信字符串，不做转义） */
+FastQuery.prototype.whereRaw = function (sql) {
+    if (sql) this._where.push(String(sql));
+    return this;
+};
+
+FastQuery.prototype._buildCond = function (a, b, c) {
+    if (a === null || a === undefined || a === "") return "";
+
+    /* 对象：{ k: v } */
+    if (typeof a === "object" && !(a instanceof Array)) {
+        var parts = [], k;
+        for (k in a) {
+            if (!a.hasOwnProperty(k)) continue;
+            parts.push(this._q(k) + "=" + this._quote(a[k]));
+        }
+        return parts.length ? "(" + parts.join(" AND ") + ")" : "";
+    }
+    /* 数组：[[k, op, v], ...] */
+    if (a && typeof a.length === "number" && typeof a !== "string") {
+        var aparts = [], ai;
+        for (ai = 0; ai < a.length; ai++) {
+            var row = a[ai];
+            aparts.push(this._condFragment(row[0], row[1], row[2]));
+        }
+        return aparts.length ? "(" + aparts.join(" AND ") + ")" : "";
+    }
+    /* 单字段形式 */
+    if (b === undefined) {
+        /* 原始字符串 */
+        if (typeof a === "string" && !/^[\w\.]+$/.test(a)) return a;
+        return a;
+    }
+    var op = (c === undefined) ? "=" : b;
+    var val = (c === undefined) ? b : c;
+    return this._condFragment(a, op, val);
+};
+
+FastQuery.prototype._condFragment = function (field, op, val) {
+    op = String(op || "=").toUpperCase();
+    var f = this._q(field);
+    if (val === null) {
+        if (op === "=") return f + " IS NULL";
+        if (op === "<>" || op === "!=") return f + " IS NOT NULL";
+    }
+    if (op === "IN" || op === "NOT IN") {
+        var list = (val && typeof val.length === "number" && !(typeof val === "string")) ? val : [val];
+        var quoted = [];
+        for (var i = 0; i < list.length; i++) quoted.push(this._quote(list[i]));
+        return f + " " + op + " (" + quoted.join(",") + ")";
+    }
+    return f + " " + op + " " + this._quote(val);
+};
+
+/* 字符串值转义包裹 */
+FastQuery.prototype._quote = function (v) {
+    if (v === null || v === undefined) return "NULL";
+    if (typeof v === "number") return String(v);
+    if (typeof v === "boolean") return v ? "1" : "0";
+    return "'" + this.db.escape(v) + "'";
+};
+
+/* ---- 排序 / 分组 / 连接 ---- */
+FastQuery.prototype.order = function (expr) { this._order = expr || ""; return this; };
+FastQuery.prototype.group = function (expr) { this._group = expr || ""; return this; };
+FastQuery.prototype.having = function (expr) { this._having = expr || ""; return this; };
+
+/* join("role r", "r.id=a.role_id", "LEFT")；表别名写在 table 参数里 */
+FastQuery.prototype.join = function (table, on, type) {
+    var t = this.prefix + table;
+    this._joins.push((type || "LEFT") + " JOIN " + t + " ON " + on);
+    return this;
+};
+
+/* ---- 分页 / 限制 ---- */
+FastQuery.prototype.limit = function (offset, size) {
+    if (size === undefined) {
+        this._top = Security.intSafe(offset);
+        this._offset = 0;
+        this._limit = Security.intSafe(offset);
+    } else {
+        this._offset = Security.intSafe(offset);
+        this._limit = Security.intSafe(size);
+        this._top = "";
+    }
+    return this;
+};
+
+FastQuery.prototype.page = function (page, listRows) {
+    listRows = Security.intSafe(listRows || 20);
+    page = Security.intSafe(page || 1);
+    if (page < 1) page = 1;
+    return this.limit((page - 1) * listRows, listRows);
+};
+
+/* ---- SQL 组装 ---- */
+FastQuery.prototype._whereSql = function () {
+    var ands = this._where, ors = this._whereOr;
+    if (!ands.length && !ors.length) return "";
+    var sql = " WHERE ";
+    if (ands.length && ors.length) {
+        sql += "(" + ands.join(" AND ") + ") OR (" + ors.join(" OR ") + ")";
+    } else if (ands.length) {
+        sql += ands.join(" AND ");
+    } else {
+        sql += ors.join(" OR ");
+    }
+    return sql;
+};
+
+FastQuery.prototype._from = function () {
+    var sql = this.table;
+    if (this._alias) sql += " " + this._alias;
+    return sql;
+};
+
+FastQuery.prototype._limitSql = function () {
+    if (this.db._type() === "MYSQL") {
+        if (this._limit === "") return "";
+        if (this._offset > 0) return " LIMIT " + this._offset + "," + this._limit;
+        return " LIMIT " + this._limit;
+    }
+    return ""; /* TOP 在 SELECT 段处理 */
+};
+
+FastQuery.prototype.buildSelect = function (aggregate) {
+    var top = (this.db._type() !== "MYSQL" && this._top) ? "TOP " + this._top + " " : "";
+    var select = aggregate || ("SELECT " + top + this._fields);
+    var sql = select + " FROM " + this._from();
+    var i;
+    for (i = 0; i < this._joins.length; i++) sql += " " + this._joins[i];
+    sql += this._whereSql();
+    if (this._group) sql += " GROUP BY " + this._group;
+    if (this._having) sql += " HAVING " + this._having;
+    if (this._order) sql += " ORDER BY " + this._order;
+    sql += this._limitSql();
+    return sql;
+};
+
+/* ---- 查询执行 ---- */
+FastQuery.prototype.select = function () {
+    return this.db.all(this.db.query(this.buildSelect()));
+};
+
+FastQuery.prototype.find = function (id) {
+    if (id !== undefined) {
+        this.where(this.pk, "=", id);
+    }
+    var rows = this.db.all(this.db.query(this.buildSelect()));
+    return rows.length ? rows[0] : null;
+};
+
+/* 取某一列的值数组 */
+FastQuery.prototype.column = function (field) {
+    this._fields = field;
+    var rows = this.select();
+    var out = [];
+    for (var i = 0; i < rows.length; i++) out.push(rows[i][field]);
+    return out;
+};
+
+/* 聚合前清除分页 / 条数限制 */
+FastQuery.prototype._clearLimit = function () {
+    this._limit = ""; this._offset = 0; this._top = "";
+    return this;
+};
+
+FastQuery.prototype.count = function (field) {
+    this._clearLimit();
+    var sql = this.buildSelect("SELECT COUNT(" + (field || "*") + ") AS cnt");
+    var row = this.db.one(this.db.query(sql));
+    return row ? Security.intSafe(row.cnt) : 0;
+};
+
+FastQuery.prototype.sum = function (field) { return this._aggregate("SUM", field); };
+FastQuery.prototype.avg = function (field) { return this._aggregate("AVG", field); };
+FastQuery.prototype.max = function (field) { return this._aggregate("MAX", field); };
+FastQuery.prototype.min = function (field) { return this._aggregate("MIN", field); };
+
+FastQuery.prototype._aggregate = function (fn, field) {
+    this._clearLimit();
+    var sql = this.buildSelect("SELECT " + fn + "(" + field + ") AS val");
+    var row = this.db.one(this.db.query(sql));
+    return row && row.val !== null && row.val !== undefined ? Number(row.val) : 0;
+};
+
+/* ---- 写入 ---- */
+FastQuery.prototype.insert = function (data) {
+    var cols = [], vals = [], k;
+    for (k in data) {
+        if (!data.hasOwnProperty(k)) continue;
+        cols.push(this._q(k));
+        vals.push(this._quote(data[k]));
+    }
+    var sql = "INSERT INTO " + this.table + " (" + cols.join(",") + ") VALUES (" + vals.join(",") + ")";
+    this.db.execute(sql);
+    return true;
+};
+
+FastQuery.prototype.insertGetId = function (data) {
+    this.insert(data);
+    return this.db.lastInsertId();
+};
+
+FastQuery.prototype.update = function (data) {
+    var sets = [], k;
+    for (k in data) {
+        if (!data.hasOwnProperty(k)) continue;
+        sets.push(this._q(k) + "=" + this._quote(data[k]));
+    }
+    var sql = "UPDATE " + this.table + " SET " + sets.join(",") + this._whereSql();
+    this.db.execute(sql);
+    return true;
+};
+
+FastQuery.prototype.delete = function () {
+    var sql = "DELETE FROM " + this.table + this._whereSql();
+    this.db.execute(sql);
+    return true;
+};
+
+/* ----------------------------- FastModel ----------------------------- */
 
 function FastModel() {
     this.db = null;          /* Bootstrap 注入 FastDb 实例 */
     this.table = "";
     this.pk = "id";
     this.prefix = "";
+    this._query = null;      /* 链式查询器（惰性创建，终态方法后重置） */
 }
 
-FastModel.prototype._table = function () {
-    return this.prefix + this.table;
+/* 构造一个绑定当前表的全新查询器 */
+FastModel.prototype.query = function () {
+    return new FastQuery(this.db, this.table, this.prefix, this.pk);
 };
 
-FastModel.prototype._where = function (where) {
-    if (where === undefined || where === null || where === "") return "";
-    if (/^\s*where\s+/i.test(where)) return " " + where;
-    return " WHERE " + where;
+/* 链式复用的内部查询器 */
+FastModel.prototype._q = function () {
+    if (!this._query) this._query = new FastQuery(this.db, this.table, this.prefix, this.pk);
+    return this._query;
 };
 
-FastModel.prototype.find = function (id) {
-    var sql = "SELECT * FROM [" + this._table() + "] WHERE [" + this.pk + "]=" + Security.intSafe(id);
-    return this.db.one(this.db.query(sql));
+FastModel.prototype._done = function (result) {
+    this._query = null;
+    return result;
 };
 
-FastModel.prototype.select = function (where, order, limit) {
-    var top = limit ? " TOP " + Security.intSafe(limit) : "";
-    var sql = "SELECT " + top + " * FROM [" + this._table() + "]" + this._where(where);
-    if (order) sql += " ORDER BY " + order;
-    return this.db.all(this.db.query(sql));
-};
+/* 链式方法委托到内部查询器 */
+FastModel.prototype.where = function (a, b, c) { this._q().where(a, b, c); return this; };
+FastModel.prototype.whereOr = function (a, b, c) { this._q().whereOr(a, b, c); return this; };
+FastModel.prototype.whereRaw = function (sql) { this._q().whereRaw(sql); return this; };
+FastModel.prototype.field = function (cols) { this._q().field(cols); return this; };
+FastModel.prototype.order = function (expr) { this._q().order(expr); return this; };
+FastModel.prototype.group = function (expr) { this._q().group(expr); return this; };
+FastModel.prototype.having = function (expr) { this._q().having(expr); return this; };
+FastModel.prototype.join = function (t, on, type) { this._q().join(t, on, type); return this; };
+FastModel.prototype.limit = function (o, s) { this._q().limit(o, s); return this; };
+FastModel.prototype.page = function (p, n) { this._q().page(p, n); return this; };
 
-FastModel.prototype.insert = function (data) {
-    var cols = [], vals = [], k;
-    for (k in data) {
-        if (!data.hasOwnProperty(k)) continue;
-        cols.push("[" + k + "]");
-        vals.push("'" + this.db.escape(data[k]) + "'");
-    }
-    var sql = "INSERT INTO [" + this._table() + "] (" + cols.join(",") + ") VALUES (" + vals.join(",") + ")";
-    this.db.execute(sql);
-    return true;
-};
+/* 单条 / 列表 */
+FastModel.prototype.find = function (id) { return this._done(this._q().find(id)); };
+FastModel.prototype.select = function () { return this._done(this._q().select()); };
+FastModel.prototype.column = function (field) { return this._done(this._q().column(field)); };
 
+/* 聚合 */
+FastModel.prototype.count = function (f) { return this._done(this._q().count(f)); };
+FastModel.prototype.sum = function (f) { return this._done(this._q().sum(f)); };
+FastModel.prototype.avg = function (f) { return this._done(this._q().avg(f)); };
+FastModel.prototype.max = function (f) { return this._done(this._q().max(f)); };
+FastModel.prototype.min = function (f) { return this._done(this._q().min(f)); };
+
+/* 写入 */
+FastModel.prototype.insert = function (data) { return this._done(this._q().insert(data)); };
+FastModel.prototype.insertGetId = function (data) { return this._done(this._q().insertGetId(data)); };
 FastModel.prototype.update = function (data, where) {
-    var sets = [], k;
-    for (k in data) {
-        if (!data.hasOwnProperty(k)) continue;
-        sets.push("[" + k + "]='" + this.db.escape(data[k]) + "'");
-    }
-    var sql = "UPDATE [" + this._table() + "] SET " + sets.join(",") + this._where(where);
-    this.db.execute(sql);
-    return true;
+    var q = this._q();
+    if (where) q.whereRaw(where);
+    return this._done(q.update(data));
+};
+FastModel.prototype.remove = function (id) {
+    return this._done(this._q().where(this.pk, "=", id).delete());
+};
+FastModel.prototype.destroy = function (ids) {
+    var list = (ids && typeof ids.length === "number" && !(typeof ids === "string")) ? ids : [ids];
+    return this._done(this._q().where(this.pk, "IN", list).delete());
 };
 
-FastModel.prototype.remove = function (id) {
-    var sql = "DELETE FROM [" + this._table() + "] WHERE [" + this.pk + "]=" + Security.intSafe(id);
-    this.db.execute(sql);
-    return true;
+/* 活动记录：有主键则更新，否则新增 */
+FastModel.prototype.save = function (data) {
+    if (data[this.pk] !== undefined && data[this.pk] !== null) {
+        var id = data[this.pk];
+        var copy = {};
+        for (var k in data) { if (data.hasOwnProperty(k) && k !== this.pk) copy[k] = data[k]; }
+        return this.query().where(this.pk, "=", id).update(copy);
+    }
+    return this.insertGetId(data);
+};
+
+/* 兼容旧版：select(where, order, limit) */
+FastModel.prototype.selectWhere = function (where, order, limit) {
+    var q = this.query();
+    if (where) q.whereRaw(where);
+    if (order) q.order(order);
+    if (limit) q.limit(limit);
+    return q.select();
 };

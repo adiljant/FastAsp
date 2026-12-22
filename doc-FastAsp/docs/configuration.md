@@ -23,6 +23,9 @@ slug: /configuration
 | `layout` | `layout` | 默认母版名；空字符串表示不使用母版 |
 | `defaultController` | `Index` | 默认控制器 |
 | `defaultAction` | `index` | 默认动作 |
+| `defaultApp` | `home` | 默认应用（路径未带应用段时） |
+| `appPrefix` | `true` | 生成 URL 时是否带上应用段 |
+| `routeMap` | `{}` | 静态路由映射 `{ "路径": "控制器/动作" }` |
 | `controllerKey` | `c` | 查询参数中的控制器键名 |
 | `actionKey` | `a` | 查询参数中的动作键名 |
 | `groupKey` | `g` | 查询参数中的分组键名 |
@@ -36,6 +39,11 @@ AppConfig = {
     debug: true,
     charset: "utf-8",
     layout: "layout",
+
+    /* 静态路由映射 */
+    routeMap: {
+        "about": "Index/about"
+    },
 
     db: {
         type: "ACCESS",                 // ACCESS | MSSQL | MYSQL | OTHER

@@ -60,6 +60,29 @@ FastRequest.prototype.all = function () {
     return F.extend(this.query(), this.form());
 };
 
+/* 只取指定键的参数 */
+FastRequest.prototype.only = function (keys) {
+    var all = this.all(), out = {}, i;
+    for (i = 0; i < keys.length; i++) {
+        if (all[keys[i]] !== undefined) out[keys[i]] = all[keys[i]];
+    }
+    return out;
+};
+
+/* 排除指定键后的参数 */
+FastRequest.prototype.except = function (keys) {
+    var all = this.all(), out = {}, k;
+    for (k in all) {
+        if (!F.inArray(keys, k)) out[k] = all[k];
+    }
+    return out;
+};
+
+/* Session 访问助手 */
+FastRequest.prototype.session = function (key, value) {
+    return FA_Session(key, value);
+};
+
 /* 经过 XSS 清洗后的参数（输出到页面时建议配合 e() 转义） */
 FastRequest.prototype.clean = function (name, def) {
     return Security.xssClean(this.param(name, def));

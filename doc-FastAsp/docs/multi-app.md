@@ -34,9 +34,23 @@ home/
 3. 编写 `Conf/Config.asp` 与控制器、视图；
 4. 通过入口绑定，或在路由首段访问。
 
-## 多入口
+## 单入口（推荐）
 
-入口是站点根目录下的 `.asp` 文件，每个入口调用 `FastAsp.run()` 并绑定一个应用：
+`index.asp` 为统一入口，不绑定固定应用，由路径首段识别：
+
+```asp
+<%@Language="JScript" CodePage="65001"%>
+<!--#include file="core/Bootstrap.asp"-->
+<script language="jscript" runat="server">
+FastAsp.run({ entry: "index" });
+</script>
+```
+
+访问 `/home/控制器/动作`、`/admin/控制器/动作` 分别进入对应应用；不带应用段时使用默认应用 `home`。
+
+## 多入口（可选）
+
+也可为每个应用单独建入口文件，调用 `FastAsp.run()` 绑定固定应用：
 
 ```asp
 <%@Language="JScript" CodePage="65001"%>
@@ -48,7 +62,7 @@ FastAsp.run({ app: "admin", entry: "admin" });
 
 | 入口 | 绑定应用 | 用途 |
 | --- | --- | --- |
-| `index.asp` | `home` | 前台页面 |
+| `index.asp` | 按路径识别（默认 `home`） | 统一单入口 |
 | `admin.asp` | `admin` | 后台管理 |
 | `api.asp` | `api` | JSON 接口 |
 

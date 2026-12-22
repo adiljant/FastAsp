@@ -56,7 +56,7 @@ FastResponse.prototype.download = function (filePath, suggestName) {
     stream.Type = 1;
     stream.Open();
     stream.LoadFromFile(physical);
-    var name = suggestName || F.parentDir(physical).split("\\").pop();
+    var name = suggestName || physical.replace(/^[\\\/]+/, "").split(/[\\\/]/).pop();
     this.setHeader("Content-Disposition", "attachment; filename=\"" + name + "\"");
     this.setHeader("Content-Length", String(stream.Size));
     Response.BinaryWrite(stream.Read);

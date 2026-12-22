@@ -1,6 +1,6 @@
 <%@Language="JScript" CodePage="65001"%>
-<!-- FastAsp 前台入口：绑定 home 应用 -->
+<!-- FastAsp 单入口：应用由路径首段识别，默认 home；也可经 ?c=&a= 指定 -->
 <!--#include file="core/Bootstrap.asp"-->
 <script language="jscript" runat="server">
-FastAsp.run({ app: "home", entry: "index" });
+FastAsp.run({ entry: "index" });
 </script>

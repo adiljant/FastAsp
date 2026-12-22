@@ -106,6 +106,49 @@ if (!v.check(this.req.all())) {
 }
 ```
 
+### model(name)
+
+模型工厂，返回注册模型的实例：
+
+```js
+var user = this.model("User");
+var list = user.where("status", 1).order("id DESC").page(1, 10).select();
+```
+
+详见 [数据库与模型](./model)。
+
+### config(key, value)
+
+配置读写助手：
+
+```js
+var debug = this.config("debug");
+this.config("defaultAction", "index");
+```
+
+### 分页助手 paginate(total, listRows)
+
+返回 `FastPager` 实例，自动读取当前 `page` 参数并生成 URL：
+
+```js
+var total = this.model("User").count();
+var pager = this.paginate(total, 10);
+this.assign("pager", pager.render());   // 分页 HTML
+```
+
+Pager 成员：`page / totalPages / total / listRows / prev / next / offset / range(window) / render()`。
+
+### 日志助手 Log
+
+全局 `Log` 按天写入 `public/logs/yyyyMMdd.log`，写日志失败不会中断业务：
+
+```js
+Log.info("用户登录：" + name);
+Log.warn("参数缺失");
+Log.error("DB 连接失败: " + ex.description);
+Log.debug("调试信息");
+```
+
 ### success(msg, url)
 
 写入 Flash 提示（Session）后跳转：
@@ -132,20 +175,23 @@ beforeAction: function () {
 }
 ```
 
-## 控制器示例：完整的增删改查入口
+## 控制器示例：模型 + 分页
 
 ```js
 UserController = FastController.extend({
 
     index: function () {
-        var model = FastAsp.models.User;
-        var list = model ? model.select("", "id DESC", 20) : [];
+        var model = this.model("User");
+        var page = this.req.int("page", 1);
+        var list = model ? model.getList(page, 10) : [];
+        var total = model ? model.count() : 0;
         this.assign("list", list);
+        this.assign("pager", this.paginate(total, 10).render());
         this.display("User/index");
     },
 
     show: function (id) {
-        var model = FastAsp.models.User;
+        var model = this.model("User");
         var item = model ? model.find(id) : null;
         if (!item) { FastError.notFound(); return; }
         this.assign("item", item);

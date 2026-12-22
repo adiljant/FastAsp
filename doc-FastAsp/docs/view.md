@@ -52,11 +52,12 @@ slug: /view
 | `__content` | 母版中引用子模板内容 |
 | `Sec` | Security 安全组件 |
 
-读取数据：
+读取数据（模板内 `with($)` 包裹，裸变量可直接解析）：
 
 ```asp
-<%= viewData.title %>
-<%= $("title") %>
+<%= title %>              <!-- 裸变量，经 with($) 解析 -->
+<%= viewData.title %>     <!-- 经数据对象读取 -->
+<%= $.title %>
 ```
 
 ## 母版布局

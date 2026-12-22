@@ -19,10 +19,12 @@ slug: /structure
 | `Response.asp` | 响应封装 `FastResponse` |
 | `Router.asp` | 路由解析与 URL 生成 |
 | `Controller.asp` | 控制器基类 `FastController` 与 `extend` 继承助手 |
-| `Model.asp` | ADO 封装 `FastDb` 与模型基类 `FastModel` |
+| `Model.asp` | ADO 封装 `FastDb`、查询构造器 `FastQuery`、模型基类 `FastModel` |
 | `View.asp` | 模板引擎：编译 `.asp` 模板、注入数据、套母版 |
 | `Upload.asp` | multipart 上传解析与保存 |
 | `Validate.asp` | 表单验证类 `Validator` |
+| `Pager.asp` | 分页助手 `FastPager` |
+| `Log.asp` | 文件日志 `Log` |
 | `Error.asp` | 统一异常页与 404 处理 |
 
 ## 应用目录 `apps/<app>/`
@@ -79,5 +81,8 @@ ctrl.<动作>(...路由参数)
 | `FA_Session` | Session 读写函数 |
 | `FA_Cookie` | Cookie 读写函数 |
 | `FastController` | 控制器基类 |
-| `FastModel` / `FastDb` | 模型基类 / 数据库封装 |
+| `FastModel` / `FastDb` / `FastQuery` | 模型基类 / 数据库封装 / 查询构造器 |
+| `FastPager` | 分页助手 |
 | `Validator` | 验证类 |
+| `Config` | 全局配置读写助手 |
+| `Log` | 日志助手 |

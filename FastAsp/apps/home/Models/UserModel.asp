@@ -1,6 +1,6 @@
 /* ==========================================================================
  * home / User 模型：继承 FastModel，绑定 users 表
- * 在控制器中通过 FastAsp.models.User 使用
+ * 控制器中通过 FastAsp.models.User 或 this.model("User") 使用
  * ========================================================================== */
 
 function UserModel() {
@@ -12,11 +12,35 @@ function UserModel() {
 UserModel.prototype = new FastModel();
 UserModel.prototype.constructor = UserModel;
 
-/* 示例：按昵称取用户（可在子类自由扩展查询） */
+/* 分页列表：按 ID 倒序 */
+UserModel.prototype.getList = function (page, listRows) {
+    if (!this.db) return [];
+    return this.where("status", "=", 1)
+        .order("id DESC")
+        .page(page || 1, listRows || 10)
+        .select();
+};
+
+/* 启用用户总数（与列表条件一致） */
+UserModel.prototype.countActive = function () {
+    if (!this.db) return 0;
+    return this.where("status", "=", 1).count();
+};
+
+/* 按昵称取用户（自定义条件） */
 UserModel.prototype.findByName = function (name) {
     if (!this.db) return null;
-    var sql = "SELECT * FROM [" + this.table + "] WHERE name='" + this.db.escape(name) + "'";
-    return this.db.one(this.db.query(sql));
+    return this.where("name", "=", name).find();
+};
+
+/* 新增并返回自增 ID */
+UserModel.prototype.create = function (data) {
+    return this.insertGetId(data);
+};
+
+/* 按 ID 更新 */
+UserModel.prototype.updateById = function (id, data) {
+    return this.where(this.pk, "=", id).update(data);
 };
 
 FastAsp.models.User = UserModel;

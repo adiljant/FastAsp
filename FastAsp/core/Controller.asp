@@ -64,6 +64,21 @@ FastController.prototype.error = function (msg, code) {
     this.res.end();
 };
 
+/* 模型工厂：取注册模型实例 */
+FastController.prototype.model = function (name) { return FastAsp.model(name); };
+
+/* 配置读写助手 */
+FastController.prototype.config = function (key, value) { return Config(key, value); };
+
+/* 分页助手：返回 FastPager 实例 */
+FastController.prototype.paginate = function (total, listRows) {
+    var page = this.req.int("page", 1);
+    var self = this;
+    var current = this.route.controller + "/" + this.route.action;
+    var builder = function (p) { return self.router.buildUrl(current, { page: p }); };
+    return new FastPager(total, page, listRows, builder);
+};
+
 /* 动作执行前钩子（子类覆写） */
 FastController.prototype.beforeAction = function () { };
 

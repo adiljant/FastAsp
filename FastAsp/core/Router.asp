@@ -1,7 +1,9 @@
 /* ==========================================================================
  * FastAsp / Router.asp
- * 路由解析：支持 PATH_INFO 美化路径、IIS 重写（HTTP_X_REWRITE_URL / 404 转发）、
- * 传统查询参数 ?c=Controller&a=action&g=Group；支持多应用首段识别
+ * 路由解析（ThinkPHP 风格单入口多应用）：
+ *   路径：/[应用]/控制器/动作/参数1/参数2 ...
+ * 支持 PATH_INFO 美化路径、IIS 重写（HTTP_X_REWRITE_URL / 404 转发）、
+ * 查询参数 ?c=Controller&a=action&g=Group；静态路由映射 routeMap
  * ========================================================================== */
 
 function FastRouter(config, request) {
@@ -53,6 +55,14 @@ FastRouter.prototype.resolve = function () {
         if (segs.length === 1 && segs[0] === "") segs = [];
     }
 
+    /* 静态路由映射：routeMap = { "article/detail/1": "home/article/show" } */
+    var mapKey = segs.join("/");
+    var routeMap = this.cfg.routeMap || {};
+    if (routeMap[mapKey]) {
+        var mapped = String(routeMap[mapKey]).split("/");
+        segs = mapped.concat(segs.slice(mapped.length));
+    }
+
     /* 多应用：首段命中应用目录则消费掉 */
     if (this.cfg.multiApp && segs.length && this._isApp(segs[0])) {
         r.app = segs.shift();
@@ -65,7 +75,7 @@ FastRouter.prototype.resolve = function () {
     var queryA = this.req.get(ak);
     var queryG = this.req.get(gk);
 
-    r.group = queryG || (segs.length > 2 ? segs[0] : "");
+    r.group = queryG || "";
     if (segs.length >= 1 && !queryC) r.controller = this._cleanName(segs[0], this.cfg.defaultController);
     if (segs.length >= 2 && !queryA) r.action = this._cleanName(segs[1], this.cfg.defaultAction);
     if (queryC) r.controller = this._cleanName(queryC, this.cfg.defaultController);
@@ -86,26 +96,28 @@ FastRouter.prototype._cleanName = function (name, def) {
     return name;
 };
 
-/* 生成 URL：url("article/show", {id:5}) -> /index.asp/article/show/5?id=5 */
+/* 生成 URL：U("Article/show", {id:5}) -> /index.asp/home/article/show/5 */
 FastRouter.prototype.buildUrl = function (path, params, entry) {
-    var self = this;
     var entryScript = entry || this.cfg.entryScript;
     var base = this.cfg.baseUrl + entryScript;
 
     var parts = String(path || "").replace(/^\/+|\/+$/g, "").split("/");
     var segs = [];
-    var extra = [];
     var i;
     for (i = 0; i < parts.length; i++) {
         if (parts[i] !== "") segs.push(parts[i]);
+    }
+
+    /* 单入口多应用：自动带上当前应用段 */
+    if (this.cfg.multiApp && this.route.app && this.cfg.appPrefix !== false) {
+        segs.unshift(this.route.app);
     }
 
     var qs = [];
     if (params) {
         for (var k in params) {
             if (!params.hasOwnProperty(k)) continue;
-            /* 与段位置同名的参数拼进路径 */
-            if (segs.length < 3 && params[k] !== undefined && params[k] !== "") {
+            if (segs.length < 4 && params[k] !== undefined && params[k] !== "") {
                 segs.push(String(params[k]));
             } else {
                 qs.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));

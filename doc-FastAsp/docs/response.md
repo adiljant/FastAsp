@@ -1,0 +1,77 @@
+---
+sidebar_position: 8
+slug: /response
+---
+
+# Response 响应对象
+
+控制器中通过 `this.res` 访问。
+
+## 输出与结束
+
+| 方法 | 说明 |
+| --- | --- |
+| `write(str)` | 输出文本 |
+| `end()` | 结束响应 |
+| `setHeader(name, value)` | 添加响应头 |
+| `contentType(ct, charset)` | 设置 Content-Type 与编码 |
+| `status(code)` | 设置状态码，如 `"404 Not Found"` |
+
+## JSON 响应
+
+### json(data, code)
+
+`data` 为对象时自动序列化；也可直接传字符串。
+
+```js
+this.res.json({ code: 1, msg: "ok", data: list });
+this.res.json({ code: 404, msg: "不存在" }, "404 Not Found");
+```
+
+控制器内可直接用快捷方法 `this.json(data, code)`。
+
+## 跳转
+
+### redirect(url)
+
+```js
+this.res.redirect("/index.asp/Index/index");
+```
+
+## Cookie
+
+### cookie(name, value, opts)
+
+写入 Cookie；`opts` 见 [Cookie 封装](#cookie-选项)。
+
+```js
+this.res.cookie("visit", "1", { expires: 60, path: "/" });
+```
+
+### Cookie 选项
+
+| 选项 | 说明 |
+| --- | --- |
+| `expires` | 有效期（分钟）；`-1` 表示立即过期删除 |
+| `path` | 路径，默认 `/` |
+| `domain` | 域名 |
+| `secure` | 是否仅 HTTPS 传输 |
+| `httponly` | 是否 HttpOnly，默认 `true` |
+
+## 文件下载
+
+### download(filePath, suggestName)
+
+```js
+this.res.download("public/uploads/report.pdf", "报告.pdf");
+```
+
+自动设置 `Content-Disposition` 与文件大小；文件不存在返回 404。
+
+## 与控制器快捷方法的对应
+
+| 控制器方法 | 等价 Response 调用 |
+| --- | --- |
+| `this.json(data, code)` | `res.json(data, code)` |
+| `this.redirect(url)` | `res.redirect(url)` |
+| `this.error(msg)` | Ajax 走 `res.json`，否则错误页 + `res.end()` |

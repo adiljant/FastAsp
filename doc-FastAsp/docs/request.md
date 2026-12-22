@@ -1,0 +1,85 @@
+---
+sidebar_position: 7
+slug: /request
+---
+
+# Request 请求对象
+
+控制器中通过 `this.req` 访问。
+
+## 参数读取
+
+| 方法 | 说明 |
+| --- | --- |
+| `get(name, def)` | 读取查询参数 `QueryString`，空值返回 `def` |
+| `post(name, def)` | 读取表单参数 `Form` |
+| `param(name, def)` | 混合取值：优先 POST，其次 GET |
+| `input(name, def)` | `param` 别名 |
+| `int(name, def)` | 读取并转为整型（安全转换） |
+| `clean(name, def)` | 读取并做 XSS 清洗 |
+| `query()` | 全部 GET 参数对象 |
+| `form()` | 全部 POST 参数对象 |
+| `all()` | 全部参数对象（GET 合并 POST） |
+
+```js
+var name = this.req.param("username");
+var age  = this.req.int("age");
+var page = this.req.get("page", 1);
+
+var data = this.req.all();
+```
+
+## Cookie / Server / Header
+
+| 方法 | 说明 |
+| --- | --- |
+| `cookie(name)` | 读取 Cookie |
+| `server(name)` | 读取 Server 变量，如 `REMOTE_ADDR`、`HTTP_REFERER` |
+| `header(name)` | 读取请求头（自动补 `HTTP_` 前缀，忽略大小写与连字符） |
+
+```js
+var ua = this.req.header("User-Agent");
+var referer = this.req.server("HTTP_REFERER");
+```
+
+## 请求方法与类型判断
+
+| 方法 | 说明 |
+| --- | --- |
+| `method()` | 请求方法（大写：GET / POST） |
+| `isGet()` | 是否 GET |
+| `isPost()` | 是否 POST |
+| `isAjax()` | 是否 Ajax（`X-Requested-With: XMLHttpRequest`） |
+| `isHttps()` | 是否 HTTPS |
+
+## URL 与客户端信息
+
+| 方法 | 说明 |
+| --- | --- |
+| `uri()` | 完整请求 URI |
+| `pathInfo()` | PATH_INFO |
+| `referer()` | 来源页 |
+| `userAgent()` | 浏览器标识 |
+| `ip()` | 客户端 IP（优先 `X-Forwarded-For`） |
+
+## 上传文件
+
+| 方法 | 说明 |
+| --- | --- |
+| `file(name)` | 按表单名取文件项；多文件返回数组，未找到返回 `null` |
+| `files()` | 全部文件项数组 |
+
+```js
+var up = this.req.uploader;
+if (up.files.length > 0) {
+    var f = up.file("avatar");
+}
+```
+
+详细用法见 [上传类](./upload)。
+
+## 安全建议
+
+- 数值参数优先用 `req.int()` 或 `Security.intSafe()`；
+- 输出到页面时用视图 `e()` 转义，不要直接拼接用户输入；
+- 写库前通过模型基类的 `db.escape()` 转义。

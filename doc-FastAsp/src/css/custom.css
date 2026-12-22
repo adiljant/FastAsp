@@ -1,0 +1,27 @@
+/** 自定义主题色 */
+:root {
+  --ifm-color-primary: #2c3e50;
+  --ifm-color-primary-dark: #273746;
+  --ifm-color-primary-darker: #253341;
+  --ifm-color-primary-darkest: #1e2a36;
+  --ifm-color-primary-light: #355069;
+  --ifm-color-primary-lighter: #385671;
+  --ifm-color-primary-lightest: #456886;
+  --ifm-code-font-size: 95%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #5d7fa3;
+  --ifm-color-primary-dark: #537292;
+  --ifm-color-primary-darker: #4e6c8a;
+  --ifm-color-primary-darkest: #405971;
+  --ifm-color-primary-light: #6d8fb2;
+  --ifm-color-primary-lighter: #7797b8;
+  --ifm-color-primary-lightest: #93abc7;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+}
+
+code {
+  border-radius: 4px;
+}

@@ -1,0 +1,23 @@
+# 参考框架源码（第三方对照用，不纳入本仓库）
+MoAspEnginer*/
+
+# 文档站点依赖与构建产物
+doc-FastAsp/node_modules/
+doc-FastAsp/build/
+doc-FastAsp/.docusaurus/
+doc-FastAsp/*.log
+
+# 数据库文件
+*.mdb
+*.ldb
+*.accdb
+
+# 上传内容（保留目录占位）
+FastAsp/public/uploads/*
+!FastAsp/public/uploads/.gitkeep
+
+# 系统 / 临时文件
+Thumbs.db
+desktop.ini
+*.log
+*.tmp

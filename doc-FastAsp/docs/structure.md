@@ -1,0 +1,83 @@
+---
+sidebar_position: 3
+slug: /structure
+---
+
+# 目录结构与生命周期
+
+## 核心目录 `core/`
+
+| 文件 | 职责 |
+| --- | --- |
+| `Bootstrap.asp` | 引导装配：加载核心库、读取配置、连接数据库、解析路由、分发控制器动作 |
+| `Helpers.asp` | 全局工具函数 `F`：字符串、类型、路径、FSO、随机数、日期、大小换算 |
+| `Security.asp` | 安全组件：HTML 转义、XSS 清洗、SQL 转义、CSRF Token |
+| `Session.asp` | Session 薄封装 `FA_Session(key[, value])` |
+| `Cookie.asp` | Cookie 薄封装 `FA_Cookie(name[, value, opts])` |
+| `Json.asp` | 极简 JSON 编解码（JScript 5.8 无内置 JSON） |
+| `Request.asp` | 请求封装 `FastRequest` |
+| `Response.asp` | 响应封装 `FastResponse` |
+| `Router.asp` | 路由解析与 URL 生成 |
+| `Controller.asp` | 控制器基类 `FastController` 与 `extend` 继承助手 |
+| `Model.asp` | ADO 封装 `FastDb` 与模型基类 `FastModel` |
+| `View.asp` | 模板引擎：编译 `.asp` 模板、注入数据、套母版 |
+| `Upload.asp` | multipart 上传解析与保存 |
+| `Validate.asp` | 表单验证类 `Validator` |
+| `Error.asp` | 统一异常页与 404 处理 |
+
+## 应用目录 `apps/<app>/`
+
+```
+apps/home/
+├── Conf/Config.asp        # 应用配置（覆盖核心默认配置）
+├── Controllers/            # 控制器
+├── Models/                 # 模型（自动加载，注册到 FastAsp.models）
+├── Views/                  # 模板视图 + 母版
+└── Common/Function.asp     # 应用公共函数（可选）
+```
+
+## 请求生命周期
+
+```
+浏览器请求
+   │
+   ▼
+入口 .asp（index.asp / admin.asp / api.asp）
+   │  include core/Bootstrap.asp
+   ▼
+FastAsp.run(options)
+   │
+   ├─ 读取应用配置 apps/<app>/Conf/Config.asp
+   ├─ 装配 Request / Response / Router / View / Uploader
+   ├─ multipart 请求自动解析上传
+   ├─ 配置可用时建立数据库连接
+   ├─ 自动加载 Models 与 Common/Function.asp
+   ▼
+Router.resolve()  解析 应用 / 控制器 / 动作 / 参数
+   ▼
+加载 Controllers/<Name>Controller.asp，实例化控制器
+   │
+   ├─ ctrl.beforeAction()
+   ▼
+ctrl.<动作>(...路由参数)
+   │
+   ├─ 读取 Model 数据 → assign 到 View
+   ├─ display() 渲染模板（可套母版）→ Response 输出
+   └─ 异常统一交给 FastError 处理
+   ▼
+关闭数据库连接，请求结束
+```
+
+## 全局对象速览
+
+| 全局 | 说明 |
+| --- | --- |
+| `FastAsp` | 框架容器：`config / request / response / router / view / uploader / db / models / version` |
+| `F` | 工具函数集 |
+| `Security` | 安全组件 |
+| `Json` | JSON 编解码 |
+| `FA_Session` | Session 读写函数 |
+| `FA_Cookie` | Cookie 读写函数 |
+| `FastController` | 控制器基类 |
+| `FastModel` / `FastDb` | 模型基类 / 数据库封装 |
+| `Validator` | 验证类 |

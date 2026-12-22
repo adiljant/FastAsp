@@ -1,0 +1,45 @@
+---
+sidebar_position: 1
+slug: /intro
+---
+
+# 介绍
+
+FastAsp 是一个跑在**经典 ASP（JScript）**上的现代化 MVC 框架。它参考 MoAspEnginer V3.1.1 的入口、控制器、视图约定，用 JScript 重写，并补齐现代框架常用能力。
+
+## 设计目标
+
+- 让只会老 ASP / VBScript、暂时啃不动 C# 的开发者，先用熟悉的 JScript 理解 **MVC 分层思想**；
+- 控制器、模型、视图分离，请求统一入口分发，告别到处 `xxx.asp?id=` 的散页面；
+- 常用功能开箱即用：Request / Response、表单验证、上传类、安全处理、模型基类、模板视图。
+
+## 核心特性
+
+| 分类 | 能力 |
+| --- | --- |
+| 架构 | 多应用、多入口、单一入口分发、控制器/模型/视图分离 |
+| 请求 | GET / POST / 混合取值、Cookie、Server 变量、请求头、Ajax 判断、IP、上传文件 |
+| 响应 | 文本输出、JSON、跳转、响应头、状态码、Cookie、文件下载 |
+| 路由 | PATH_INFO 美化路径、查询参数、IIS 重写三种来源；动作参数；URL 生成 |
+| 视图 | `<% 逻辑 %>` 模板编译、转义输出、母版布局、URL 助手 |
+| 数据库 | ADO 封装，支持 ACCESS / MSSQL / MYSQL / 自定义连接串；模型基类 CRUD |
+| 验证 | required / email / url / int / number / min / max / length / in / regex / same |
+| 上传 | multipart 解析、扩展名校验、大小限制、随机命名、重名避让、目录自动创建 |
+| 安全 | HTML 转义、XSS 清洗、SQL 转义、整型安全转换、CSRF Token |
+
+## 适用场景
+
+- 老 ASP 项目维护、内部工具、演示系统、教学示例；
+- 作为过渡：先用 FastAsp 理解 MVC，再迁移到 PHP / Node.js / ASP.NET。
+
+## 明确局限
+
+:::warning 请注意
+
+经典 ASP（JScript 5.8）早已停止维护，FastAsp **不建议直接承载公网高并发或强安全要求的业务**：
+
+- 解释执行性能有限，无现代连接池、无包管理生态；
+- 框架内置的安全措施是基础防护，生产环境仍需自行加固（输入校验、权限、加密、部署加固等）；
+- 语法为 ECMAScript 3 兼容，**不支持**箭头函数、`let` / `const`、模板字符串等现代语法。
+
+:::

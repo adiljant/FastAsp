@@ -1,0 +1,135 @@
+/* ==========================================================================
+ * FastAsp / Request.asp
+ * 请求对象封装：GET / POST / Cookie / Server / Header / 方法判断 / 客户端信息 / 上传文件
+ * ========================================================================== */
+
+function FastRequest() {
+    /* 上传解析器实例（Bootstrap 在 multipart 请求时挂载） */
+    this.uploader = null;
+}
+
+/* 集合 -> 普通对象（同名多值按逗号拼接） */
+FastRequest.prototype._collect = function (col) {
+    var o = {};
+    try {
+        var e = new Enumerator(col);
+        for (; !e.atEnd(); e.moveNext()) {
+            var key = e.item();
+            o[key] = String(col(key));
+        }
+    } catch (err) { }
+    return o;
+};
+
+FastRequest.prototype._val = function (col, name, def) {
+    var v = col(name);
+    if (v === null || v === undefined || String(v) === "") {
+        return def === undefined ? "" : def;
+    }
+    return String(v);
+};
+
+/* ---------------- 参数读取 ---------------- */
+
+FastRequest.prototype.get = function (name, def) {
+    return this._val(Request.QueryString, name, def);
+};
+
+FastRequest.prototype.post = function (name, def) {
+    return this._val(Request.Form, name, def);
+};
+
+/* 混合取值：优先 POST，其次 GET */
+FastRequest.prototype.param = function (name, def) {
+    var p = this.post(name);
+    if (p !== "") return p;
+    return this.get(name, def);
+};
+
+FastRequest.prototype.input = function (name, def) { return this.param(name, def); };
+
+/* 整型参数（安全转换，防注入） */
+FastRequest.prototype.int = function (name, def) {
+    return F.toInt(this.param(name), def === undefined ? 0 : def);
+};
+
+/* 全部 GET / POST 参数 */
+FastRequest.prototype.query = function () { return this._collect(Request.QueryString); };
+FastRequest.prototype.form = function () { return this._collect(Request.Form); };
+FastRequest.prototype.all = function () {
+    return F.extend(this.query(), this.form());
+};
+
+/* 经过 XSS 清洗后的参数（输出到页面时建议配合 e() 转义） */
+FastRequest.prototype.clean = function (name, def) {
+    return Security.xssClean(this.param(name, def));
+};
+
+/* ---------------- Cookie / Server / Header ---------------- */
+
+FastRequest.prototype.cookie = function (name) { return FA_Cookie(name); };
+
+FastRequest.prototype.server = function (name) {
+    var v = Request.ServerVariables(name);
+    return v === null || v === undefined ? "" : String(v);
+};
+
+/* HTTP 请求头（自动补 HTTP_ 前缀） */
+FastRequest.prototype.header = function (name) {
+    var key = "HTTP_" + String(name).replace(/-/g, "_").toUpperCase();
+    return this.server(key);
+};
+
+/* ---------------- 请求方法与类型 ---------------- */
+
+FastRequest.prototype.method = function () {
+    return this.server("REQUEST_METHOD").toUpperCase();
+};
+
+FastRequest.prototype.isGet = function () { return this.method() === "GET"; };
+FastRequest.prototype.isPost = function () { return this.method() === "POST"; };
+FastRequest.prototype.isAjax = function () {
+    return this.header("X-Requested-With").toLowerCase() === "xmlhttprequest";
+};
+FastRequest.prototype.isHttps = function () {
+    return this.server("HTTPS") === "on" || this.server("SERVER_PORT") === "443";
+};
+
+/* ---------------- URL / 客户端信息 ---------------- */
+
+FastRequest.prototype.uri = function () {
+    var u = this.server("REQUEST_URI");
+    if (u === "") u = this.server("SCRIPT_NAME") + (this.server("QUERY_STRING") ? "?" + this.server("QUERY_STRING") : "");
+    return u;
+};
+
+FastRequest.prototype.pathInfo = function () {
+    return this.server("PATH_INFO");
+};
+
+FastRequest.prototype.referer = function () { return this.server("HTTP_REFERER"); };
+FastRequest.prototype.userAgent = function () { return this.server("HTTP_USER_AGENT"); };
+
+FastRequest.prototype.ip = function () {
+    var ip = this.server("HTTP_X_FORWARDED_FOR");
+    if (ip !== "") {
+        var idx = ip.indexOf(",");
+        if (idx > 0) ip = ip.substring(0, idx);
+        return F.trim(ip);
+    }
+    ip = this.server("HTTP_CLIENT_IP");
+    if (ip !== "") return F.trim(ip);
+    return this.server("REMOTE_ADDR");
+};
+
+/* ---------------- 上传文件 ---------------- */
+
+FastRequest.prototype.file = function (name) {
+    if (!this.uploader) return null;
+    return this.uploader.file(name);
+};
+
+FastRequest.prototype.files = function () {
+    if (!this.uploader) return [];
+    return this.uploader.files;
+};

@@ -1,0 +1,120 @@
+/* ==========================================================================
+ * FastAsp / Router.asp
+ * 路由解析：支持 PATH_INFO 美化路径、IIS 重写（HTTP_X_REWRITE_URL / 404 转发）、
+ * 传统查询参数 ?c=Controller&a=action&g=Group；支持多应用首段识别
+ * ========================================================================== */
+
+function FastRouter(config, request) {
+    this.cfg = config;
+    this.req = request;
+    this.route = {
+        app: config.app,
+        controller: config.defaultController,
+        action: config.defaultAction,
+        group: "",
+        args: [],
+        segments: []
+    };
+}
+
+/* 取原始路径（优先重写头，其次 PATH_INFO） */
+FastRouter.prototype._rawPath = function () {
+    var path = this.req.pathInfo();
+    if (path && path !== "/") return path;
+
+    var rewrite = this.req.server("HTTP_X_REWRITE_URL");
+    if (rewrite) return rewrite;
+
+    /* IIS 404 转发：QUERY_STRING = 404;http://host/path?query */
+    var qs = this.req.server("QUERY_STRING");
+    if (qs && /^404;https?:\/\//i.test(qs)) {
+        var m = qs.match(/^404;https?:\/\/[^\/]+(\/[^?]*)/i);
+        if (m) return m[1];
+    }
+    return "";
+};
+
+/* 首段是否为已注册应用目录 */
+FastRouter.prototype._isApp = function (name) {
+    if (!name) return false;
+    var dir = F.joinPath(this.cfg.appDir, name);
+    return F.dirExists(dir);
+};
+
+FastRouter.prototype.resolve = function () {
+    var r = this.route;
+    var raw = this._rawPath();
+    var segs = [];
+    if (raw) {
+        raw = raw.replace(/^[a-zA-Z]+:\/\/[^\/]+/, ""); /* 去掉协议域名（404 转发场景） */
+        var qpos = raw.indexOf("?");
+        if (qpos >= 0) raw = raw.substring(0, qpos);
+        segs = raw.replace(/^\/+|\/+$/g, "").split("/");
+        if (segs.length === 1 && segs[0] === "") segs = [];
+    }
+
+    /* 多应用：首段命中应用目录则消费掉 */
+    if (this.cfg.multiApp && segs.length && this._isApp(segs[0])) {
+        r.app = segs.shift();
+    }
+
+    /* 控制器 / 分组 / 动作 / 参数 */
+    var ck = this.cfg.controllerKey, ak = this.cfg.actionKey, gk = this.cfg.groupKey;
+
+    var queryC = this.req.get(ck);
+    var queryA = this.req.get(ak);
+    var queryG = this.req.get(gk);
+
+    r.group = queryG || (segs.length > 2 ? segs[0] : "");
+    if (segs.length >= 1 && !queryC) r.controller = this._cleanName(segs[0], this.cfg.defaultController);
+    if (segs.length >= 2 && !queryA) r.action = this._cleanName(segs[1], this.cfg.defaultAction);
+    if (queryC) r.controller = this._cleanName(queryC, this.cfg.defaultController);
+    if (queryA) r.action = this._cleanName(queryA, this.cfg.defaultAction);
+
+    /* 剩余段作为动作参数 */
+    var used = (segs.length >= 1 ? 1 : 0) + (segs.length >= 2 ? 1 : 0);
+    r.args = segs.slice(used);
+    r.segments = segs;
+
+    return r;
+};
+
+/* 名称白名单：仅字母数字下划线，防止路径穿越 */
+FastRouter.prototype._cleanName = function (name, def) {
+    name = F.trim(String(name || ""));
+    if (!/^\w+$/.test(name)) return def;
+    return name;
+};
+
+/* 生成 URL：url("article/show", {id:5}) -> /index.asp/article/show/5?id=5 */
+FastRouter.prototype.buildUrl = function (path, params, entry) {
+    var self = this;
+    var entryScript = entry || this.cfg.entryScript;
+    var base = this.cfg.baseUrl + entryScript;
+
+    var parts = String(path || "").replace(/^\/+|\/+$/g, "").split("/");
+    var segs = [];
+    var extra = [];
+    var i;
+    for (i = 0; i < parts.length; i++) {
+        if (parts[i] !== "") segs.push(parts[i]);
+    }
+
+    var qs = [];
+    if (params) {
+        for (var k in params) {
+            if (!params.hasOwnProperty(k)) continue;
+            /* 与段位置同名的参数拼进路径 */
+            if (segs.length < 3 && params[k] !== undefined && params[k] !== "") {
+                segs.push(String(params[k]));
+            } else {
+                qs.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
+            }
+        }
+    }
+
+    var url = base;
+    if (segs.length) url += "/" + segs.join("/");
+    if (qs.length) url += "?" + qs.join("&");
+    return url;
+};

@@ -1,0 +1,107 @@
+# FastAsp
+
+> 跑在经典 ASP（JScript）上的现代化 MVC 框架 —— 为熟悉老 ASP 的开发者平滑过渡 MVC 思想而设计。
+
+FastAsp 参考 [MoAspEnginer](https://github.com/) V3.1.1 的入口、控制器、视图约定，用 **JScript（ECMAScript 3 兼容）** 重写，并补齐现代框架常用能力：多应用、多入口、Request/Response 封装、表单验证、上传类、安全处理、模型基类与模板视图引擎。
+
+## 适用场景
+
+- 老 ASP 项目维护、内部工具、演示与教学
+- 先用熟悉的 JScript 理解 **路由 / 控制器 / 模型 / 视图分离**，再过渡到 PHP / Node / C#
+
+> ⚠️ 经典 ASP 已停止维护，本框架**不建议直接承载公网高并发业务**。安全防护需自行评估。
+
+## 环境要求
+
+- Windows + IIS，已开启 **经典 ASP（Active Server Pages）** 功能
+- ASP 脚本语言允许 **JScript**；站点启用父路径（Enable Parent Paths）
+- 编码统一 UTF-8（`CodePage="65001"`）
+
+## 目录结构
+
+```
+FastAsp/
+├── index.asp                 # 前台入口（绑定 home 应用）
+├── admin.asp                 # 后台入口（绑定 admin 应用）
+├── api.asp                   # API 入口（绑定 api 应用）
+├── core/                     # 框架核心
+│   ├── Bootstrap.asp         # 引导装配 + 路由分发
+│   ├── Helpers.asp           # 全局工具函数 F
+│   ├── Security.asp          # XSS / SQL 转义 / CSRF Token
+│   ├── Session.asp / Cookie.asp
+│   ├── Json.asp              # 极简 JSON 编解码
+│   ├── Request.asp           # 请求封装
+│   ├── Response.asp          # 响应封装
+│   ├── Router.asp            # 路由解析
+│   ├── Controller.asp         # 控制器基类
+│   ├── Model.asp             # ADO 封装 + 模型基类
+│   ├── View.asp              # 模板引擎 + 母版布局
+│   ├── Upload.asp            # multipart 上传类
+│   ├── Validate.asp          # 表单验证
+│   └── Error.asp             # 异常 / 404 处理
+├── apps/                     # 多应用目录
+│   ├── home/                 # 前台应用
+│   │   ├── Conf/Config.asp
+│   │   ├── Controllers/
+│   │   ├── Models/
+│   │   ├── Views/
+│   │   └── Common/Function.asp
+│   ├── admin/                # 后台应用
+│   └── api/                  # JSON 接口应用
+└── public/
+    ├── uploads/              # 上传目录
+    └── data/                 # 数据库文件
+```
+
+## 快速开始
+
+1. 将 `FastAsp` 目录置于 IIS 站点目录下，应用程序池启用经典 ASP。
+2. 访问入口：
+   - `index.asp` —— 前台
+   - `admin.asp` —— 后台（演示账号 `admin / 123456`）
+   - `api.asp` —— JSON 接口
+
+### 路由示例
+
+| URL | 控制器 | 动作 |
+| --- | --- | --- |
+| `index.asp` | `IndexController` | `index` |
+| `index.asp/Article/index` | `ArticleController` | `index` |
+| `index.asp/Article/show/3` | `ArticleController` | `show(3)` |
+| `index.asp?c=User&a=show&id=3` | `UserController` | `show(3)` |
+
+也支持 IIS 重写（`HTTP_X_REWRITE_URL` / 404 转发）后的美化路径。
+
+## 编写一个控制器
+
+```js
+IndexController = FastController.extend({
+    index: function () {
+        this.assign("title", "你好 FastAsp");
+        this.display("Index/index");
+    },
+    show: function (id) {
+        var idSafe = Security.intSafe(id);
+        this.json({ code: 1, id: idSafe });
+    }
+});
+```
+
+## 核心能力
+
+- **Request**：`get / post / param / int / clean / cookie / server / header / isAjax / ip / file`
+- **Response**：`write / json / redirect / setHeader / status / cookie / download / end`
+- **路由**：PATH_INFO、查询参数、IIS 重写三种来源；多应用首段识别
+- **验证**：`required / email / url / int / number / min / max / length / minlength / maxlength / in / regex / same`
+- **上传**：扩展名校验、单文件/总大小限制、随机命名、重名避让、目录自动创建
+- **安全**：`htmlEncode / xssClean / stripTags / sqlEscape / sqlSafe / intSafe / CSRF Token`
+- **模型**：`find / select / insert / update / remove`，ADO 连接 ACCESS / MSSQL / MYSQL / 自定义连接串
+- **视图**：`<% 逻辑 %>`、`<%= 变量 %>`、`<%= e(变量) %>` 转义输出、母版布局、URL 助手 `U()`
+
+## 文档
+
+完整使用文档见 [`doc-FastAsp/`](./doc-FastAsp)（Docusaurus 站点）。
+
+## 许可
+
+MIT

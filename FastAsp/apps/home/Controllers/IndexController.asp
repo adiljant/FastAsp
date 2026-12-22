@@ -35,13 +35,9 @@ IndexController = FastController.extend({
 
     /* 表单提交（POST）：验证 -> 上传 -> 跳转 */
     submit: function () {
-        var v = this.validate({
-            username: { required: true, minlength: 3, maxlength: 20, label: "用户名" },
-            email: { required: true, email: true, label: "邮箱" },
-            homepage: { url: true, label: "个人主页" }
-        });
-
-        if (!v.check(this.req.all())) {
+        /* 调用独立验证器 UserValidate 的 form 场景 */
+        var v = this.validate("User");
+        if (!v.check(this.req.all(), "form")) {
             this.error(v.firstError());
             return;
         }

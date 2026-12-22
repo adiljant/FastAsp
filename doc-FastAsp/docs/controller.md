@@ -93,16 +93,24 @@ this.json({ code: 1, data: list });
 this.json({ code: 404, msg: "不存在" }, "404 Not Found");
 ```
 
-### validate(rules)
+### validate(nameOrRules, data?)
 
-返回已绑定当前请求数据的 `Validator` 实例，见 [表单验证](./validation)：
+返回已绑定请求数据的 `Validator` 实例，见 [表单验证](./validation)：
 
 ```js
-var v = this.validate({
+// 推荐：按独立验证器名称（apps/<app>/Validate/）
+var v = this.validate("User");
+if (!v.check(this.req.all(), "register")) {
+    this.error(v.firstError());
+    return;
+}
+
+// 兼容：内联规则对象
+var v2 = this.validate({
     username: { required: true, minlength: 3, label: "用户名" }
 });
-if (!v.check(this.req.all())) {
-    this.error(v.firstError());
+if (!v2.check(this.req.all())) {
+    this.error(v2.firstError());
     return;
 }
 ```

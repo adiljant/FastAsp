@@ -5,27 +5,98 @@ slug: /validation
 
 # 表单验证
 
-## 快速使用
+FastAsp 提供两种写法：**独立验证器**（推荐，ThinkPHP 风格，规则与控制器分离）和**内联规则**（简单表单直接写在控制器里）。
 
-控制器中通过 `this.validate(rules)` 构建验证器，传入请求数据执行 `check()`：
+## 独立验证器（推荐）
+
+验证器位于 `apps/<应用>/Validate/` 目录，框架自动加载并注册到 `FastAsp.validators`：
+
+```
+apps/home/
+└── Validate/
+    └── UserValidate.asp
+```
+
+### 验证器结构
+
+`rule` 定义字段规则，`message` 定义类级自定义提示，`scene` 定义场景（同一验证器在不同提交场景下只校验指定字段）：
+
+```js
+UserValidate = {
+
+    rule: {
+        username:  { required: true, minlength: 3, maxlength: 20, label: "用户名" },
+        email:     { required: true, email: true, label: "邮箱" },
+        password:  { required: true, minlength: 6, label: "密码" },
+        confirm:   { required: true, confirm: "password", label: "确认密码" },
+        mobile:    { mobile: true, label: "手机号" }
+    },
+
+    /* 类级自定义消息：键为 "字段.规则名"，覆盖默认提示 */
+    message: {
+        "username.required": "请填写用户名",
+        "email.required": "请填写邮箱"
+    },
+
+    /* 场景：register / login 各自只校验列出的字段 */
+    scene: {
+        register: ["username", "email", "password", "confirm", "mobile"],
+        login:    ["username", "password"]
+    }
+};
+
+FastAsp.validators.User = UserValidate;
+```
+
+### 控制器调用
+
+`this.validate("注册名")` 按名称取验证器，返回已绑定请求数据的 `Validator`；`check(data?, 场景?)` 执行校验：
 
 ```js
 IndexController = FastController.extend({
-    submit: function () {
-        var v = this.validate({
-            username: { required: true, minlength: 3, maxlength: 20, label: "用户名" },
-            email:    { required: true, email: true, label: "邮箱" },
-            age:      { int: true, min: 0, max: 120, label: "年龄" },
-            homepage: { url: true, label: "个人主页" }
-        });
 
-        if (!v.check(this.req.all())) {
+    register: function () {
+        var v = this.validate("User");
+        if (!v.check(this.req.all(), "register")) {
             this.error(v.firstError());   // 或 v.errorString()
             return;
         }
         // 校验通过，继续业务……
+    },
+
+    login: function () {
+        var v = this.validate("User");
+        if (!v.check(this.req.all(), "login")) {
+            this.error(v.firstError());
+            return;
+        }
     }
 });
+```
+
+> 注册名对应 `FastAsp.validators` 的键，如 `User`；控制器内 `this.validate("User")`。
+
+### 场景说明
+
+- 不传场景：校验 `rule` 中的全部字段；
+- 传场景：只校验 `scene[场景名]` 列出的字段；
+- 场景中未列出的字段，即使为空也不参与校验。
+
+## 内联规则（简单场景）
+
+表单很简单时，也可直接把规则对象传给 `this.validate`（兼容旧写法）：
+
+```js
+submit: function () {
+    var v = this.validate({
+        username: { required: true, minlength: 3, label: "用户名" },
+        email:    { required: true, email: true, label: "邮箱" }
+    });
+    if (!v.check(this.req.all())) {
+        this.error(v.firstError());
+        return;
+    }
+}
 ```
 
 ## 规则一览
@@ -49,9 +120,9 @@ IndexController = FastController.extend({
 | `alpha` | `true/false` | 只能含字母、数字、下划线 |
 | `between` | 数组 `[min, max]` | 数值区间 |
 | `label` | 字符串 | 字段中文名，用于错误提示 |
-| `message` | 字符串 | 自定义错误消息（覆盖默认） |
+| `message` | 字符串 | 单条自定义错误消息（覆盖默认） |
 
-## 规则示例
+### 规则示例
 
 ```js
 {
@@ -64,20 +135,11 @@ IndexController = FastController.extend({
 }
 ```
 
-## 独立验证入口
-
-除控制器 `this.validate(rules)` 外，也可直接实例化验证器：
-
-```js
-var v = new Validator(rules, this.req.all());
-if (!v.check()) { this.error(v.firstError()); return; }
-```
-
 ## 验证器 API
 
 | 成员 | 说明 |
 | --- | --- |
-| `check(data)` | 执行校验；返回 `true` 通过，`false` 有错误 |
+| `check(data?, scene?)` | 执行校验；可传数据与场景名，返回 `true` 通过，`false` 有错误 |
 | `passes()` | 是否通过 |
 | `firstError()` | 第一条错误消息 |
 | `errorString(sep)` | 全部错误拼接，默认分隔 `；` |
@@ -94,12 +156,18 @@ if (!v.check()) { this.error(v.firstError()); return; }
 年龄 不能大于 120
 ```
 
-自定义单条消息：
+单条规则自定义消息：
 
 ```js
 username: { required: true, message: "请填写用户名" }
 ```
 
+验证器文件内用 `message` 映射做统一覆盖：
+
+```js
+message: { "username.required": "请填写用户名" }
+```
+
 ## 非必填字段
 
-非必填且为空时，除 `required` 外的规则会自动跳过；如需“可选但填了就校验格式”，不要加 `required`。
+非必填且为空时，除 `required` 外的规则会自动跳过；如需"可选但填了就校验格式"，不要加 `required`。

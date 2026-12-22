@@ -23,6 +23,7 @@ home/
 ├── Conf/Config.asp
 ├── Controllers/
 ├── Models/
+├── Validate/
 ├── Views/
 └── Common/Function.asp
 ```
@@ -30,7 +31,7 @@ home/
 ### 新增一个应用
 
 1. 在 `apps/` 下创建目录，如 `blog/`；
-2. 建好 `Conf / Controllers / Models / Views` 子目录；
+2. 建好 `Conf / Controllers / Models / Validate / Views` 子目录；
 3. 编写 `Conf/Config.asp` 与控制器、视图；
 4. 通过入口绑定，或在路由首段访问。
 

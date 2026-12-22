@@ -59,9 +59,24 @@ FastController.prototype.json = function (data, code) {
     this.res.json(data, code);
 };
 
-/* 校验助手：返回已绑定请求数据的 Validator */
-FastController.prototype.validate = function (rules) {
-    return new Validator(rules, this.req.all());
+/* 校验助手：
+ * this.validate("UserValidate")  按独立验证器名称（apps/<app>/Validate/）
+ * this.validate({ field: { required: true } })  内联规则（兼容旧写法）
+ * 返回已绑定请求数据的 Validator，可 .check(data?, scene?) */
+FastController.prototype.validate = function (name, data) {
+    var rules, options = null;
+    if (typeof name === "string") {
+        var src = FastAsp.validators[name];
+        if (!src) { throw new Error("验证器不存在: " + name); }
+        rules = src.rule || src.rules || {};
+        options = {
+            messages: src.message || src.messages || {},
+            scene: src.scene || src.scenes || {}
+        };
+    } else {
+        rules = name;
+    }
+    return new Validator(rules, data || this.req.all(), options);
 };
 
 /* 成功提示：Ajax 直接返回 JSON；否则 Flash 存 Session 后跳转 */

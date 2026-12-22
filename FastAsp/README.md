@@ -50,6 +50,7 @@ FastAsp/
 │   │   ├── Conf/Config.asp
 │   │   ├── Controllers/
 │   │   ├── Models/
+│   │   ├── Validate/
 │   │   ├── Views/
 │   │   └── Common/Function.asp
 │   ├── admin/                # 后台应用
@@ -104,7 +105,7 @@ IndexController = FastController.extend({
 - **分页**：`FastPager` 页码窗口、上下页、分页 HTML
 - **缓存**：文件缓存（TTL），模型查询缓存与控制器片段缓存
 - **验证码**：纯 SVG，Session 存码、一次性校验，无第三方组件依赖
-- **验证**：`required / email / url / int / number / min / max / length / minlength / maxlength / in / regex / same / mobile / alpha / between`
+- **验证**：独立验证器目录 `Validate/`（规则 / 场景 / 类级消息），规则 `required / email / url / int / number / min / max / length / in / regex / same / mobile / alpha / between`，兼容控制器内联规则
 - **上传**：扩展名校验、单文件/总大小限制、随机命名、重名避让、目录自动创建
 - **安全**：`htmlEncode / xssClean / stripTags / sqlEscape / sqlSafe / intSafe / CSRF Token`
 - **模型**：`find / select / column / count / 聚合 / insert / insertGetId / update / remove / destroy / save`，ADO 连接 ACCESS / MSSQL / MYSQL / 自定义连接串

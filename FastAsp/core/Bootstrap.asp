@@ -37,7 +37,8 @@ var FastAsp = (function () {
         view: null,
         uploader: null,
         db: null,
-        models: {}
+        models: {},
+        validators: {}
     };
 
     /* ThinkPHP 风格默认配置（分组 + 常用扁平键） */
@@ -154,6 +155,19 @@ var FastAsp = (function () {
         }
     }
 
+    /* 自动加载应用 Validate 目录下的验证器，注册到 FastAsp.validators */
+    function loadAppValidates(app) {
+        var dir = F.joinPath(defaults.appDir, app, "Validate");
+        if (!F.dirExists(dir)) return;
+        var files = F.listFiles(dir, ".asp");
+        for (var i = 0; i < files.length; i++) {
+            var rel = F.joinPath(dir, files[i]);
+            var text = F.readFile(rel);
+            var fn = new Function("FastAsp", "F", "Security", "Validator", "Config", text);
+            fn(self, F, Security, Validator, Config);
+        }
+    }
+
     /* 加载应用公共函数库 */
     function loadAppCommon(app) {
         var rel = F.joinPath(defaults.appDir, app, "Common", "Function.asp");
@@ -239,6 +253,7 @@ var FastAsp = (function () {
         }
 
         loadAppModels(route.app);
+        loadAppValidates(route.app);
         loadAppCommon(route.app);
 
         var Ctor = loadController(route);

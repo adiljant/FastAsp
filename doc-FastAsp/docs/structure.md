@@ -37,6 +37,7 @@ apps/home/
 ├── Conf/Config.asp        # 应用配置（覆盖核心默认配置）
 ├── Controllers/            # 控制器
 ├── Models/                 # 模型（自动加载，注册到 FastAsp.models）
+├── Validate/               # 独立验证器（自动加载，注册到 FastAsp.validators）
 ├── Views/                  # 模板视图 + 母版
 └── Common/Function.asp     # 应用公共函数（可选）
 ```
@@ -77,7 +78,7 @@ ctrl.<动作>(...路由参数)
 
 | 全局 | 说明 |
 | --- | --- |
-| `FastAsp` | 框架容器：`config / request / response / router / view / uploader / db / models / version` |
+| `FastAsp` | 框架容器：`config / request / response / router / view / uploader / db / models / validators / version` |
 | `F` | 工具函数集 |
 | `Security` | 安全组件 |
 | `Json` | JSON 编解码 |

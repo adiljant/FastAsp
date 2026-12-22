@@ -267,7 +267,10 @@ var FastAsp = (function () {
         var fn = new Function(
             "FastAsp", "F", "Security", "Hash", "Validator", "FastController", "FastAuthController", "FastAccess", "FastModel", "FastDb", "FastQuery", "FastCollection",
             "FastPager", "Json", "FA_Session", "FA_Cookie", "Log", "Cache", "Captcha", "FastThrottle", "Config",
-            "session", "cookie", "input", "url", "dump", "captcha_check", "Request", "Response", "Server",
+            "session", "cookie", "input", "url", "dump",
+            "isset", "empty", "is_null", "is_array", "is_object", "is_string", "is_bool",
+            "is_number", "is_numeric", "is_scalar", "in_array", "count", "array_key_exists", "value",
+            "captcha_check", "Request", "Response", "Server",
             "var " + ctorName + ";\n" + text + "\nreturn " + ctorName + ";"
         );
         return fn(self, F, Security, Hash, Validator, FastController, FastAuthController, FastAccess, FastModel, FastDb, FastQuery, FastCollection,
@@ -275,7 +278,10 @@ var FastAsp = (function () {
             FA_Session, FA_Cookie,
             function (n, d) { return self.request ? self.request.param(n, d) : ""; },
             function (p, pr) { return self.router ? self.router.buildUrl(p, pr) : "#"; },
-            F.dump, Captcha.check, Request, Response, Server);
+            F.dump,
+            isset, empty, is_null, is_array, is_object, is_string, is_bool,
+            is_number, is_numeric, is_scalar, in_array, count, array_key_exists, value,
+            Captcha.check, Request, Response, Server);
     }
 
     /* 动作方法查找（大小写不敏感回落） */

@@ -178,7 +178,8 @@ FastView.prototype._capture = function (file, data) {
     var fn;
     try {
         fn = new Function("$", "e", "U", "req", "res", "__content", "Sec", "config",
-            "session", "cookie", "input", "view", "out", code);
+            "session", "cookie", "input", "view", "out",
+            "isset", "empty", "is_null", "is_array", "is_object", "is_string", "in_array", "count", "value", code);
     } catch (ex) {
         return "<!-- 模板编译错误: " + ex.description + " -->";
     }
@@ -204,7 +205,8 @@ FastView.prototype._capture = function (file, data) {
     fn(merged, Security.htmlEncode, urlBuilder, this.req, this.res, this.content, Security,
         this.cfg, FA_Session, FA_Cookie,
         function (n, d) { return self.req ? self.req.param(n, d) : ""; },
-        helper, out);
+        helper, out,
+        isset, empty, is_null, is_array, is_object, is_string, in_array, count, value);
     return out.join("");
 };
 

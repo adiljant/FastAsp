@@ -64,3 +64,67 @@ function isPost() { return FastAsp.request ? FastAsp.request.isPost() : false; }
 function isGet() { return FastAsp.request ? FastAsp.request.isGet() : false; }
 function isAjax() { return FastAsp.request ? FastAsp.request.isAjax() : false; }
 function isJson() { return FastAsp.request ? FastAsp.request.isJson() : false; }
+
+/* ---------------- 类型与变量判断（PHP 风格） ---------------- */
+
+/* isset：已定义且非 null；支持多参，全部满足才为 true */
+function isset(v) {
+    for (var i = 0; i < arguments.length; i++) {
+        if (arguments[i] === undefined || arguments[i] === null) return false;
+    }
+    return true;
+}
+
+/* empty：等价 PHP empty —— null / undefined / 空串 / false / 0 / "0" / 空数组视为空 */
+function empty(v) {
+    if (v === undefined || v === null) return true;
+    if (v === "" || v === false || v === 0 || v === "0") return true;
+    if (typeof v === "number" && v == 0) return true;
+    if (F.isArray(v)) return v.length === 0;
+    return false;
+}
+
+function is_null(v) { return v === null; }
+function is_array(v) { return F.isArray(v); }
+function is_object(v) { return v !== null && typeof v === "object" && !F.isArray(v); }
+function is_string(v) { return typeof v === "string"; }
+function is_bool(v) { return typeof v === "boolean"; }
+function is_number(v) { return typeof v === "number" && !isNaN(v); }
+function is_numeric(v) {
+    if (typeof v === "number") return !isNaN(v);
+    if (typeof v !== "string") return false;
+    return /^-?\d+(\.\d+)?$/.test(F.trim(v));
+}
+function is_scalar(v) { var t = typeof v; return t === "string" || t === "number" || t === "boolean"; }
+
+/* 数组包含；strict 为真时全等比较，否则宽松比较 */
+function in_array(val, arr, strict) {
+    if (!F.isArray(arr)) return false;
+    for (var i = 0; i < arr.length; i++) {
+        if (strict ? arr[i] === val : arr[i] == val) return true;
+    }
+    return false;
+}
+
+/* 计数：数组取 length；普通对象取可枚举自有键数；其余返回 0 */
+function count(v) {
+    if (F.isArray(v)) return v.length;
+    if (v !== null && typeof v === "object") {
+        var n = 0, k;
+        for (k in v) { if (v.hasOwnProperty(k)) n++; }
+        return n;
+    }
+    return 0;
+}
+
+/* 对象是否含自有键 */
+function array_key_exists(k, obj) {
+    return obj !== null && obj !== undefined && Object.prototype.hasOwnProperty.call(obj, k);
+}
+
+/* 安全取值：obj[k] 不存在或为 null 时返回 def */
+function value(obj, k, def) {
+    if (obj === null || obj === undefined) return def;
+    var v = obj[k];
+    return (v === undefined || v === null) ? def : v;
+}

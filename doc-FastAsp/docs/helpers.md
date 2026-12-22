@@ -42,6 +42,34 @@ slug: /helpers
 | `isAjax()` | 是否 AJAX 请求（`X-Requested-With: XMLHttpRequest`） |
 | `isJson()` | 是否 JSON 请求（`Content-Type: application/json`） |
 
+### 类型与变量判断
+
+控制器、模型、公共函数可直接调用；视图模板内置 `isset / empty / is_null / is_array / is_object / is_string / in_array / count / value`。
+
+| 助手 | 说明 |
+| --- | --- |
+| `isset(...vals)` | 全部已定义且非 `null` 才为真；支持多参依次判断 |
+| `empty(v)` | 等价 PHP `empty`：`null / undefined / "" / false / 0 / "0" / 空数组` 视为空 |
+| `is_null(v)` | 是否为 `null` |
+| `is_array(v)` | 是否数组 / 类数组 |
+| `is_object(v)` | 是否普通对象（数组不算对象） |
+| `is_string(v)` | 是否字符串 |
+| `is_bool(v)` | 是否布尔值 |
+| `is_number(v)` | 是否数值类型（且非 `NaN`） |
+| `is_numeric(v)` | 是否数字或数字字符串（如 `"12.5"`、`-7`） |
+| `is_scalar(v)` | 是否标量（字符串 / 数字 / 布尔） |
+| `in_array(val, arr, strict?)` | 是否包含在数组中；`strict=true` 全等比较 |
+| `count(v)` | 数组取长度；普通对象取可枚举自有键数；其余为 `0` |
+| `array_key_exists(k, obj)` | 对象是否含自有键 |
+| `value(obj, k, def)` | 安全取值，`obj[k]` 缺失或为 `null` 时回落 `def` |
+
+```js
+if (!isset(name)) { this.error("缺少参数"); return; }
+if (empty(list))  { this.assign("list", []); }
+if (in_array(role, ["admin", "editor"], true)) { /* 有权限 */ }
+var uid = value(this.req.all(), "uid", 0);
+```
+
 ```js
 var name = input("username");
 this.assign("home", url("Index/index"));

@@ -22,7 +22,7 @@ const sidebars = {
     {
       type: 'category',
       label: '工程',
-      items: ['error-log', 'debug', 'validation', 'cache'],
+      items: ['error-log', 'debug', 'validation', 'cache', 'extend'],
     },
     {
       type: 'category',

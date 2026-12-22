@@ -34,3 +34,24 @@ function now() { return F.now(); }
 
 /* 验证码校验 */
 function captcha_check(code) { return Captcha.check(code); }
+
+/* ---------------- 路由内省 ---------------- */
+
+/* 当前应用名 */
+function appName() { return FastAsp.router ? FastAsp.router.route.app : ""; }
+
+/* 当前控制器名 */
+function controllerName() { return FastAsp.router ? FastAsp.router.route.controller : ""; }
+
+/* 当前方法（动作）名 */
+function actionName() { return FastAsp.router ? FastAsp.router.route.action : ""; }
+
+/* 当前路由信息对象：{ app, controller, action, group, args, segments } */
+function routeInfo() { return FastAsp.router ? FastAsp.router.route : {}; }
+
+/* ---------------- 请求类型判断 ---------------- */
+
+function isPost() { return FastAsp.request ? FastAsp.request.isPost() : false; }
+function isGet() { return FastAsp.request ? FastAsp.request.isGet() : false; }
+function isAjax() { return FastAsp.request ? FastAsp.request.isAjax() : false; }
+function isJson() { return FastAsp.request ? FastAsp.request.isJson() : false; }

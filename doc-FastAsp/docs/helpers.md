@@ -21,6 +21,24 @@ slug: /helpers
 | `now()` | `now()` | 当前时间字符串 `yyyy-MM-dd HH:mm:ss` |
 | `captcha_check(code)` | `captcha_check(code)` | 验证码校验，等价 `Captcha.check` |
 
+### 路由内省
+
+| 助手 | 说明 |
+| --- | --- |
+| `appName()` | 当前应用名（如 `home` / `admin` / `api`） |
+| `controllerName()` | 当前控制器名（如 `Article`） |
+| `actionName()` | 当前动作（方法）名（如 `show`） |
+| `routeInfo()` | 当前路由对象 `{ app, controller, action, group, args, segments }` |
+
+### 请求类型判断
+
+| 助手 | 说明 |
+| --- | --- |
+| `isPost()` | 是否 POST 请求 |
+| `isGet()` | 是否 GET 请求 |
+| `isAjax()` | 是否 AJAX 请求（`X-Requested-With: XMLHttpRequest`） |
+| `isJson()` | 是否 JSON 请求（`Content-Type: application/json`） |
+
 ```js
 var name = input("username");
 this.assign("home", url("Index/index"));

@@ -18,7 +18,7 @@ slug: /structure
 | `Request.asp` | 请求封装 `FastRequest` |
 | `Response.asp` | 响应封装 `FastResponse` |
 | `Router.asp` | 路由解析与 URL 生成 |
-| `Controller.asp` | 控制器基类 `FastController` 与 `extend` 继承助手 |
+| `Controller.asp` | 控制器基类 `FastController`、登录守卫基类 `FastAuthController` 与 `extend` 继承助手 |
 | `Model.asp` | ADO 封装 `FastDb`、查询构造器 `FastQuery`、模型基类 `FastModel` |
 | `View.asp` | 模板引擎：编译 `.asp` 模板、注入数据、套母版 |
 | `Upload.asp` | multipart 上传解析与保存 |
@@ -33,14 +33,20 @@ slug: /structure
 ## 应用目录 `apps/<app>/`
 
 ```
-apps/home/
-├── Conf/Config.asp        # 应用配置（覆盖核心默认配置）
-├── Controllers/            # 控制器
-├── Models/                 # 模型（自动加载，注册到 FastAsp.models）
-├── Validate/               # 独立验证器（自动加载，注册到 FastAsp.validators）
-├── Views/                  # 模板视图 + 母版
-└── Common/Function.asp     # 应用公共函数（可选）
+FastAsp/
+├── extensions/            # 框架级扩展模块（自动加载，跨应用复用）
+│   └── demo.asp
+└── apps/home/
+    ├── Conf/Config.asp    # 应用配置（覆盖核心默认配置）
+    ├── Controllers/        # 控制器
+    ├── Models/             # 模型（自动加载，注册到 FastAsp.models）
+    ├── Validate/           # 独立验证器（自动加载，注册到 FastAsp.validators）
+    ├── Views/              # 模板视图 + 母版
+    └── Common/             # 应用公共模块（目录下所有 .asp 自动加载）
+        └── Function.asp
 ```
+
+模块加载顺序：先加载框架 `extensions/`，再加载当前应用 `Common/`；两者都通过 `exports` 导出，可在控制器 / 模型 / 验证器中 `require("模块名")` 取用，详见 [扩展开发](./extend)。
 
 ## 请求生命周期
 
@@ -57,7 +63,9 @@ FastAsp.run(options)
    ├─ 装配 Request / Response / Router / View / Uploader
    ├─ multipart 请求自动解析上传
    ├─ 配置可用时建立数据库连接
-   ├─ 自动加载 Models 与 Common/Function.asp
+   ├─ 自动加载 Models
+   ├─ 自动加载 extensions/ 框架扩展模块
+   ├─ 自动加载当前应用 Common/ 公共模块
    ▼
 Router.resolve()  解析 应用 / 控制器 / 动作 / 参数
    ▼
@@ -78,13 +86,15 @@ ctrl.<动作>(...路由参数)
 
 | 全局 | 说明 |
 | --- | --- |
-| `FastAsp` | 框架容器：`config / request / response / router / view / uploader / db / models / validators / version` |
+| `FastAsp` | 框架容器：`config / request / response / router / view / uploader / db / models / validators / modules / version` |
+| `require(name)` | 按名加载模块（先 `extensions/` 后应用 `Common/`，结果缓存） |
 | `F` | 工具函数集 |
 | `Security` | 安全组件 |
 | `Json` | JSON 编解码 |
 | `FA_Session` | Session 读写函数 |
 | `FA_Cookie` | Cookie 读写函数 |
 | `FastController` | 控制器基类 |
+| `FastAuthController` | 登录守卫基类（Session 键 + 免登录白名单） |
 | `FastModel` / `FastDb` / `FastQuery` | 模型基类 / 数据库封装 / 查询构造器 |
 | `FastPager` | 分页助手 |
 | `Validator` | 验证类 |

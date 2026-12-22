@@ -158,6 +158,13 @@ FastController.prototype.model = function (name) { return FastAsp.model(name); }
 /* 包装数据集为 FastCollection */
 FastController.prototype.collection = function (items) { return FastCollection.make(items); };
 
+/* ---------------- 路由内省 ---------------- */
+
+FastController.prototype.appName = function () { return this.route.app || ""; };
+FastController.prototype.controllerName = function () { return this.route.controller || ""; };
+FastController.prototype.actionName = function () { return this.route.action || ""; };
+FastController.prototype.routeInfo = function () { return this.route; };
+
 /* 配置读写助手 */
 FastController.prototype.config = function (key, value) { return Config(key, value); };
 
@@ -177,6 +184,44 @@ FastController.prototype.beforeAction = function () { };
 FastController.extend = function (methods) {
     function Child() { FastController.call(this); }
     Child.prototype = new FastController();
+    Child.prototype.constructor = Child;
+    for (var k in methods) {
+        if (methods.hasOwnProperty(k)) Child.prototype[k] = methods[k];
+    }
+    return Child;
+};
+
+/* ==========================================================================
+ * FastAuthController：受保护控制器基类
+ * 统一在 beforeAction 做登录守卫，子类只需配置 loginUrl / sessionKey /
+ * guestActions，无需在每个控制器里重复写登录判断。
+ *   AdminIndex = FastAuthController.extend({
+ *       sessionKey: "AdminLogin",
+ *       guestActions: ["login", "logout"],
+ *       index: function () { ... },
+ *       login: function () { ... }
+ *   });
+ * ========================================================================== */
+
+function FastAuthController() {
+    FastController.call(this);
+    this.loginUrl = "";          /* 留空默认跳当前应用 Index/login */
+    this.sessionKey = "FastAspUid";
+    this.guestActions = [];      /* 免登录动作白名单 */
+}
+
+FastAuthController.prototype = new FastController();
+FastAuthController.prototype.constructor = FastAuthController;
+
+FastAuthController.prototype.beforeAction = function () {
+    if (F.inArray(this.guestActions, this.route.action)) return;
+    var url = this.loginUrl || this.router.buildUrl("Index/login");
+    this.requireLogin(url, this.sessionKey);
+};
+
+FastAuthController.extend = function (methods) {
+    function Child() { FastAuthController.call(this); }
+    Child.prototype = new FastAuthController();
     Child.prototype.constructor = Child;
     for (var k in methods) {
         if (methods.hasOwnProperty(k)) Child.prototype[k] = methods[k];

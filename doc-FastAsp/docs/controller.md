@@ -7,17 +7,13 @@ slug: /controller
 
 ## 定义控制器
 
-控制器文件位于 `apps/<app>/Controllers/<Name>Controller.asp`，使用 `FastController.extend({...})` 定义动作方法：
+控制器文件位于 `apps/<app>/Controllers/<Name>Controller.asp`，使用 `FastController.extend({...})` 定义动作方法；需要登录守卫的后台控制器直接继承 `FastAuthController.extend({...})`，无需在每个控制器重复写登录判断：
 
 ```js
-IndexController = FastController.extend({
+IndexController = FastAuthController.extend({
 
-    /* 动作前钩子，可做登录校验等 */
-    beforeAction: function () {
-        if (!FA_Session("AdminLogin")) {
-            this.redirect(this.router.buildUrl("Index/login"));
-        }
-    },
+    sessionKey: "AdminLogin",          /* 后台会话键 */
+    guestActions: ["login", "logout"],  /* 免登录动作白名单 */
 
     index: function () {
         this.assign("title", "首页");
@@ -179,7 +175,52 @@ if (!this.checkCaptcha(this.req.post("captcha"))) {
 }
 ```
 
-### 登录守卫
+## 控制器继承与登录守卫基类
+
+### 为什么用基类
+
+后台控制器几乎都要判断登录，若每个控制器都在 `beforeAction` 里写一遍 Session 判断，重复且易漏。FastAsp 提供受保护基类 `FastAuthController`：登录校验统一在基类的 `beforeAction` 完成，子类只需声明会话键与免登录动作。
+
+### FastAuthController 配置属性
+
+| 属性 | 默认值 | 说明 |
+| --- | --- | --- |
+| `sessionKey` | `"FastAspUid"` | 判定登录所用的 Session 键（如后台用 `AdminLogin`） |
+| `guestActions` | `[]` | 免登录动作白名单，如 `["login", "logout"]` |
+| `loginUrl` | `""` | 未登录跳转地址；留空默认跳当前应用 `Index/login` |
+
+### 示例：后台控制器
+
+```js
+IndexController = FastAuthController.extend({
+    sessionKey: "AdminLogin",
+    guestActions: ["login", "logout"],
+
+    index: function () {
+        this.assign("adminUser", FA_Session("AdminUser"));
+        this.display("Index/index");
+    },
+
+    login: function () {
+        if (this.req.isPost()) {
+            // 校验账号密码（项目中走模型 + 密码哈希）
+            FA_Session("AdminLogin", "1");
+            FA_Session("AdminUser", this.req.post("username"));
+            this.redirect(this.router.buildUrl("Index/index"));
+            return;
+        }
+        this.display("Index/login");
+    },
+
+    logout: function () {
+        FA_Session("AdminLogin", null);
+        FA_Session("AdminUser", null);
+        this.redirect(this.router.buildUrl("Index/login"));
+    }
+});
+```
+
+### 手动守卫方法（基类内部使用，也可在普通控制器调用）
 
 | 方法 | 说明 |
 | --- | --- |
@@ -187,9 +228,28 @@ if (!this.checkCaptcha(this.req.post("captcha"))) {
 | `loginUser(sessionKey?)` | 读取当前登录标识（会话值） |
 | `requireLogin(loginUrl?, sessionKey?)` | 未登录跳转到 `loginUrl` 并结束响应；返回是否通过 |
 
+普通控制器（不继承 `FastAuthController`）也可在自己的 `beforeAction` 里手动调用：
+
 ```js
 beforeAction: function () {
     if (!this.requireLogin("/admin.asp/Index/login", "AdminLogin")) return;
+}
+```
+
+### 路由内省方法
+
+控制器内可取当前请求的应用 / 控制器 / 动作名：
+
+| 方法 | 说明 |
+| --- | --- |
+| `this.appName()` | 当前应用名 |
+| `this.controllerName()` | 当前控制器名 |
+| `this.actionName()` | 当前动作名 |
+| `this.routeInfo()` | 完整路由对象 `{ app, controller, action, group, args, segments }` |
+
+```js
+index: function () {
+    Log.info("访问 " + this.appName() + "/" + this.controllerName() + "/" + this.actionName());
 }
 ```
 

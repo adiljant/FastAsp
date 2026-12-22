@@ -1,16 +1,13 @@
 /* ==========================================================================
- * admin / Index 控制器：登录校验（Session 守卫）+ 后台首页 + 退出
+ * admin / Index 控制器：继承 FastAuthController，登录守卫由基类统一处理
+ * 子类只需声明 sessionKey 与免登录动作白名单，无需重复写登录判断
  * ========================================================================== */
 
-IndexController = FastController.extend({
+IndexController = FastAuthController.extend({
 
-    /* 动作前钩子：未登录访问非 login 动作时跳转登录页 */
-    beforeAction: function () {
-        var logged = FA_Session("AdminLogin");
-        if (!logged && this.route.action !== "login") {
-            this.redirect(this.router.buildUrl("Index/login"));
-        }
-    },
+    /* 后台会话键；login / logout 免登录 */
+    sessionKey: "AdminLogin",
+    guestActions: ["login", "logout"],
 
     index: function () {
         this.assign("title", "后台首页");

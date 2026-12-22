@@ -40,7 +40,8 @@ var FastAsp = (function () {
         uploader: null,
         db: null,
         models: {},
-        validators: {}
+        validators: {},
+        modules: {}
     };
 
     /* ThinkPHP 风格默认配置（分组 + 常用扁平键） */
@@ -144,6 +145,50 @@ var FastAsp = (function () {
         return fn(F) || {};
     }
 
+    /* 模块依赖注入表：模块 / 扩展可按名取用核心对象 */
+    function moduleDeps() {
+        return {
+            FastAsp: self, F: F, Security: Security, Json: Json, Cache: Cache,
+            Log: Log, FA_Session: FA_Session, FA_Cookie: FA_Cookie, Captcha: Captcha,
+            FastModel: FastModel, FastDb: FastDb, FastQuery: FastQuery,
+            FastCollection: FastCollection, FastThrottle: FastThrottle, Config: Config
+        };
+    }
+
+    /* 读取并执行一个模块文件；exports 为模块导出对象，返回 exports */
+    function evalModule(rel, extraDeps) {
+        var text = F.readFile(rel);
+        var deps = moduleDeps();
+        if (extraDeps) {
+            var x;
+            for (x in extraDeps) { if (extraDeps.hasOwnProperty(x)) deps[x] = extraDeps[x]; }
+        }
+        var names = [], values = [], k;
+        for (k in deps) {
+            if (deps.hasOwnProperty(k)) { names.push(k); values.push(deps[k]); }
+        }
+        var exportsObj = {};
+        names.push("exports");
+        values.push(exportsObj);
+        var fn = new Function(names.join(","), text);
+        fn.apply(null, values);
+        return exportsObj;
+    }
+
+    /* 加载目录下全部 .asp 模块；返回 模块名 -> exports 映射 */
+    function loadModules(dir, extraDeps) {
+        var out = {};
+        if (!F.dirExists(dir)) return out;
+        var files = F.listFiles(dir, ".asp");
+        for (var i = 0; i < files.length; i++) {
+            var rel = F.joinPath(dir, files[i]);
+            var name = files[i].replace(/\.asp$/i, "");
+            try { out[name] = evalModule(rel, extraDeps); }
+            catch (e) { Log.error("模块加载失败 " + rel + ": " + e.description); }
+        }
+        return out;
+    }
+
     /* 自动加载应用 Models 目录下的模型，注册到 FastAsp.models */
     function loadAppModels(app) {
         var dir = F.joinPath(defaults.appDir, app, "Models");
@@ -170,13 +215,17 @@ var FastAsp = (function () {
         }
     }
 
-    /* 加载应用公共函数库 */
+    /* 加载应用 Common/ 目录下全部模块（公共函数 / 服务），并入 FastAsp.modules */
     function loadAppCommon(app) {
-        var rel = F.joinPath(defaults.appDir, app, "Common", "Function.asp");
-        if (!F.fileExists(rel)) return;
-        var text = F.readFile(rel);
-        var fn = new Function("FastAsp", "F", "Security", "FA_Session", "FA_Cookie", "Log", "Cache", "Captcha", "Config", text);
-        fn(self, F, Security, FA_Session, FA_Cookie, Log, Cache, Captcha, Config);
+        var dir = F.joinPath(defaults.appDir, app, "Common");
+        var mods = loadModules(dir);
+        for (var k in mods) { if (mods.hasOwnProperty(k)) self.modules[k] = mods[k]; }
+    }
+
+    /* 加载框架级 extensions/ 目录下全部扩展模块，并入 FastAsp.modules */
+    function loadExtensions() {
+        var mods = loadModules("extensions");
+        for (var k in mods) { if (mods.hasOwnProperty(k)) self.modules[k] = mods[k]; }
     }
 
     /* 加载控制器文件，返回控制器构造函数 */
@@ -186,12 +235,12 @@ var FastAsp = (function () {
         if (!F.fileExists(rel)) return null;
         var text = F.readFile(rel);
         var fn = new Function(
-            "FastAsp", "F", "Security", "Validator", "FastController", "FastModel", "FastDb", "FastQuery", "FastCollection",
+            "FastAsp", "F", "Security", "Validator", "FastController", "FastAuthController", "FastModel", "FastDb", "FastQuery", "FastCollection",
             "FastPager", "Json", "FA_Session", "FA_Cookie", "Log", "Cache", "Captcha", "FastThrottle", "Config",
             "session", "cookie", "input", "url", "dump", "captcha_check", "Request", "Response", "Server",
             "var " + ctorName + ";\n" + text + "\nreturn " + ctorName + ";"
         );
-        return fn(self, F, Security, Validator, FastController, FastModel, FastDb, FastQuery, FastCollection,
+        return fn(self, F, Security, Validator, FastController, FastAuthController, FastModel, FastDb, FastQuery, FastCollection,
             FastPager, Json, FA_Session, FA_Cookie, Log, Cache, Captcha, FastThrottle, Config,
             FA_Session, FA_Cookie,
             function (n, d) { return self.request ? self.request.param(n, d) : ""; },
@@ -256,6 +305,7 @@ var FastAsp = (function () {
 
         loadAppModels(route.app);
         loadAppValidates(route.app);
+        loadExtensions();
         loadAppCommon(route.app);
 
         var Ctor = loadController(route);
@@ -283,6 +333,24 @@ var FastAsp = (function () {
         var m = new Ctor();
         if (!m.db) m.db = self.db;
         return m;
+    };
+
+    /* 模块按需加载：require("模块名") -> 模块 exports；先查 extensions/，再查应用 Common/ */
+    self.require = function (name) {
+        if (self.modules[name]) return self.modules[name];
+        var candidates = [
+            F.joinPath("extensions", name + ".asp"),
+            F.joinPath(defaults.appDir, self.config.app, "Common", name + ".asp")
+        ];
+        var i, rel = "";
+        for (i = 0; i < candidates.length; i++) {
+            if (F.fileExists(candidates[i])) { rel = candidates[i]; break; }
+        }
+        if (!rel && F.fileExists(name)) rel = name;
+        if (!rel) throw new Error("模块不存在: " + name);
+        var exp = evalModule(rel);
+        self.modules[name] = exp;
+        return exp;
     };
 
     /* 配置读写助手（支持点号分组，如 Config("database.type")） */

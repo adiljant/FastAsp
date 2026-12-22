@@ -27,6 +27,10 @@ slug: /structure
 | `Pager.asp` | 分页助手 `FastPager` |
 | `Log.asp` | 文件日志 `Log` |
 | `Cache.asp` | 文件缓存 `Cache` |
+| `Date.asp` | 日期扩展类 `FastDate`：解析、格式化、偏移、差值、判断 |
+| `File.asp` | 文件系统类 `FastFile`：读写、目录、大小与路径信息 |
+| `Str.asp` | 字符串类 `FastStr`：裁剪、截取、查找、拆分、截断、填充 |
+| `Arr.asp` | 数组类 `FastArr`：键名、去重、合并、切片、取列、过滤、扁平化 |
 | `Captcha.asp` | SVG 验证码 `Captcha` |
 | `Functions.asp` | 全局常用助手函数 |
 | `Error.asp` | 统一异常页与 404 处理 |

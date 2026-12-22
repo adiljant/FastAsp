@@ -181,7 +181,8 @@ FastView.prototype._capture = function (file, data) {
             "session", "cookie", "input", "view", "out",
             "isset", "empty", "is_null", "is_array", "is_object", "is_string", "in_array", "count", "value",
             "trim", "strtolower", "strtoupper", "strlen", "substr", "explode", "implode", "str_replace", "strpos",
-            "array_keys", "array_unique", "is_email", "is_url", "is_mobile", "is_alpha", code);
+            "array_keys", "array_unique", "is_email", "is_url", "is_mobile", "is_alpha",
+            "FastDate", "FastStr", "FastArr", code);
     } catch (ex) {
         return "<!-- 模板编译错误: " + ex.description + " -->";
     }
@@ -210,7 +211,8 @@ FastView.prototype._capture = function (file, data) {
         helper, out,
         isset, empty, is_null, is_array, is_object, is_string, in_array, count, value,
         trim, strtolower, strtoupper, strlen, substr, explode, implode, str_replace, strpos,
-        array_keys, array_unique, is_email, is_url, is_mobile, is_alpha);
+        array_keys, array_unique, is_email, is_url, is_mobile, is_alpha,
+        FastDate, FastStr, FastArr);
     return out.join("");
 };
 

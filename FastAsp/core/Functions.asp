@@ -227,3 +227,20 @@ function is_email(v) { return !empty(v) && EMAIL_RE.test(F.trim(v)); }
 function is_url(v) { return !empty(v) && URL_RE.test(F.trim(v)); }
 function is_mobile(v) { return !empty(v) && MOBILE_RE.test(F.trim(v)); }
 function is_alpha(v) { return !empty(v) && ALPHA_RE.test(String(v)); }
+
+/* ---------------- 日期助手（委托 FastDate） ---------------- */
+
+/* 当前时间格式化；fmt 省略为 yyyy-MM-dd HH:mm:ss */
+function date(fmt) { return FastDate.now(fmt); }
+function date_format(d, fmt) { return FastDate.format(d, fmt); }
+function today() { return FastDate.today(); }
+function date_diffDays(a, b) { return FastDate.diffDays(a, b); }
+function age(birth) { return FastDate.age(birth); }
+
+/* ---------------- 文件助手（委托 FastFile） ---------------- */
+
+function file_get_contents(p) { return FastFile.read(p); }
+function file_put_contents(p, text) { return FastFile.write(p, text); }
+function file_exists(p) { return FastFile.exists(p); }
+function file_delete(p) { return FastFile.delete(p); }
+function mkdir(p) { return FastFile.mkdir(p); }

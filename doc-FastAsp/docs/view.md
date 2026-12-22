@@ -92,6 +92,7 @@ index: function () {
 | `in_array / count / value` | 数组包含、计数、安全取值 |
 | `trim / strlen / substr / explode / implode / str_replace / strpos` | 字符串处理，见 [助手函数](./helpers#字符串助手) |
 | `array_keys / array_unique / is_email / is_url / is_mobile / is_alpha` | 数组键名、去重与格式校验 |
+| `FastDate / FastStr / FastArr` | 日期、字符串、数组扩展类，见 [助手函数](./helpers) |
 | `view` | 视图助手对象（布局 / 区块 / 片段 API，见下） |
 | `view.auth(rule)` | 权限布尔判断（未启用 Access 时返回 `false`），见 [权限控制](./access) |
 | `view.access()` | 取 Access 权限组件实例 |

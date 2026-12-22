@@ -113,6 +113,71 @@ Log.debug(dump(this.req.all()));
 this.config("cache.ttl", 1800);
 ```
 
+### 扩展类（FastDate / FastFile / FastStr / FastArr）
+
+控制器、模型、公共函数可直接使用四个静态单例；视图模板内置 `FastDate / FastStr / FastArr`。
+
+**FastDate 日期**
+
+| 方法 | 说明 |
+| --- | --- |
+| `parse(v)` | 解析 Date / 时间戳 / `"yyyy-MM-dd HH:mm:ss"` 字符串，失败返回 `null` |
+| `format(d, fmt?)` | 格式化，占位 `yyyy MM dd HH mm ss` |
+| `now(fmt?)` / `today()` | 当前时间 / 今天日期 |
+| `addDays(d, n)` / `addMonths(d, n)` / `addYears(d, n)` / `addHours(d, n)` / `addMinutes(d, n)` | 偏移，返回新 `Date` |
+| `diffDays(a, b)` / `diffHours(a, b)` | 相差天数 / 小时 |
+| `weekDay(d)` / `isWeekend(d)` / `isFuture(d)` / `isPast(d)` | 星期几与时间判断 |
+| `between(d, start, end)` / `age(birth)` | 区间判断 / 周岁 |
+
+**FastFile 文件**
+
+| 方法 | 说明 |
+| --- | --- |
+| `exists(p)` / `isFile(p)` / `isDir(p)` | 存在 / 文件 / 目录判断 |
+| `read(p)` / `write(p, text)` / `append(p, text)` | 读 / 写 / 追加 |
+| `mkdir(p)` / `list(dir, ext?)` | 递归建目录 / 列举文件 |
+| `size(p)` / `name(p)` / `ext(p)` / `basename(p)` / `dirname(p)` | 大小与路径信息 |
+| `delete(p)` | 删除文件 |
+
+**FastStr 字符串**
+
+| 方法 | 说明 |
+| --- | --- |
+| `len(s)` / `trim` / `ltrim` / `rtrim` / `lower` / `upper` | 长度与裁剪大小写 |
+| `ucfirst(s)` / `ucwords(s)` | 首字母 / 每个单词首字母大写 |
+| `substr` / `replace` / `pos` / `contains` / `startsWith` / `endsWith` | 截取与查找 |
+| `explode` / `implode` / `limit` / `repeat` / `padLeft` / `padRight` / `random` | 拆分、拼接、截断、填充、随机串 |
+
+**FastArr 数组**
+
+| 方法 | 说明 |
+| --- | --- |
+| `keys(obj)` / `values(a)` / `count(a)` / `isEmpty(a)` | 键名、取值、长度、空判断 |
+| `includes` / `unique` / `merge` / `slice` | 包含、去重、合并、切片 |
+| `first` / `last` / `push` / `pop` / `shift` / `remove` | 首尾取值与出入栈 |
+| `pluck(arr, field)` / `where(arr, field, val)` / `flatten(a)` | 取列、过滤、一层扁平化 |
+
+对应的全局日期 / 文件助手：
+
+| 助手 | 说明 |
+| --- | --- |
+| `date(fmt?)` | 当前时间格式化 |
+| `date_format(d, fmt)` | 格式化指定日期 |
+| `today()` | 今天 `yyyy-MM-dd` |
+| `date_diffDays(a, b)` | 相差天数 |
+| `age(birth)` | 周岁 |
+| `file_get_contents(p)` | 读文件内容 |
+| `file_put_contents(p, text)` | 写文件 |
+| `file_exists(p)` | 是否存在 |
+| `file_delete(p)` | 删除文件 |
+| `mkdir(p)` | 递归建目录 |
+
+```js
+var next = FastDate.format(FastDate.addDays("2026-12-23", 7), "yyyy-MM-dd");
+var names = FastArr.pluck(list, "username");
+FastFile.write("public/data/flag.txt", "ok");
+```
+
 ### Session / Cookie 写法
 
 ```js

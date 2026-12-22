@@ -1,14 +1,243 @@
+/* ---------------- Hero ---------------- */
 .heroBanner {
-  padding: 4rem 0;
+  padding: 5.5rem 0 4.5rem;
   text-align: center;
   position: relative;
   overflow: hidden;
+  background:
+    radial-gradient(60% 80% at 50% 0%, rgba(93, 127, 163, 0.28), transparent 70%),
+    linear-gradient(160deg, var(--ifm-color-primary-darkest) 0%, var(--ifm-color-primary) 55%, var(--ifm-color-primary-dark) 100%);
+  color: #fff;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.badge {
+  padding: 0.25rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(4px);
+}
+
+.title {
+  font-size: 3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.5rem;
+  color: #fff;
+}
+
+.subtitle {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+  margin-bottom: 0.75rem;
+}
+
+.desc {
+  max-width: 640px;
+  margin: 0 auto 1.75rem;
+  font-size: 1.02rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .buttons {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
-  margin-top: 1.5rem;
+  gap: 0.9rem;
+}
+
+/* ---------------- 通用区块 ---------------- */
+.section {
+  padding: 3.5rem 0;
+}
+
+.altSection {
+  background: var(--ifm-color-emphasis-100);
+}
+
+.sectionTitle {
+  text-align: center;
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin-bottom: 2rem;
+}
+
+/* ---------------- 特性卡片 ---------------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+}
+
+.card {
+  padding: 1.5rem;
+  border-radius: 14px;
+  background: var(--ifm-background-surface-color, var(--ifm-background-color));
+  border: 1px solid var(--ifm-color-emphasis-200);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  border-color: var(--ifm-color-primary-light);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+}
+
+.cardIcon {
+  font-size: 1.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.cardTitle {
+  font-size: 1.15rem;
+  margin-bottom: 0.5rem;
+}
+
+.cardDesc {
+  flex: 1;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.cardLink {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ifm-color-primary);
+}
+
+/* ---------------- 能力速览 ---------------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7rem;
+}
+
+.chip {
+  padding: 0.45rem 1rem;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  background: var(--ifm-background-color);
+  border: 1px solid var(--ifm-color-emphasis-200);
+  color: var(--ifm-color-emphasis-800);
+}
+
+/* ---------------- 快速上手 ---------------- */
+.quickRow {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.quickText p {
+  line-height: 1.7;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.quickLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.codePanel {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  background: #1e293b;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+
+.codePanel::before {
+  content: '';
+  display: block;
+  height: 2.25rem;
+  background: rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background-image:
+    radial-gradient(circle 6px at 18px 50%, #f87171 0 6px, transparent 7px),
+    radial-gradient(circle 6px at 40px 50%, #fbbf24 0 6px, transparent 7px),
+    radial-gradient(circle 6px at 62px 50%, #34d399 0 6px, transparent 7px);
+  background-repeat: no-repeat;
+}
+
+.codePanel pre {
+  margin: 0;
+  border-radius: 0;
+  padding: 1.25rem;
+  color: #e2e8f0;
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.codePanel code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+/* ---------------- 底部 CTA ---------------- */
+.ctaBand {
+  padding: 3.5rem 0;
+  text-align: center;
+  background: linear-gradient(160deg, var(--ifm-color-primary-dark), var(--ifm-color-primary-darkest));
+  color: #fff;
+}
+
+.ctaTitle {
+  color: #fff;
+  font-size: 1.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.ctaBand p {
+  max-width: 560px;
+  margin: 0 auto 1.5rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ---------------- 响应式 ---------------- */
+@media (max-width: 996px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .quickRow {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .title {
+    font-size: 2.25rem;
+  }
+  .subtitle {
+    font-size: 1.2rem;
+  }
+  .heroBanner {
+    padding: 3.5rem 0 3rem;
+  }
 }

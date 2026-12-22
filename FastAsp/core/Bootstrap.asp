@@ -86,8 +86,8 @@ var FastAsp = (function () {
             overwrite: false,
             randomName: true
         },
-        cache: { path: "public/cache", prefix: "fa_", ttl: 3600 },
-        session: { prefix: "" },
+        cache: { driver: "file", path: "public/cache", prefix: "fa_", ttl: 3600 },
+        session: { driver: "native", path: "public/session", prefix: "", cookie: "FA_SID", expire: 1440 },
         cookie: {},
         captcha: {
             length: 4, width: 120, height: 40,

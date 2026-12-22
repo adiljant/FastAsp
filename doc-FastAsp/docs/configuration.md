@@ -15,8 +15,8 @@ slug: /configuration
 | `route` | 路由键名、静态映射、URL 后缀 |
 | `view` | 布局、布局目录、内容占位名 |
 | `upload` | 上传保存目录、扩展名、大小限制、命名策略 |
-| `cache` | 文件缓存目录、前缀、默认有效期 |
-| `session` | Session 配置（预留前缀） |
+| `cache` | 缓存驱动（file/memory）、目录、前缀、默认有效期 |
+| `session` | 会话驱动（native/file）、落盘目录、SID Cookie、有效期 |
 | `cookie` | Cookie 配置 |
 | `captcha` | 验证码位数、尺寸、字符集、Session 键 |
 | `security` | XSS、CSRF 开关 |
@@ -113,9 +113,16 @@ AppConfig = {
 
 | 键 | 默认值 | 说明 |
 | --- | --- | --- |
-| `path` | `public/cache` | 缓存目录 |
+| `driver` | `file` | 缓存驱动：`file` 文件型（落盘 JSON）/ `memory` 内存型（进程内） |
+| `path` | `public/cache` | 文件型缓存目录 |
 | `prefix` | `fa_` | 缓存文件前缀 |
 | `ttl` | `3600` | 默认有效期（秒） |
+
+```js
+cache: { driver: "file", path: "public/cache", prefix: "fa_", ttl: 3600 }
+```
+
+内存型适合限流计数、短时接口缓存；文件型适合模型查询、页面片段等可跨请求复用的数据。
 
 ## 验证码配置项
 
@@ -174,8 +181,23 @@ AppConfig = {
 | --- | --- | --- | --- |
 | `security` | `xss` | `true` | XSS 清洗开关 |
 | `security` | `csrf` | `true` | CSRF 校验开关 |
-| `session` | `prefix` | `""` | Session 键前缀（预留） |
-| `cookie` | — | `{}` | Cookie 默认选项预留 |
+| `cookie` | — | `{}` | Cookie 默认选项预留（`expires/path/domain/secure/httponly` 在调用时传入） |
+
+## Session 配置项
+
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `driver` | `native` | 会话驱动：`native` 经典 ASP 内建 Session（内存型）/ `file` 文件型 |
+| `path` | `public/session` | 文件型会话落盘目录 |
+| `prefix` | `""` | 会话文件名前缀 |
+| `cookie` | `FA_SID` | 文件型保存会话 ID 的 Cookie 名 |
+| `expire` | `1440` | 文件型会话有效期（分钟） |
+
+```js
+session: { driver: "file", path: "public/session", prefix: "", cookie: "FA_SID", expire: 1440 }
+```
+
+文件型按 SID Cookie 定位会话文件（JSON：`{ expire, data }`），跨请求保持；过期文件在下次读取时清理。选择 `file` 驱动时，会话目录不应被 Web 直接执行脚本；条件允许时建议放到网站根目录之外。
 
 ## 权限 access 分组
 

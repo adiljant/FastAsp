@@ -53,6 +53,7 @@ AppConfig = {
 
     /* ---------------- 缓存 ---------------- */
     cache: {
+        driver: "file",             /* file 文件型 / memory 内存型 */
         path: "public/cache",
         prefix: "fa_home_",
         ttl: 3600                   /* 默认有效期（秒） */
@@ -60,7 +61,11 @@ AppConfig = {
 
     /* ---------------- Session / Cookie ---------------- */
     session: {
-        prefix: ""                  /* Session 键前缀（预留） */
+        driver: "native",           /* native 内建 Session / file 文件型 */
+        path: "public/session",
+        prefix: "",
+        cookie: "FA_SID",
+        expire: 1440                /* 文件型会话有效期（分钟） */
     },
     cookie: {
         path: "/",

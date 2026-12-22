@@ -51,6 +51,7 @@ AppConfig = {
 
     /* ---------------- 缓存（接口数据缓存） ---------------- */
     cache: {
+        driver: "memory",           /* 接口计数 / 数据缓存用内存型，不落盘 */
         path: "public/cache",
         prefix: "fa_api_",
         ttl: 600
@@ -58,7 +59,11 @@ AppConfig = {
 
     /* ---------------- Session / Cookie ---------------- */
     session: {
-        prefix: "api_"
+        driver: "file",             /* 接口无浏览器 Session 依赖，用文件型会话 */
+        path: "public/session",
+        prefix: "api_",
+        cookie: "ApiSID",
+        expire: 120
     },
     cookie: {
         path: "/",

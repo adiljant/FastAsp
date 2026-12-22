@@ -51,6 +51,7 @@ AppConfig = {
 
     /* ---------------- 缓存（后台短 TTL，避免数据陈旧） ---------------- */
     cache: {
+        driver: "file",
         path: "public/cache",
         prefix: "fa_admin_",
         ttl: 1800
@@ -58,7 +59,11 @@ AppConfig = {
 
     /* ---------------- Session / Cookie ---------------- */
     session: {
-        prefix: "admin_"
+        driver: "native",
+        path: "public/session",
+        prefix: "admin_",
+        cookie: "AdminSID",
+        expire: 720                 /* 后台会话 12 小时 */
     },
     cookie: {
         path: "/admin",

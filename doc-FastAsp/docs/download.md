@@ -15,19 +15,18 @@ FastAsp 源码全部托管在 GitHub，可通过 Git 克隆或直接下载压缩
 git clone https://github.com/adiljant/FastAsp.git
 ```
 
-### 直接下载 ZIP
-
-- [下载 main 分支压缩包（GitHub）](https://github.com/adiljant/FastAsp/archive/refs/heads/main.zip)
-- [查看 Releases 打包版本](https://github.com/adiljant/FastAsp/releases)
-- [浏览 GitHub 仓库](https://github.com/adiljant/FastAsp)
-
-### 本地静态包（文档服务器直接提供）
+### 直接下载
 
 除 GitHub 外链外，文档站 `static/downloads/` 目录下也预置了一份框架源码压缩包，由文档服务器（GitHub Pages 或本地文档服务）直接下发，访问内网、无法连接 GitHub 时也能下载：
 
-- <a href="/FastAsp/downloads/FastAsp.zip" download>下载 FastAsp.zip（本地静态包）</a>
+<div style={{display:'flex',gap:'12px',flexWrap:'wrap',margin:'12px 0'}}>
+  <a className="button button--primary button--lg" href="/FastAsp/downloads/FastAsp.zip" download>下载 FastAsp.zip（本地静态包）</a>
+  <a className="button button--secondary button--lg" href="https://github.com/adiljant/FastAsp/archive/refs/heads/main.zip">下载 main 分支压缩包（GitHub）</a>
+  <a className="button button--secondary button--lg" href="https://github.com/adiljant/FastAsp/releases">查看 Releases 打包版本</a>
+  <a className="button button--secondary button--lg" href="https://github.com/adiljant/FastAsp">浏览 GitHub 仓库</a>
+</div>
 
-> 包内顶层为 `FastAsp/` 源码目录（核心 + home / admin / api 示例应用），已排除运行时数据库、缓存、日志、会话与上传文件；该包随 `main` 分支快照更新，正式版本以 [Releases](https://github.com/adiljant/FastAsp/releases) 为准。
+> 包内顶层为 `FastAsp/` 源码目录（核心 + home / admin / api 示例应用），已排除运行时数据库、缓存、日志、会话与上传文件；本地静态包随 `main` 分支快照更新，正式版本以 [Releases](https://github.com/adiljant/FastAsp/releases) 为准。
 
 ### 仓库目录说明
 

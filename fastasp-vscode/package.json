@@ -1,0 +1,52 @@
+{
+  "name": "fastasp",
+  "displayName": "FastAsp (Classic ASP + JScript)",
+  "description": "FastAsp 框架专用语法高亮与代码片段：Classic ASP 外壳 + JScript 5.8 内核 + 框架全局类 / 模型 / 助手着色。",
+  "version": "0.1.0",
+  "publisher": "adiljant",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/adiljant/FastAsp.git",
+    "directory": "fastasp-vscode"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "fastasp",
+        "aliases": [
+          "FastAsp",
+          "Classic ASP JScript"
+        ],
+        "extensions": [
+          ".asp",
+          ".asa"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "fastasp",
+        "scopeName": "source.fastasp",
+        "path": "./syntaxes/fastasp.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "fastasp",
+        "path": "./snippets/fastasp.json"
+      }
+    ]
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^4.1.1"
+  }
+}

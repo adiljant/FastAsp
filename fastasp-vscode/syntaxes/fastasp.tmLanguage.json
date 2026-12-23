@@ -1,0 +1,239 @@
+{
+  "scopeName": "source.fastasp",
+  "fileTypes": [
+    "asp",
+    "asa"
+  ],
+  "patterns": [
+    {
+      "include": "#asp-directive"
+    },
+    {
+      "include": "#asp-block"
+    },
+    {
+      "include": "#js"
+    }
+  ],
+  "repository": {
+    "html": {
+      "include": "text.html.basic"
+    },
+    "asp-directive": {
+      "begin": "<%@",
+      "end": "%>",
+      "name": "meta.embedded.asp.directive",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.tag.asp"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.tag.asp"
+        }
+      },
+      "patterns": [
+        {
+          "match": "(?i)\\b(language|codepage)\\b",
+          "name": "keyword.other.asp"
+        },
+        {
+          "include": "#js-strings"
+        }
+      ]
+    },
+    "asp-block": {
+      "begin": "<%=?",
+      "end": "%>",
+      "name": "meta.embedded.asp",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.tag.asp"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.tag.asp"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#js"
+        }
+      ]
+    },
+    "js": {
+      "patterns": [
+        {
+          "include": "#js-comment"
+        },
+        {
+          "include": "#js-strings"
+        },
+        {
+          "include": "#js-number"
+        },
+        {
+          "include": "#js-exports"
+        },
+        {
+          "include": "#js-mvc"
+        },
+        {
+          "include": "#js-require"
+        },
+        {
+          "include": "#js-classes"
+        },
+        {
+          "include": "#js-helpers"
+        },
+        {
+          "include": "#js-keywords"
+        },
+        {
+          "include": "#js-constants"
+        },
+        {
+          "include": "#js-function"
+        },
+        {
+          "include": "#js-this"
+        }
+      ]
+    },
+    "js-comment": {
+      "patterns": [
+        {
+          "begin": "\\/\\*",
+          "end": "\\*\\/",
+          "name": "comment.block.asp"
+        },
+        {
+          "match": "\\/\\/.*$",
+          "name": "comment.line.double-slash.asp"
+        }
+      ]
+    },
+    "js-strings": {
+      "patterns": [
+        {
+          "begin": "'",
+          "end": "'",
+          "name": "string.quoted.single.asp",
+          "patterns": [
+            {
+              "match": "\\\\.|\\'",
+              "name": "constant.character.escape.asp"
+            }
+          ]
+        },
+        {
+          "begin": "\"",
+          "end": "\"",
+          "name": "string.quoted.double.asp",
+          "patterns": [
+            {
+              "match": "\\\\.|\\\"",
+              "name": "constant.character.escape.asp"
+            }
+          ]
+        }
+      ]
+    },
+    "js-number": {
+      "match": "\\b(0[xX][0-9a-fA-F]+|\\d+(\\.\\d+)?([eE][+-]?\\d+)?)\\b",
+      "name": "constant.numeric.asp"
+    },
+    "js-exports": {
+      "match": "\\b(exports)\\.([A-Za-z_$][A-Za-z0-9_$]*)",
+      "captures": {
+        "1": {
+          "name": "support.object.asp"
+        },
+        "2": {
+          "name": "variable.object.property.asp"
+        }
+      }
+    },
+    "js-mvc": {
+      "match": "([A-Za-z_$][A-Za-z0-9_$]*)\\s*=\\s*(FastController|FastAuthController|FastModel)\\.extend",
+      "captures": {
+        "1": {
+          "name": "entity.name.type.asp"
+        },
+        "2": {
+          "name": "support.class.asp"
+        }
+      }
+    },
+    "js-require": {
+      "match": "\\b(require)\\s*\\(\\s*('[^']*'|\"[^\"]*\")",
+      "captures": {
+        "1": {
+          "name": "support.function.asp"
+        },
+        "2": {
+          "name": "string.quoted.asp"
+        }
+      }
+    },
+    "js-classes": {
+      "match": "\\b(FastAsp|FastController|FastAuthController|FastModel|FastDb|FastQuery|FastCollection|FastAccess|FastPager|Validator|Cache|Captcha|Config|Log|Hash|Security|Json|FA_Session|FA_Cookie|Request|Response|Server|FastThrottle|FastDate|FastFile|FastStr|FastArr|Uploader|F)\\b",
+      "name": "support.class.asp"
+    },
+    "js-helpers": {
+      "match": "\\b(U|e|url|input|session|cookie|config|dump|now|captcha_check|password_hash|password_verify|md5|appName|controllerName|actionName|routeInfo|isPost|isGet|isAjax|isJson|isset|empty|is_null|is_array|is_object|is_string|is_bool|is_number|is_numeric|is_scalar|in_array|count|array_key_exists|value|trim|ltrim|rtrim|strtolower|strtoupper|ucfirst|strlen|substr|str_replace|strpos|explode|implode|join|array_keys|array_unique|is_email|is_url|is_mobile|is_alpha|date|date_format|today|date_diffDays|age|file_get_contents|file_put_contents|file_exists|file_delete|mkdir|require)\\b(?=\\s*\\()",
+      "name": "support.function.asp"
+    },
+    "js-keywords": {
+      "patterns": [
+        {
+          "match": "\\b(if|else|for|while|do|break|continue|switch|case|default|try|catch|finally|throw|return)\\b",
+          "name": "keyword.control.asp"
+        },
+        {
+          "match": "\\b(var|function|new|typeof|instanceof|in|delete|void)\\b",
+          "name": "storage.type.asp"
+        }
+      ]
+    },
+    "js-constants": {
+      "match": "\\b(true|false|null|undefined)\\b",
+      "name": "constant.language.asp"
+    },
+    "js-function": {
+      "patterns": [
+        {
+          "match": "\\bfunction\\s+([A-Za-z_$][A-Za-z0-9_$]*)",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.asp"
+            }
+          }
+        },
+        {
+          "match": "([A-Za-z_$][A-Za-z0-9_$]*)\\s*:\\s*function",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.asp"
+            }
+          }
+        }
+      ]
+    },
+    "js-this": {
+      "patterns": [
+        {
+          "match": "\\bthis\\b",
+          "name": "variable.language.asp"
+        },
+        {
+          "match": "(?<=this\\.)[A-Za-z_$][A-Za-z0-9_$]*",
+          "name": "entity.name.function.asp"
+        }
+      ]
+    }
+  }
+}

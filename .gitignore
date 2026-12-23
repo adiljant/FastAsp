@@ -29,3 +29,7 @@ Thumbs.db
 desktop.ini
 *.log
 *.tmp
+
+# VS Code 扩展打包产物
+fastasp-vscode/node_modules/
+fastasp-vscode/*.vsix

@@ -1,0 +1,108 @@
+{
+  "FastAsp 控制器": {
+    "prefix": "fasp-controller",
+    "description": "继承 FastController 的控制器骨架（extend 写法）",
+    "body": [
+      "${1:Name}Controller = FastController.extend({",
+      "    ${2:index}: function () {",
+      "        this.assign(\"title\", \"${3:标题}\");",
+      "        this.display(\"${1:/index}\");",
+      "    }",
+      "});"
+    ]
+  },
+  "FastAsp 登录守卫控制器": {
+    "prefix": "fasp-auth-controller",
+    "description": "继承 FastAuthController 的后台控制器骨架，自带登录守卫",
+    "body": [
+      "${1:Admin}Controller = FastAuthController.extend({",
+      "    guestActions: [\"login\"],",
+      "    index: function () {",
+      "        this.display(\"${1:/index}\");",
+      "    }",
+      "});"
+    ]
+  },
+  "FastAsp 模型": {
+    "prefix": "fasp-model",
+    "description": "继承 FastModel 的模型骨架（构造函数 + 原型链写法），注册到 FastAsp.models",
+    "body": [
+      "function ${1:Name}Model() {",
+      "    FastModel.call(this);",
+      "    this.db = FastAsp.db;",
+      "    this.table = \"${2:table_name}\";",
+      "    this.pk = \"id\";",
+      "}",
+      "${1:Name}Model.prototype = new FastModel();",
+      "${1:Name}Model.prototype.constructor = ${1:Name}Model;",
+      "",
+      "FastAsp.models.${1:Name} = ${1:Name}Model;"
+    ]
+  },
+  "FastAsp 验证器": {
+    "prefix": "fasp-validate",
+    "description": "独立验证器骨架（rule / message / scene），注册到 FastAsp.validators",
+    "body": [
+      "${1:User}Validate = {",
+      "    rule: {",
+      "        ${2:field}: { required: true, label: \"${3:字段}\" }",
+      "    },",
+      "    message: {},",
+      "    scene: {",
+      "        ${4:form}: [\"${2:field}\"]",
+      "    }",
+      "};",
+      "",
+      "FastAsp.validators.${1:User} = ${1:User}Validate;"
+    ]
+  },
+  "FastAsp 路由配置": {
+    "prefix": "fasp-route",
+    "description": "应用独立路由文件骨架（routeMap / 后缀 / 查询键名）",
+    "body": [
+      "RouteConfig = {",
+      "    controllerKey: \"c\",",
+      "    actionKey: \"a\",",
+      "    groupKey: \"g\",",
+      "    urlSuffix: \"html,htm,shtml\",",
+      "    urlSuffixOut: \".html\",",
+      "    routeMap: {",
+      "        \"${1:about}\": \"${2:Index/about}\"",
+      "    }",
+      "};"
+    ]
+  },
+  "FastAsp 应用配置": {
+    "prefix": "fasp-config",
+    "description": "应用 Conf/Config 配置骨架（database / view 等分组）",
+    "body": [
+      "AppConfig = {",
+      "    database: {",
+      "        type: \"ACCESS\",",
+      "        path: \"public/data/app.mdb\"",
+      "    },",
+      "    view: { layout: null }",
+      "};"
+    ]
+  },
+  "FastAsp 公共模块": {
+    "prefix": "fasp-common",
+    "description": "Common/ 或 extensions/ 下的 exports 模块骨架",
+    "body": [
+      "exports.${1:greet} = function (name) {",
+      "    return Security.htmlEncode(name);",
+      "};"
+    ]
+  },
+  "FastAsp 入口脚本": {
+    "prefix": "fasp-entry",
+    "description": "站点根单入口 .asp 骨架（include Bootstrap + FastAsp.run）",
+    "body": [
+      "<%@Language=\"JScript\" CodePage=\"65001\"%>",
+      "<!--#include file=\"core/Bootstrap.asp\"-->",
+      "<script language=\"jscript\" runat=\"server\">",
+      "FastAsp.run({ app: \"${1:home}\", entry: \"${2:index}\" });",
+      "</script>"
+    ]
+  }
+}

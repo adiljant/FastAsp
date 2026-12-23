@@ -11,7 +11,7 @@
 | 操作系统 | Windows（DESKTOP-RUJ929K） |
 | CPU | Intel 12th Gen（Alder Lake，6P 核） |
 | Python | 3.13.16 |
-| 承载引擎 | ASPPY 本地副本（fork `adiljant/ASPPY`，基线 `9a4d5e4`，含本轮兼容补丁） |
+| 承载引擎 | ASPPY 本地副本（fork `adiljant/ASPPY`，补丁提交 `584cb6d`，含 pymysql MySQL 适配器与兼容补丁） |
 | 框架基线 | `f5ef1a7` + 本轮冒烟修复 |
 | 监听地址 | `http://127.0.0.1:8199`，docroot = 框架根目录 |
 | 测试脚本 | `tests/smoke_check.py`（冒烟）、`tests/load_test.py`（通用压测）、`tests/db_seed.py`（三库种子）、`tests/db_bench.py`（分库对比压测） |

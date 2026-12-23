@@ -64,6 +64,7 @@ var FastAsp = (function () {
         defaultAction: "index",
         multiApp: true,
         appPrefix: true,
+        fixedApp: false,        /* 入口固定绑定了应用（run({app})）；生成 URL 不再重复应用段 */
         hideEntry: false,       /* 隐藏入口脚本名：生成 URL 不带 .asp 入口，依赖服务器重写分发 */
         baseUrl: "",            /* URL 生成前缀（子目录部署时填 "/subdir"），根站留空 */
         appDir: "apps",
@@ -343,6 +344,7 @@ var FastAsp = (function () {
         var routeCfg = loadAppRoute(route.app);
         self.config = mergeConfig(F.extend({}, options, appConfig, routeCfg));
         self.config.app = route.app;
+        self.config.fixedApp = !!options.app; /* 入口固定绑定应用：URL 不再重复应用段 */
         self.config.entryScript = self.requestScriptName();
 
         Response.Charset = self.config.charset;

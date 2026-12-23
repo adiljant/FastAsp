@@ -87,14 +87,18 @@ FastAsp.run({ app: "member", entry: "member" });
 ```
 
 2. 在 `apps/member/` 下按规范建立 `Controllers/`、`Models/`、`Views/`、`Conf/` 目录；
-3. 访问 `/member.asp/控制器/动作/参数`；视图内 `U("控制器/动作")` 会自动带上 `member.asp` 入口与 `member` 应用段。
+3. 访问 `/member.asp/控制器/动作/参数`；视图内 `U("控制器/动作")` 自动带上 `member.asp` 入口脚本名，但**不再重复 `member` 应用段**（入口已固定该应用）。
 
 ### 入口与 URL 生成
 
 `buildUrl` / `U()` 生成链接时，入口脚本取自当前请求的 `SCRIPT_NAME`（站点绝对路径）：
 
 - 从 `index.asp` 进入的页面，生成 `/index.asp/...`；从 `admin.asp` 进入的页面，生成 `/admin.asp/...`；
+- **入口固定绑定应用**（`run({ app: "admin" })`）时，URL 省略应用段，避免出现 `/admin.asp/admin/Index/index.html` 这种 `admin` 重复；
+- **单入口不固定应用**（`run({ entry: "index" })`，由路径首段识别应用）时，URL 带上应用段，如 `/index.asp/home/Article/index.html`；
 - 生成结果始终为站点绝对路径，不会产出相对路径，多级 PATH_INFO 下也不会把入口段、控制器段叠加重复。
+
+> 固定绑定应用后，路由解析也不会再被路径首段切换到其它应用；需要一个入口同时跑多个应用时，不要传 `app`，由路径首段识别。
 
 ## 路由配置文件
 
@@ -450,7 +454,7 @@ RouteConfig = {
 
 - `path` 为 `控制器/动作`；
 - 反向命中路由后，命名参数替换占位段；未命中时路径段未填满，参数依次拼进路径段，超出部分作为查询串；
-- 自动带上当前应用段；`hideEntry: false` 时附带入口脚本名，`true` 时省略；
+- 自动带上当前应用段；入口固定绑定应用（`fixedApp`）时省略应用段；`hideEntry: false` 时附带入口脚本名，`true` 时省略；
 - 生成结果为**站点绝对路径**（以 `/` 开头，如 `/index.asp/home/article/detail/4.html`），不会被浏览器按当前目录叠加；子目录部署时在配置 `baseUrl`（如 `/subdir`）即可；
 - 配置 `appPrefix: false` 可关闭 URL 中的应用段。
 

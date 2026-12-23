@@ -62,8 +62,9 @@ FastRouter.prototype.resolve = function () {
         segs[segs.length - 1] = this._stripSuffix(segs[segs.length - 1]);
     }
 
-    /* 多应用：首段命中应用目录则先消费掉，映射按应用内相对路径匹配 */
-    if (this.cfg.multiApp && segs.length && this._isApp(segs[0])) {
+    /* 多应用：首段命中应用目录则先消费掉，映射按应用内相对路径匹配。
+       入口固定绑定应用（fixedApp）时不被路径首段切换应用。 */
+    if (this.cfg.multiApp && !this.cfg.fixedApp && segs.length && this._isApp(segs[0])) {
         r.app = segs.shift();
     }
 
@@ -190,8 +191,9 @@ FastRouter.prototype.buildUrl = function (path, params, entry) {
         segs = partsClean;
     }
 
-    /* 单入口多应用：自动带上当前应用段（路径首段已是应用名则不重复添加） */
-    if (this.cfg.multiApp && this.route.app && this.cfg.appPrefix !== false) {
+    /* 单入口多应用：自动带上当前应用段（路径首段已是应用名则不重复添加）。
+       入口固定绑定应用（fixedApp，run({app})）时省略应用段，避免 /index.asp/home/form.html 重复 home。 */
+    if (this.cfg.multiApp && this.route.app && this.cfg.appPrefix !== false && !this.cfg.fixedApp) {
         if (!segs.length || segs[0].toLowerCase() !== String(this.route.app).toLowerCase()) {
             segs.unshift(this.route.app);
         }

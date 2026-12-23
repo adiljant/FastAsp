@@ -4,7 +4,7 @@ const sidebars = {
     {
       type: 'category',
       label: '入门',
-      items: ['intro', 'installation', 'structure', 'configuration'],
+      items: ['intro', 'installation', 'download', 'structure', 'configuration'],
     },
     {
       type: 'category',

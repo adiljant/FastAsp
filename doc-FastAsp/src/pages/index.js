@@ -93,6 +93,18 @@ export default function Home() {
             </Link>
             <Link
               className="button button--secondary button--lg"
+              href="https://github.com/adiljant/FastAsp/archive/refs/heads/main.zip"
+            >
+              下载框架
+            </Link>
+            <Link
+              className="button button--secondary button--lg"
+              href="https://github.com/adiljant/FastAsp/tree/main/fastasp-vscode"
+            >
+              VS Code 扩展
+            </Link>
+            <Link
+              className="button button--secondary button--lg"
               href="https://github.com/adiljant/FastAsp"
             >
               GitHub 仓库

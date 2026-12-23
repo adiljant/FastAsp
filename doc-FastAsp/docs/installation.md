@@ -5,6 +5,10 @@ slug: /installation
 
 # 安装与部署
 
+## 获取源码
+
+从 GitHub [克隆](https://github.com/adiljant/FastAsp) 或[下载 ZIP 压缩包](https://github.com/adiljant/FastAsp/archive/refs/heads/main.zip)；部署时使用仓库内的 `FastAsp/` 子目录。VS Code 可安装配套的语法高亮与片段扩展，详见[下载与 IDE 扩展](./download)。
+
 ## 环境要求
 
 - Windows + IIS（IIS 7 及以上均可）；

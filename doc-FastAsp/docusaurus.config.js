@@ -50,6 +50,11 @@ const config = {
             label: '文档',
           },
           {
+            to: '/docs/download',
+            position: 'left',
+            label: '下载与扩展',
+          },
+          {
             href: 'https://github.com/adiljant/FastAsp',
             label: 'GitHub',
             position: 'right',
@@ -70,6 +75,8 @@ const config = {
             title: '仓库',
             items: [
               { label: 'GitHub', href: 'https://github.com/adiljant/FastAsp' },
+              { label: '下载框架 ZIP', href: 'https://github.com/adiljant/FastAsp/archive/refs/heads/main.zip' },
+              { label: 'VS Code 扩展', href: 'https://github.com/adiljant/FastAsp/tree/main/fastasp-vscode' },
             ],
           },
         ],

@@ -351,7 +351,6 @@ ArticleController = FastController.extend({
 ```js
 // 控制器内
 this.router.buildUrl("Article/show", { id: 3 });
-// → /index.asp/home/Article/show/3
 ```
 
 视图模板使用 URL 助手 `U()`：
@@ -361,12 +360,36 @@ this.router.buildUrl("Article/show", { id: 3 });
 <a href="<%= U("Index/form") %>">表单演示</a>
 ```
 
-`buildUrl(path, params)` 规则：
+### 反向匹配路由（按别名生成美化链接）
+
+`buildUrl` / `U()` 生成链接时，会先按传入的 **控制器/动作** 在 `routeMap` 中**反向查找**已定义的路由别名，命中则生成美化路径，而不是原始的控制器/动作路径：
+
+1. **精确别名优先**：路径中无 `:占位符` 的映射先匹配；
+2. **参数化模式**：`article/detail/:id` 这类模式，用 `params` 中同名参数替换占位段；
+3. **未命中回落**：找不到对应映射时，才按 `控制器/动作` 拼原始路径。
+
+示例（沿用上面的 `routeMap`）：
+
+| 调用 | 命中映射 | 生成 URL |
+| --- | --- | --- |
+| `U("Index/about")` | `"about": "Index/about"` | `/index.asp/home/about.html` |
+| `U("Index/form")` | `"form": "Index/form"` | `/index.asp/home/form.html` |
+| `U("Article/show", { id: 4 })` | `"article/detail/:id": "Article/show"` | `/index.asp/home/article/detail/4.html` |
+| `U("Article/index")` | 无映射（回落原始路径） | `/index.asp/home/Article/index.html` |
+
+反向规则说明：
+
+- 占位参数按**名字**匹配：模式 `:id` 取 `params.id`，模式 `:name` 取 `params.name`；
+- 已被模式消费的参数不再进入查询串；未被消费的多余参数作为查询串追加；
+- 参数化模式所需占位参数缺失（空值）时，该模式不可反向，自动回落原始控制器/动作路径；
+- 映射值带应用段（如 `admin/Index/index`）在反向时会自动剥离应用前缀。
+
+### `buildUrl(path, params)` 规则
 
 - `path` 为 `控制器/动作`；
-- 路径段未填满时，参数依次拼进路径段；超出部分作为查询串；
+- 反向命中路由后，命名参数替换占位段；未命中时路径段未填满，参数依次拼进路径段，超出部分作为查询串；
 - 自动带上当前应用段与入口脚本名；
-- 生成结果为**站点绝对路径**（以 `/` 开头，如 `/index.asp/home/Article/show/3.html`），不会被浏览器按当前目录叠加；子目录部署时在配置 `baseUrl`（如 `/subdir`）即可；
+- 生成结果为**站点绝对路径**（以 `/` 开头，如 `/index.asp/home/article/detail/4.html`），不会被浏览器按当前目录叠加；子目录部署时在配置 `baseUrl`（如 `/subdir`）即可；
 - 配置 `appPrefix: false` 可关闭 URL 中的应用段。
 
 ## 查询参数键名

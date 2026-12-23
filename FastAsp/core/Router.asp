@@ -155,7 +155,9 @@ FastRouter.prototype._cleanName = function (name, def) {
     return name;
 };
 
-/* 生成 URL：U("Article/show", {id:5}) -> /index.asp/home/article/show/5 */
+/* 生成 URL：优先反向匹配 routeMap 别名，未命中再按 控制器/动作 拼原始路径。
+   U("Article/show", {id:4})，若有 "article/detail/:id": "Article/show"，
+   生成 /index.asp/home/article/detail/4.html；否则 /index.asp/home/article/show/4 */
 FastRouter.prototype.buildUrl = function (path, params, entry) {
     var entryScript = entry || this.cfg.entryScript;
     var base = this.cfg.baseUrl + entryScript;
@@ -166,10 +168,24 @@ FastRouter.prototype.buildUrl = function (path, params, entry) {
     base = base.replace(/([^:])\/\/+/g, "$1/");
 
     var parts = String(path || "").replace(/^\/+|\/+$/g, "").split("/");
-    var segs = [];
+    var partsClean = [];
     var i;
     for (i = 0; i < parts.length; i++) {
-        if (parts[i] !== "") segs.push(parts[i]);
+        if (parts[i] !== "") partsClean.push(parts[i]);
+    }
+
+    var controller = partsClean[0] || this.cfg.defaultController;
+    var action = partsClean[1] || this.cfg.defaultAction;
+
+    /* 反向路由：按 控制器/动作 + 参数查找定义好的美化路径 */
+    var rev = this._reverseRoute(controller, action, params || {});
+    var segs, usedParams = {}, used, k;
+
+    if (rev) {
+        segs = rev.segs;
+        for (used = 0; used < rev.used.length; used++) usedParams[rev.used[used]] = true;
+    } else {
+        segs = partsClean;
     }
 
     /* 单入口多应用：自动带上当前应用段（路径首段已是应用名则不重复添加） */
@@ -181,9 +197,11 @@ FastRouter.prototype.buildUrl = function (path, params, entry) {
 
     var qs = [];
     if (params) {
-        for (var k in params) {
+        for (k in params) {
             if (!params.hasOwnProperty(k)) continue;
-            if (segs.length < 4 && params[k] !== undefined && params[k] !== "") {
+            if (usedParams[k]) continue; /* 已并入路由路径的参数不再进查询串 */
+            /* 未命中路由时保留原位置参数行为；命中路由后多余参数走查询串 */
+            if (!rev && segs.length < 4 && params[k] !== undefined && params[k] !== "") {
                 segs.push(String(params[k]));
             } else {
                 qs.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
@@ -201,5 +219,73 @@ FastRouter.prototype.buildUrl = function (path, params, entry) {
     if (segs.length) url += "/" + segs.join("/");
     if (qs.length) url += "?" + qs.join("&");
     return url;
+};
+
+/* 反向路由：根据 控制器/动作 + 参数在 routeMap 中查找定义好的路径别名。
+   命中返回 { segs: [路径段], used: [已消费的参数名] }；未命中返回 null。
+   先匹配无占位符的精确别名，再匹配 :参数化模式。 */
+FastRouter.prototype._reverseRoute = function (controller, action, params) {
+    var self = this;
+    var routeMap = this.cfg.routeMap || {};
+    var c = String(controller || "").toLowerCase();
+    var a = String(action || "").toLowerCase();
+
+    function splitVal(val) {
+        var v = String(val).split("/"), vv = [], j;
+        for (j = 0; j < v.length; j++) {
+            if (v[j] !== "") vv.push(v[j]);
+        }
+        /* 剥离映射值首段应用名 */
+        if (self.cfg.multiApp && vv.length && self._isApp(vv[0])) vv.shift();
+        return vv;
+    }
+
+    var key;
+    /* 第一遍：精确别名（路径中无 :占位符）优先 */
+    for (key in routeMap) {
+        if (!routeMap.hasOwnProperty(key)) continue;
+        if (String(key).indexOf(":") >= 0) continue;
+        var vv = splitVal(routeMap[key]);
+        if (vv.length >= 2 &&
+            vv[vv.length - 2].toLowerCase() === c &&
+            vv[vv.length - 1].toLowerCase() === a) {
+            return { segs: this._patternSegs(key, params, []), used: [] };
+        }
+    }
+
+    /* 第二遍：参数化模式；占位参数缺失时该模式不可反向，继续下一条 */
+    for (key in routeMap) {
+        if (!routeMap.hasOwnProperty(key)) continue;
+        if (String(key).indexOf(":") < 0) continue;
+        var vv2 = splitVal(routeMap[key]);
+        if (vv2.length < 2 ||
+            vv2[vv2.length - 2].toLowerCase() !== c ||
+            vv2[vv2.length - 1].toLowerCase() !== a) continue;
+        var used = [];
+        var segs = this._patternSegs(key, params, used);
+        if (segs) return { segs: segs, used: used };
+    }
+
+    return null;
+};
+
+/* 把模式键展开为路径段：:name 用 params[name] 替换；缺参返回 null。
+   used 收集已消费的参数名（供调用方排除出查询串）。 */
+FastRouter.prototype._patternSegs = function (key, params, used) {
+    var pSegs = String(key).replace(/^\/+|\/+$/g, "").split("/");
+    var segs = [], i;
+    for (i = 0; i < pSegs.length; i++) {
+        var p = pSegs[i];
+        if (p.charAt(0) === ":") {
+            var name = p.substring(1);
+            var val = params[name];
+            if (val === undefined || val === null || val === "") return null;
+            used.push(name);
+            segs.push(encodeURIComponent(String(val)));
+        } else {
+            segs.push(p);
+        }
+    }
+    return segs;
 };
 %>

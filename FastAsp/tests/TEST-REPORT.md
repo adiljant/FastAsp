@@ -85,7 +85,7 @@
   - `articles` 12 行（全部 `status=1`）。
 - SQLite：`public/data/fastasp.db`（stdlib `sqlite3` 适配器）；
 - Access：`public/data/fastasp.mdb`（pyodbc + Microsoft Access ODBC 驱动，从模板复制建表）；
-- MySQL：phpStudy MySQL 5.7.26，`127.0.0.1:3306`，库名 `fastasp`，`root / root123`；参考引擎经本地 fork 的 pymysql 适配器接通（真机 IIS 走原生 ADO / ODBC）。
+- MySQL：phpStudy MySQL 5.7.26，`127.0.0.1:3306`，库名 `fastasp`，账号 `root`（口令走本地环境变量 `FASTASP_MYSQL_PASSWORD`，不入仓库）；参考引擎经本地 fork 的 pymysql 适配器接通（真机 IIS 走原生 ADO / ODBC）。
 - 对比脚本：`tests/db_bench.py`，分三组：
   - `static` 不触库（首页 / 关于页，度量框架 + 视图基线）；
   - `db_list` 触库列表（文章列表、用户列表，含 COUNT 分页）；
@@ -162,7 +162,7 @@
 ```bash
 # 1. 启动承载引擎（docroot 指向框架根目录）
 set PYTHONPATH=<ASPPY 本地副本根目录>
-python -m ASPPY.server 127.0.0.1 8199 E:\aspcode\FastAsp
+python -m ASPPY.server 127.0.0.1 8199 <FastAsp 框架根目录>
 
 # 2. 冒烟
 python tests/smoke_check.py

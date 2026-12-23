@@ -8,8 +8,9 @@ FastAsp 演示库种子脚本：为 SQLite / MySQL / Access 建表并写入演�
     python tests/db_seed.py --backend access
     python tests/db_seed.py --backend all
 
-MySQL 连接（phpStudy）：127.0.0.1:3306  root / root123，库名 fastasp。
-Access：以模板 mdb 复制出 public/data/fastasp.mdb 后建表（pyodbc + ACE 驱动）。
+MySQL 连接默认 127.0.0.1:3306 / root，可由环境变量覆盖；口令仅为本机本地测试使用。
+Access：以模板 mdb 复制出 public/data/fastasp.mdb 后建表（pyodbc + ACE 驱动）；
+       模板路径可用环境变量 FASTASP_ACCESS_TEMPLATE 指定。
 SQLite：public/data/fastasp.db（内置 sqlite3，无需外部驱动）。
 """
 import argparse
@@ -23,13 +24,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "public", "data")
 SQLITE_PATH = os.path.join(DATA_DIR, "fastasp.db")
 ACCESS_PATH = os.path.join(DATA_DIR, "fastasp.mdb")
-ACCESS_TEMPLATE = r"E:\aspcode\MoAspEnginer V3.1.1.419\Public\Data\GBqcBsFizy.mdb"
+ACCESS_TEMPLATE = os.environ.get(
+    "FASTASP_ACCESS_TEMPLATE",
+    r"E:\aspcode\MoAspEnginer V3.1.1.419\Public\Data\GBqcBsFizy.mdb")
 
-MYSQL_HOST = "127.0.0.1"
-MYSQL_PORT = 3306
-MYSQL_USER = "root"
-MYSQL_PASSWORD = "root123"
-MYSQL_DB = "fastasp"
+MYSQL_HOST = os.environ.get("FASTASP_MYSQL_HOST", "127.0.0.1")
+MYSQL_PORT = int(os.environ.get("FASTASP_MYSQL_PORT", "3306"))
+MYSQL_USER = os.environ.get("FASTASP_MYSQL_USER", "root")
+MYSQL_PASSWORD = os.environ.get("FASTASP_MYSQL_PASSWORD", "")
+MYSQL_DB = os.environ.get("FASTASP_MYSQL_DB", "fastasp")
 
 USERS = [
     ("阿地江", "adiljan@example.com", "https://example.com/u1", "admin", 1),

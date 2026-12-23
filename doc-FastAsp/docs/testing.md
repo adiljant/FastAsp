@@ -14,7 +14,7 @@ slug: /testing
 set PYTHONPATH=<ASPPY 根目录>
 
 # host port docroot（docroot 指向 FastAsp 框架根目录）
-python -m ASPPY.server 127.0.0.1 8199 E:\aspcode\FastAsp
+python -m ASPPY.server 127.0.0.1 8199 <FastAsp 框架根目录>
 ```
 
 > 说明：ASPPY 是纯 Python 实现的参考引擎，用于在没有 IIS 的机器上验证框架行为；压测数字反映该引擎的瓶颈，**不代表真机 IIS + JScript 5.8 的性能**。

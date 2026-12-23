@@ -60,15 +60,12 @@ FastAsp/
 }
 ```
 
-## 单入口路由
+## 入口与路由
 
-所有请求统一进入 `index.asp`，路径格式 `/[应用]/控制器/动作/参数`，例如：
+- **单入口**：页面请求统一进入 `index.asp`，路径格式 `/index.asp/[应用]/控制器/动作/参数`，例如 `index.asp/home/Article/show/3`；`default.asp` 为同内容默认文档回退。
+- **多入口**：`admin.asp` 固定绑定 `admin` 应用、`api.asp` 固定绑定 `api` 应用，路径格式 `/admin.asp/控制器/动作`、`/api.asp/控制器/动作`。
 
-- `index.asp/home/Article/index`
-- `index.asp/home/Article/show/3`
-- `index.asp/admin/Index/index`
-
-详见 [路由](./routing)。
+各入口脚本内容、新增自定义入口的步骤详见 [路由 - 入口模式](./routing#入口模式)。
 
 ## IIS 美化 URL（可选）
 

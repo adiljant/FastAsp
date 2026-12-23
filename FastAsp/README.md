@@ -80,7 +80,15 @@ FastAsp/
 | `index.asp/home/Article/show/3` | home | `ArticleController` | `show(3)` |
 | `index.asp?c=User&a=show&id=3` | 默认应用 | `UserController` | `show(3)` |
 
-也支持 IIS 重写（`HTTP_X_REWRITE_URL` / 404 转发）后的美化路径。
+### 路由示例（多入口）
+
+| 入口 URL | 应用 | 控制器 | 动作 |
+| --- | --- | --- | --- |
+| `admin.asp/Index/index.html` | admin | `IndexController` | `index` |
+| `api.asp/Index/index.html` | api | `IndexController` | `index` |
+| `api.asp/User/show/2.html` | api | `UserController` | `show(2)` |
+
+也支持 IIS 重写（`HTTP_X_REWRITE_URL` / 404 转发）后的美化路径。入口脚本内容与新增自定义入口步骤见文档 [路由 - 入口模式](https://github.com/adiljant/FastAsp/tree/main/doc-FastAsp/docs/routing.md)。
 
 ## 编写一个控制器
 

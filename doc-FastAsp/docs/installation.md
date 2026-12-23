@@ -73,3 +73,25 @@ FastAsp/
 框架支持从 `HTTP_X_REWRITE_URL` 或 IIS 404 转发中读取路径。如需去掉入口脚本名，可在 URL 重写模块中配置规则，把 `/home/Article/show/3` 转发到 `index.asp/home/Article/show/3`。
 
 完整的 URL Rewrite 规则（`web.config` XML）、IIS 404 转发步骤与 ASPPY 引擎说明，详见 [路由 - 美化 URL 重写](./routing#美化-url-重写)。
+
+## 常见问题排查
+
+### 访问 `/` 是空白，只剩 HTML 注释
+
+入口脚本里 `FastAsp.run({...})` 的对象属性之间**必须用逗号分隔**。漏逗号会导致 JScript 编译失败，`<script runat="server">` 块静默不执行，页面只剩注释和静态文本，看起来像空白。
+
+```js
+/* 错误：app 与 entry 之间漏了逗号 */
+FastAsp.run({ app: "home" entry: "index" });
+
+/* 正确：属性之间用逗号 */
+FastAsp.run({ app: "home", entry: "index" });
+```
+
+判断方法：若 `/default.asp`、`/index.html` 能正常出页面，而 `/` 与 `/index.asp` 只剩注释，基本就是 `index.asp` 入口脚本的语法问题，先检查逗号、引号与括号是否配对。
+
+### 根路径不执行入口脚本
+
+- **IIS**：站点「默认文档」列表中需包含 `index.asp`、`default.asp`，否则访问 `/` 不会自动执行入口；
+- **ASPPY 参考引擎**：默认依次识别 `default.asp`、`index.asp` 作为前端控制器；根路径 `/` 与美化后缀路径（如 `/index.html`）都会回退到该入口；
+- 确认站点物理根目录下确实存在入口 `.asp` 文件，且 `core/Bootstrap.asp` 的 include 相对路径正确。

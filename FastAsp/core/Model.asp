@@ -15,14 +15,18 @@ function FastDb(cfg) {
     this.cfg = cfg || {};
     this.conn = null;
     this._trans = false;   /* 是否处于事务中 */
-    /* 字段包裹符：ACCESS/MSSQL 用方括号，MYSQL 用反引号 */
-    this.quoteChar = (this._type() === "MYSQL") ? "`" : "[";
+    /* 字段包裹符：ACCESS/MSSQL 用方括号，MYSQL 反引号，SQLITE 双引号 */
+    var t = this._type();
+    this.quoteChar = (t === "MYSQL") ? "`" : (t === "SQLITE" ? '"' : "[");
     this.connect();
 }
 
 FastDb.prototype._type = function () {
     return String(this.cfg.type || "ACCESS").toUpperCase();
 };
+
+FastDb.prototype._isMysql = function () { return this._type() === "MYSQL"; };
+FastDb.prototype._isSqlite = function () { return this._type() === "SQLITE"; };
 
 FastDb.prototype._connString = function () {
     var c = this.cfg;
@@ -32,6 +36,9 @@ FastDb.prototype._connString = function () {
     if (type === "ACCESS") {
         var provider = c.provider || "Microsoft.Jet.OLEDB.4.0";
         return "Provider=" + provider + ";Data Source=" + F.mapPath(c.path) + ";";
+    }
+    if (type === "SQLITE") {
+        return "Provider=SQLite;Data Source=" + F.mapPath(c.path) + ";";
     }
     if (type === "MSSQL") {
         return "Provider=SQLOLEDB;Server=" + (c.server || ".") +
@@ -93,6 +100,7 @@ FastDb.prototype.escape = function (v) {
 FastDb.prototype.q = function (name) {
     var c = this.quoteChar;
     if (c === "[") return "[" + String(name).replace(/[\[\]]/g, "") + "]";
+    if (c === '"') return '"' + String(name).replace(/"/g, "") + '"';
     return "`" + String(name).replace(/`/g, "") + "`";
 };
 
@@ -100,6 +108,7 @@ FastDb.prototype.q = function (name) {
 FastDb.prototype.lastInsertId = function () {
     var sql;
     if (this._type() === "MYSQL") sql = "SELECT LAST_INSERT_ID() AS id";
+    else if (this._type() === "SQLITE") sql = "SELECT last_insert_rowid() AS id";
     else if (this._type() === "MSSQL") sql = "SELECT SCOPE_IDENTITY() AS id";
     else sql = "SELECT @@IDENTITY AS id";
     var row = this.one(this.query(sql));
@@ -248,6 +257,8 @@ FastQuery.prototype._quote = function (v) {
     if (v === null || v === undefined) return "NULL";
     if (typeof v === "number") return String(v);
     if (typeof v === "boolean") return v ? "1" : "0";
+    /* 整型字面量按数值输出：避免 Access 自动编号(COUNTER)列与文本比较报 -3030 类型不匹配 */
+    if (typeof v === "string" && /^-?\d+$/.test(v)) return v;
     return "'" + this.db.escape(v) + "'";
 };
 
@@ -306,7 +317,7 @@ FastQuery.prototype._from = function () {
 };
 
 FastQuery.prototype._limitSql = function () {
-    if (this.db._type() === "MYSQL") {
+    if (this.db._isMysql() || this.db._isSqlite()) {
         if (this._limit === "") return "";
         if (this._offset > 0) return " LIMIT " + this._offset + "," + this._limit;
         return " LIMIT " + this._limit;
@@ -315,7 +326,7 @@ FastQuery.prototype._limitSql = function () {
 };
 
 FastQuery.prototype.buildSelect = function (aggregate) {
-    var top = (this.db._type() !== "MYSQL" && this._top) ? "TOP " + this._top + " " : "";
+    var top = (!this.db._isMysql() && !this.db._isSqlite() && this._top) ? "TOP " + this._top + " " : "";
     var select = aggregate || ("SELECT " + top + this._fields);
     var sql = select + " FROM " + this._from();
     var i;

@@ -23,8 +23,9 @@ AppConfig = {
     },
 
     /* ---------------- 数据库 ---------------- */
+    /* type: ACCESS / SQLITE / MSSQL / MYSQL / OTHER */
     database: {
-        type: "ACCESS",            /* ACCESS / MSSQL / MYSQL / OTHER */
+        type: "ACCESS",            /* ACCESS / SQLITE / MSSQL / MYSQL / OTHER */
         provider: "Microsoft.Jet.OLEDB.4.0",
         path: "public/data/app.mdb",
         server: "", name: "", user: "", password: "", connstr: "",

@@ -1,0 +1,121 @@
+{
+  "backend": "access",
+  "base": "http://127.0.0.1:8199",
+  "timestamp": "2026-12-23T11:51:02.198734",
+  "groups": {
+    "static": [
+      {
+        "workers": 1,
+        "samples": 30,
+        "wall_seconds": 2.845,
+        "rps": 10.54,
+        "latency_ms": {
+          "avg": 94.64,
+          "p50": 94.63,
+          "p95": 107.16,
+          "p99": 112.41,
+          "max": 114.55
+        },
+        "status_count": {
+          "200": 30
+        },
+        "error_rate": 0.0,
+        "errors": {}
+      },
+      {
+        "workers": 10,
+        "samples": 60,
+        "wall_seconds": 4.86,
+        "rps": 12.35,
+        "latency_ms": {
+          "avg": 801.99,
+          "p50": 797.98,
+          "p95": 849.38,
+          "p99": 858.43,
+          "max": 871.41
+        },
+        "status_count": {
+          "200": 60
+        },
+        "error_rate": 0.0,
+        "errors": {}
+      }
+    ],
+    "db_list": [
+      {
+        "workers": 1,
+        "samples": 30,
+        "wall_seconds": 3.213,
+        "rps": 9.34,
+        "latency_ms": {
+          "avg": 107.05,
+          "p50": 109.01,
+          "p95": 115.03,
+          "p99": 132.16,
+          "max": 139.01
+        },
+        "status_count": {
+          "200": 30
+        },
+        "error_rate": 0.0,
+        "errors": {}
+      },
+      {
+        "workers": 10,
+        "samples": 60,
+        "wall_seconds": 5.284,
+        "rps": 11.35,
+        "latency_ms": {
+          "avg": 867.6,
+          "p50": 872.83,
+          "p95": 939.96,
+          "p99": 1047.95,
+          "max": 1067.43
+        },
+        "status_count": {
+          "200": 60
+        },
+        "error_rate": 0.0,
+        "errors": {}
+      }
+    ],
+    "db_detail": [
+      {
+        "workers": 1,
+        "samples": 30,
+        "wall_seconds": 2.867,
+        "rps": 10.46,
+        "latency_ms": {
+          "avg": 95.52,
+          "p50": 95.21,
+          "p95": 108.94,
+          "p99": 122.96,
+          "max": 128.53
+        },
+        "status_count": {
+          "200": 30
+        },
+        "error_rate": 0.0,
+        "errors": {}
+      },
+      {
+        "workers": 10,
+        "samples": 60,
+        "wall_seconds": 5.031,
+        "rps": 11.92,
+        "latency_ms": {
+          "avg": 830.87,
+          "p50": 834.06,
+          "p95": 878.68,
+          "p99": 892.44,
+          "max": 893.89
+        },
+        "status_count": {
+          "200": 60
+        },
+        "error_rate": 0.0,
+        "errors": {}
+      }
+    ]
+  }
+}

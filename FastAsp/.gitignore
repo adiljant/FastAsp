@@ -1,7 +1,10 @@
-# 数据库文件
+# 数据库文件（演示库由 tests/db_seed.py 本地生成，不入库）
 *.mdb
 *.ldb
 *.accdb
+*.db
+*.db-shm
+*.db-wal
 
 # 上传内容（保留目录）
 public/uploads/*

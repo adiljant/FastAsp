@@ -22,7 +22,7 @@ slug: /database
 ```js
 AppConfig = {
     database: {
-        type: "ACCESS",                 // ACCESS | MSSQL | MYSQL | OTHER
+        type: "ACCESS",                 // ACCESS | SQLITE | MSSQL | MYSQL | OTHER
         provider: "Microsoft.Jet.OLEDB.4.0",
         path: "public/data/app.mdb",
         server: "", name: "", user: "", password: "", connstr: "",
@@ -40,6 +40,15 @@ database: {
     type: "ACCESS",
     provider: "Microsoft.Jet.OLEDB.4.0",   // 64 位可用 Microsoft.ACE.OLEDB.12.0
     path: "public/data/app.mdb"
+}
+```
+
+### SQLITE
+
+```js
+database: {
+    type: "SQLITE",
+    path: "public/data/app.db"
 }
 ```
 
@@ -68,6 +77,8 @@ database: {
 }
 ```
 
+> 真机 IIS 经原生 ADO / ODBC 驱动连接 MySQL；跨平台参考引擎 ASPPY 的本地 fork 另附 pymysql 原生适配器（无需安装 ODBC 驱动），二者方言行为一致。
+
 ### 自定义连接串
 
 ```js
@@ -80,7 +91,12 @@ database: { type: "OTHER", connstr: "Provider=...;Data Source=..." }
 | --- | --- | --- |
 | ACCESS / MSSQL | 方括号 `[field]` | `TOP n` |
 | MYSQL | 反引号 `` `field` `` | `LIMIT offset, n` |
+| SQLITE | 双引号 `"field"` | `LIMIT offset, n` |
 | OTHER | 自定义连接串 | 由驱动决定 |
+
+> **Access 分页边界**：Jet/ACE SQL 不支持 `LIMIT ... OFFSET ...`，构造器对 Access 不发分页子句，列表返回全部匹配行；大数据量请用键集分页（`WHERE id > 上一页末位`）或在控制器层切片。
+>
+> **自增 ID**：SQLITE 取 `last_insert_rowid()`，MYSQL 取 `LAST_INSERT_ID()`，MSSQL 取 `SCOPE_IDENTITY()`，其他库取 `@@IDENTITY`。
 
 ## FastDb 低层方法
 

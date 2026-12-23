@@ -1,11 +1,12 @@
 /* ==========================================================================
- * home / Article 控制器：列表 + 详情（演示路由参数 /:id 与分页助手）
+ * home / Article 控制器：列表 + 详情（模型优先，数据库不可用时回退演示数据）
+ * 路由：index.asp/home/Article/index?page=2 ；详情 /Article/show/5
  * ========================================================================== */
 
 ArticleController = FastController.extend({
 
-    /* 演示数据；实际项目中由 Model 从数据库读取 */
-    _articles: function () {
+    /* 演示数据兜底（未配置数据库 / 表为空时使用） */
+    _demo: function () {
         return [
             { id: 1, title: "FastAsp 路由机制详解", summary: "PATH_INFO / 重写 / 查询参数三种路由方式。" },
             { id: 2, title: "Request 与 Response 封装", summary: "参数读取、JSON 响应、跳转、Cookie 与下载。" },
@@ -16,10 +17,26 @@ ArticleController = FastController.extend({
     },
 
     index: function () {
-        var all = this._articles();
-        var pager = this.paginate(all.length, 2);
-        var start = pager.offset();
-        var list = all.slice(start, start + 2);
+        var model = this.model("Article");
+        var page = this.req.int("page", 1);
+        var rows = 6;
+        var list = [], total = 0, fromDb = false;
+
+        if (model && FastAsp.db) {
+            list = model.getList(page, rows);
+            total = model.countActive();
+            fromDb = !!(list && list.length);
+        }
+
+        if (!fromDb) {
+            list = this._demo();
+            total = list.length;
+            var pager0 = this.paginate(total, rows);
+            var start = pager0.offset();
+            list = list.slice(start, start + rows);
+        }
+
+        var pager = this.paginate(total, rows);
         this.assign("title", "文章列表");
         this.assign("list", list);
         this.assign("pager", pager.render());
@@ -29,10 +46,14 @@ ArticleController = FastController.extend({
     /* 动作参数：/Article/show/5 */
     show: function (id) {
         var idSafe = Security.intSafe(id);
-        var list = this._articles();
-        var item = null;
-        for (var i = 0; i < list.length; i++) {
-            if (list[i].id === idSafe) { item = list[i]; break; }
+        var model = this.model("Article");
+        var item = (model && FastAsp.db) ? model.findById(idSafe) : null;
+
+        if (!item) {
+            var demo = this._demo();
+            for (var i = 0; i < demo.length; i++) {
+                if (demo[i].id === idSafe) { item = demo[i]; break; }
+            }
         }
         if (!item) { FastError.notFound(); return; }
         this.assign("title", item.title);

@@ -66,11 +66,44 @@ python tests/load_test.py --rounds 30
 - 40 并发下 3 个失败为客户端 15s 超时后断连（排队超时，非框架异常）；
 - RPS 随并发基本持平、延迟线性放大，瓶颈在参考引擎（GIL + 每请求 JScript 编译 + 文件 IO）。
 
-## 4. 已知边界与未测项
+## 4. 真实数据库对比测试
+
+`tests/db_seed.py` 为三套后端建表并写入演示数据（users 12 行 / articles 12 行）；`tests/db_bench.py` 按「不触库基线 / 列表 / 详情」三组分别压测，结果写入 `tests/db-bench-<backend>.json`。
+
+```bash
+# 按后端生成种子（sqlite / access / mysql / all）
+python tests/db_seed.py --backend mysql
+
+# 切换应用 Conf/Config.asp 的 database 分组并重启引擎后：
+python tests/db_bench.py --backend sqlite
+python tests/db_bench.py --backend access
+python tests/db_bench.py --backend mysql
+```
+
+### 串行（并发 1）平均延迟 ms
+
+| 后端 | 基线（不触库） | 列表 | 详情 |
+| --- | --- | --- | --- |
+| SQLite | 94.51 | 101.45 | 96.50 |
+| Access | 94.64 | 107.05 | 95.52 |
+| MySQL | 128.52 | 129.87 | 125.09 |
+
+### 并发 10 平均延迟 / RPS
+
+| 后端 | 基线 RPS / ms | 列表 RPS / ms | 详情 RPS / ms | 错误率 |
+| --- | --- | --- | --- | --- |
+| SQLite | 12.34 / 798.15 | 11.45 / 866.89 | 11.99 / 825.09 | 0% |
+| Access | 12.35 / 801.99 | 11.35 / 867.60 | 11.92 / 830.87 | 0% |
+| MySQL | 10.92 / 904.09 | 10.17 / 974.16 | 10.67 / 929.74 | 0% |
+
+**结论**：不触库页面串行已约 95ms，数据库串行增量仅 1–12ms；并发 10 时延迟随引擎排队放大到约 800ms、RPS 封顶 10–12。**慢响应瓶颈在参考引擎（单进程 GIL + 状态锁 + 文件 IO），不在数据库**；三后端在本机回环环境下同量级。详细分析见仓库测试报告 §4。
+
+## 5. 已知边界与未测项
 
 1. **真机 IIS 未验证**：ES3 语法合规性尚未在真实 IIS JScript 5.8 上回归。
-2. **数据库真机路径未测**：模型查询构造器、关联、事务需连真实库验证；DB 不可用时模型优雅降级为空列表。
-3. **JSON 请求体**：`application/json` 请求体不被 `Request.Form` 解析（Classic ASP 固有边界），表单目前以 urlencoded / multipart 提交。
-4. **无后缀美化路径**：依赖入口前缀或 `default.asp` 回退；IIS URL Rewrite / 404 转发规则未在本机覆盖。
+2. **MySQL 适配器仅在本地参考引擎 fork**：真机 IIS 走原生 ADO / ODBC；本机对比数字不代表真机性能。
+3. **Access 分页为全量返回**：Jet SQL 无 LIMIT/OFFSET，见 [数据库](./database) 方言边界；大数据量需键集分页或控制器切片。
+4. **JSON 请求体**：`application/json` 请求体不被 `Request.Form` 解析（Classic ASP 固有边界），表单目前以 urlencoded / multipart 提交。
+5. **无后缀美化路径**：依赖入口前缀或 `default.asp` 回退；IIS URL Rewrite / 404 转发规则未在本机覆盖。
 
 完整报告见仓库 [`tests/TEST-REPORT.md`](https://github.com/adiljant/FastAsp/blob/main/tests/TEST-REPORT.md)。

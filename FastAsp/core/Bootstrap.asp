@@ -64,6 +64,7 @@ var FastAsp = (function () {
         defaultAction: "index",
         multiApp: true,
         appPrefix: true,
+        hideEntry: false,       /* 隐藏入口脚本名：生成 URL 不带 .asp 入口，依赖服务器重写分发 */
         baseUrl: "",            /* URL 生成前缀（子目录部署时填 "/subdir"），根站留空 */
         appDir: "apps",
         viewDir: "Views",
@@ -147,7 +148,7 @@ var FastAsp = (function () {
         }
         /* route 分组 -> 扁平路由键 */
         if (raw.route) {
-            var routeKeys = ["controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut"];
+            var routeKeys = ["controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut", "hideEntry"];
             for (i = 0; i < routeKeys.length; i++) {
                 if (raw.route[routeKeys[i]] !== undefined) cfg[routeKeys[i]] = raw.route[routeKeys[i]];
             }
@@ -159,7 +160,7 @@ var FastAsp = (function () {
 
         /* 扁平标量覆盖 */
         var scalars = ["debug", "charset", "app", "defaultApp", "defaultController", "defaultAction",
-            "multiApp", "appPrefix", "appDir", "viewDir", "defaultLayout",
+            "multiApp", "appPrefix", "hideEntry", "appDir", "viewDir", "defaultLayout",
             "controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut"];
         for (i = 0; i < scalars.length; i++) {
             var k = scalars[i];

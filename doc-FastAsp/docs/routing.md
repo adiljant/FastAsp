@@ -166,6 +166,7 @@ RouteConfig = {
 | `groupKey` | 字符串 | 查询参数中的分组名，默认 `g` |
 | `urlSuffix` | 字符串 | 允许剥离的 URL 后缀，逗号分隔，默认 `html,htm,shtml,json,xml` |
 | `urlSuffixOut` | 字符串 | 生成 URL 时在最后一段追加的后缀，如 `.html`；留空不追加 |
+| `hideEntry` | 布尔 | 是否隐藏入口脚本名：`false`（默认）生成 URL 带 `.asp` 入口；`true` 去掉入口脚本名，依赖服务器重写分发 |
 
 ## 路由解析顺序
 
@@ -314,6 +315,46 @@ routeMap: { "article/detail/:id": "Article/show" }
 - 静态资源（`public/uploads`、`public` 下的 CSS/JS/图片）由 `IsFile` / `IsDirectory` 条件排除，不进入框架；
 - 重写后框架从 `PATH_INFO` 读取 `/home/Article/show/4.html`；若反向代理另行下发 `HTTP_X_REWRITE_URL` 请求头，框架会优先读取该头。
 
+### 多入口隐藏：按前缀分发到不同入口
+
+隐藏入口且后台 / 接口使用独立入口时，按路径前缀把请求分别转发到对应前端控制器（规则按从上到下顺序匹配，`stopProcessing="true"` 命中即停）：
+
+```xml
+<rules>
+  <!-- /admin/*  -> admin.asp 入口 -->
+  <rule name="FastAspAdmin" stopProcessing="true">
+    <match url="^admin/(.+)$" />
+    <conditions>
+      <add input="{REQUEST_FILENAME}" matchType="IsFile" negate="true" />
+    </conditions>
+    <action type="Rewrite" url="admin.asp/{R:1}" appendQueryString="true" />
+  </rule>
+
+  <!-- /api/*  -> api.asp 入口 -->
+  <rule name="FastAspApi" stopProcessing="true">
+    <match url="^api/(.+)$" />
+    <conditions>
+      <add input="{REQUEST_FILENAME}" matchType="IsFile" negate="true" />
+    </conditions>
+    <action type="Rewrite" url="api.asp/{R:1}" appendQueryString="true" />
+  </rule>
+
+  <!-- 其余路径 -> index.asp 前台入口 -->
+  <rule name="FastAspHome" stopProcessing="true">
+    <match url="^(.+)$" />
+    <conditions>
+      <add input="{REQUEST_FILENAME}" matchType="IsFile" negate="true" />
+      <add input="{REQUEST_FILENAME}" matchType="IsDirectory" negate="true" />
+    </conditions>
+    <action type="Rewrite" url="index.asp/{R:1}" appendQueryString="true" />
+  </rule>
+</rules>
+```
+
+- 先匹配 `admin` / `api` 前缀，其余回落前台入口；
+- 多入口隐藏时，`admin` / `api` 前缀与应用段保持一致；若关闭了 `appPrefix`，前缀规则需相应调整；
+- 若所有端都走统一 `index.asp` 前端控制器（由路径首段识别应用），用上面单条 `FastAspFrontController` 规则即可，无需拆分入口。
+
 ### IIS：404 转发（无 URL Rewrite 模块）
 
 未安装 URL Rewrite 模块时，可利用 IIS 自定义 404 错误做前端控制器转发：
@@ -384,11 +425,32 @@ this.router.buildUrl("Article/show", { id: 3 });
 - 参数化模式所需占位参数缺失（空值）时，该模式不可反向，自动回落原始控制器/动作路径；
 - 映射值带应用段（如 `admin/Index/index`）在反向时会自动剥离应用前缀。
 
+### 隐藏入口脚本名（`hideEntry`）
+
+默认情况下生成的链接会带上入口脚本名（`index.asp` / `admin.asp` / `api.asp`）。在 `route.asp` 中开启 `hideEntry: true` 后，生成 URL 不再包含 `.asp` 入口，对外暴露纯美化路径：
+
+```js
+/* apps/home/route.asp */
+RouteConfig = {
+    hideEntry: true,
+    urlSuffixOut: ".html",
+    routeMap: { "about": "Index/about" }
+};
+```
+
+| 调用 | `hideEntry: false`（默认） | `hideEntry: true`（隐藏入口） |
+| --- | --- | --- |
+| `U("Index/about")` | `/index.asp/home/about.html` | `/home/about.html` |
+| `U("Article/show", { id: 4 })` | `/index.asp/home/article/detail/4.html` | `/home/article/detail/4.html` |
+| 后台 `U("Index/index")` | `/admin.asp/admin/Index/index.html` | `/admin/Index/index.html` |
+
+> **注意**：隐藏入口只是「生成链接时去掉脚本名」，浏览器访问该美化路径时，必须由 Web 服务器（URL Rewrite / 404 转发）把请求内部转发到对应前端控制器入口，框架本身无法在服务端去掉脚本名。重写规则见下文 [美化 URL 重写](#美化-url-重写)。
+
 ### `buildUrl(path, params)` 规则
 
 - `path` 为 `控制器/动作`；
 - 反向命中路由后，命名参数替换占位段；未命中时路径段未填满，参数依次拼进路径段，超出部分作为查询串；
-- 自动带上当前应用段与入口脚本名；
+- 自动带上当前应用段；`hideEntry: false` 时附带入口脚本名，`true` 时省略；
 - 生成结果为**站点绝对路径**（以 `/` 开头，如 `/index.asp/home/article/detail/4.html`），不会被浏览器按当前目录叠加；子目录部署时在配置 `baseUrl`（如 `/subdir`）即可；
 - 配置 `appPrefix: false` 可关闭 URL 中的应用段。
 

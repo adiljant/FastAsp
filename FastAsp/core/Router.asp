@@ -160,7 +160,9 @@ FastRouter.prototype._cleanName = function (name, def) {
    生成 /index.asp/home/article/detail/4.html；否则 /index.asp/home/article/show/4 */
 FastRouter.prototype.buildUrl = function (path, params, entry) {
     var entryScript = entry || this.cfg.entryScript;
-    var base = this.cfg.baseUrl + entryScript;
+    var base = this.cfg.baseUrl || "";
+    /* hideEntry：生成 URL 不带入口脚本名（依赖服务器重写分发到前端控制器） */
+    if (!this.cfg.hideEntry) base += entryScript;
 
     /* 站点内路径统一补前导斜杠，避免生成相对路径被浏览器按当前目录叠加 */
     if (!/^https?:\/\//i.test(base) && base.charAt(0) !== "/") base = "/" + base;
@@ -215,8 +217,10 @@ FastRouter.prototype.buildUrl = function (path, params, entry) {
         segs[segs.length - 1] += outSuffix;
     }
 
-    var url = base;
+    var url = base.replace(/\/+$/, "");
     if (segs.length) url += "/" + segs.join("/");
+    /* 折叠多余斜杠（保留协议 ://），避免隐藏入口时产出 //home/... */
+    url = url.replace(/([^:])\/\/+/g, "$1/").replace(/^\/\/+/, "/");
     if (qs.length) url += "?" + qs.join("&");
     return url;
 };

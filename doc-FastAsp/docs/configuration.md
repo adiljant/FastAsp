@@ -114,6 +114,7 @@ AppConfig = {
 | `routeMap` | `{}` | 静态路由映射 `{ "路径": "控制器/动作" }` |
 | `urlSuffix` | `html,htm,shtml,json,xml` | 允许剥离的后缀，逗号分隔 |
 | `urlSuffixOut` | `""` | 生成 URL 时追加的后缀，如 `.html` |
+| `hideEntry` | `false` | 是否隐藏入口脚本名：`true` 生成 URL 不带 `.asp`，依赖服务器重写分发 |
 
 ## 视图配置项
 

@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Log.asp
  * 文件日志：按天写入 public/logs/yyyyMMdd.log（目录 / 级别 / 命名由 log 分组配置）
@@ -63,3 +65,4 @@ var Log = (function () {
         debug: function (m) { write("debug", m); }
     };
 })();
+%>

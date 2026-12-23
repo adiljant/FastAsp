@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Hash.asp
  * 加密与密码哈希模块（经典 ASP JScript 5.8，ECMAScript 3 兼容）
@@ -221,3 +223,4 @@ var Hash = (function () {
         hashEqual: hashEqual
     };
 })();
+%>

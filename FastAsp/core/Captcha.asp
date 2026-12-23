@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Captcha.asp
  * 验证码：纯 SVG 输出（不依赖 AspJpeg / GDI 等第三方组件），码值存 Session
@@ -104,3 +106,4 @@ var Captcha = (function () {
 
     return { generate: generate, check: check, image: image };
 })();
+%>

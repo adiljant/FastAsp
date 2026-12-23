@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Request.asp
  * 请求对象封装：GET / POST / Cookie / Server / Header / 方法判断 / 客户端信息 / 上传文件
@@ -168,3 +170,4 @@ FastRequest.prototype.files = function () {
     if (!this.uploader) return [];
     return this.uploader.files;
 };
+%>

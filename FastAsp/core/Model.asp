@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Model.asp
  * 数据库层：
@@ -577,3 +579,4 @@ FastModel.prototype.belongsToMany = function (name, pivotTable, localField, rela
     if (!ids.length) return [];
     return rel.query().where(rel.pk, "IN", ids).select();
 };
+%>

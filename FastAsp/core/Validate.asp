@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Validate.asp
  * 表单验证类：规则驱动，支持 required / email / url / int / number /
@@ -138,3 +140,4 @@ Validator.prototype.firstError = function () {
 Validator.prototype.errorString = function (sep) {
     return this.errors.join(sep || "；");
 };
+%>

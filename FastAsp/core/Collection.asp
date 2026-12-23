@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Collection.asp
  * 数据集封装（对齐 FastPHP Collection）：模型列表可包装为集合，
@@ -146,3 +148,4 @@ FastCollection.prototype.keys = function () {
 };
 
 FastCollection.prototype.values = function () { return this.all(); };
+%>

@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Functions.asp
  * 全局常用助手函数（经典 ASP JScript 5.8，ECMAScript 3 兼容）
@@ -244,3 +246,4 @@ function file_put_contents(p, text) { return FastFile.write(p, text); }
 function file_exists(p) { return FastFile.exists(p); }
 function file_delete(p) { return FastFile.delete(p); }
 function mkdir(p) { return FastFile.mkdir(p); }
+%>

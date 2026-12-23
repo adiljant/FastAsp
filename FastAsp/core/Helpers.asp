@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Helpers.asp
  * 全局工具函数集 F（对应 MoAspEnginer 的 F 助手）
@@ -294,3 +296,4 @@ var F = (function () {
         dump: dump
     };
 })();
+%>

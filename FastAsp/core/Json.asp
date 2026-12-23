@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Json.asp
  * 极简 JSON 编解码（Classic ASP JScript 5.8 无内置 JSON，这里自带一份）
@@ -71,3 +73,4 @@ var Json = (function () {
 
     return { stringify: encode, parse: decode };
 })();
+%>

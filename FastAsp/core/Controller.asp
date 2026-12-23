@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Controller.asp
  * 控制器基类 + extend 继承助手
@@ -9,14 +11,23 @@
  * ========================================================================== */
 
 function FastController() {
-    this.req = FastAsp.request;
-    this.res = FastAsp.response;
-    this.view = FastAsp.view;
-    this.router = FastAsp.router;
-    this.route = FastAsp.router.route;
-    this.app = FastAsp.config.app;
+    /* 防御性取值：基类原型在框架装配前就可能被继承链引用，此时 FastAsp 尚未就绪 */
+    var fa = (typeof FastAsp !== "undefined" && FastAsp) ? FastAsp : null;
+    this.req = fa ? fa.request : null;
+    this.res = fa ? fa.response : null;
+    this.view = fa ? fa.view : null;
+    this.router = fa ? fa.router : null;
+    this.route = (this.router && this.router.route) ? this.router.route : null;
+    this.app = (fa && fa.config) ? fa.config.app : null;
     this.layout = null;   /* 控制器级布局覆盖，null 走配置默认布局 */
     this.authRules = null; /* 权限规则映射：{ action: 规则 / false / "*" }，交给 Access 守卫 */
+}
+
+/* ES3 安全的原型链继承：复制基类原型但不调用基类构造函数（避免装配前访问 FastAsp） */
+function __inherits(Base) {
+    function Ctor() {}
+    Ctor.prototype = Base.prototype;
+    return new Ctor();
 }
 
 /* Session 读写：session(key) 读 / session(key, value) 写 / session(key, null) 删 */
@@ -200,7 +211,7 @@ FastController.prototype.beforeAction = function () {
 /* 继承助手：复制方法到子类原型 */
 FastController.extend = function (methods) {
     function Child() { FastController.call(this); }
-    Child.prototype = new FastController();
+    Child.prototype = __inherits(FastController);
     Child.prototype.constructor = Child;
     for (var k in methods) {
         if (methods.hasOwnProperty(k)) Child.prototype[k] = methods[k];
@@ -222,13 +233,15 @@ FastController.extend = function (methods) {
 
 function FastAuthController() {
     FastController.call(this);
-    this.loginUrl = "";          /* 留空默认跳当前应用 Index/login */
-    this.sessionKey = "FastAspUid";
-    this.guestActions = [];      /* 免登录动作白名单 */
 }
 
-FastAuthController.prototype = new FastController();
+FastAuthController.prototype = __inherits(FastController);
 FastAuthController.prototype.constructor = FastAuthController;
+/* 守卫默认配置放在原型上，避免基类构造函数的实例字段遮蔽子类 extend 覆盖的
+   loginUrl / sessionKey / guestActions */
+FastAuthController.prototype.loginUrl = "";          /* 留空默认跳当前应用 Index/login */
+FastAuthController.prototype.sessionKey = "FastAspUid";
+FastAuthController.prototype.guestActions = [];      /* 免登录动作白名单 */
 
 FastAuthController.prototype.beforeAction = function () {
     if (F.inArray(this.guestActions, this.route.action)) return;
@@ -238,10 +251,11 @@ FastAuthController.prototype.beforeAction = function () {
 
 FastAuthController.extend = function (methods) {
     function Child() { FastAuthController.call(this); }
-    Child.prototype = new FastAuthController();
+    Child.prototype = __inherits(FastAuthController);
     Child.prototype.constructor = Child;
     for (var k in methods) {
         if (methods.hasOwnProperty(k)) Child.prototype[k] = methods[k];
     }
     return Child;
 };
+%>

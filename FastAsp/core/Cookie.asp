@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Cookie.asp
  * Cookie 薄封装
@@ -52,3 +54,4 @@ var FA_Cookie = (function () {
         set(name, value, opts);
     };
 })();
+%>

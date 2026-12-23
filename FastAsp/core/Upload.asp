@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Upload.asp
  * 上传类：解析 multipart/form-data（Adodb.Stream 二进制流），支持多文件、
@@ -104,12 +106,14 @@ FastUploader.prototype.parse = function (options) {
     this.cfg.maxSize = F.sizeToBytes(this.cfg.maxSize);
     this.cfg.maxFileSize = F.sizeToBytes(this.cfg.maxFileSize);
 
-    var ct = this.req.header("Content-Type").toLowerCase();
+    var ctRaw = this.req.header("Content-Type");
+    var ct = ctRaw.toLowerCase();
     if (ct.indexOf("multipart/form-data") < 0) {
         this.error = "请求不是 multipart/form-data 类型";
         return false;
     }
-    var bm = ct.match(/boundary\s*=\s*"?([^;"']+)"?/);
+    /* 分隔符区分大小写：必须从原始（未小写化）的 Content-Type 提取 */
+    var bm = ctRaw.match(/boundary\s*=\s*"?([^;"']+)"?/);
     if (!bm) { this.error = "未找到 boundary"; return false; }
     this.boundary = bm[1];
 
@@ -131,8 +135,16 @@ FastUploader.prototype.parse = function (options) {
         read += n;
     }
     this.master.Position = 0;
-    var raw = this.master.Read;
-    var bytes = new VBArray(raw).toArray();
+    var raw = this.master.Read();
+    /* 兼容两种形态：真实 IIS / 部分引擎 Read 返回字节 SAFEARRAY；
+       个别实现把字节按 latin-1 折成字符串，此时按字符码还原字节 */
+    var bytes;
+    if (raw && typeof raw === "string") {
+        bytes = [];
+        for (var si = 0; si < raw.length; si++) bytes.push(raw.charCodeAt(si) & 255);
+    } else {
+        bytes = new VBArray(raw).toArray();
+    }
 
     var delim = this._asciiBytes("--" + this.boundary);
     var delimLen = delim.length;
@@ -285,3 +297,4 @@ FastUploader.prototype._uniquePath = function (path, ext) {
     } while (o.FileExists(candidate));
     return candidate;
 };
+%>

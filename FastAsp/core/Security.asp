@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Security.asp
  * 安全组件：HTML 转义、XSS 过滤、SQL 转义、CSRF Token
@@ -103,3 +105,4 @@ var Security = (function () {
         checkCsrf: check
     };
 })();
+%>

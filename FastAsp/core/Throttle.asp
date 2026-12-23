@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Throttle.asp
  * 文件缓存固定窗口限流器（对齐 FastPHP Throttle 思路）
@@ -47,3 +49,4 @@ var FastThrottle = (function () {
         reset: reset
     };
 })();
+%>

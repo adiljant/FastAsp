@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / File.asp
  * 文件系统扩展类（静态单例 FastFile）：存在判断、读写、目录列举、
@@ -91,3 +93,4 @@ var FastFile = (function () {
         dirname: dirname
     };
 })();
+%>

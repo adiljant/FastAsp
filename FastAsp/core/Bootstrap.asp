@@ -1,11 +1,4 @@
-/* ==========================================================================
- * FastAsp / Bootstrap.asp
- * 框架引导：按依赖顺序加载核心库，装配 Request / Response / Router / View /
- * Uploader / Cache / Captcha / Db / Controller，解析路由并分发到对应控制器动作
- * 配置参考 ThinkPHP：database / route / view / upload / cache / session /
- * cookie / captcha / security / log / access 分组，另保留常用扁平键兼容旧写法
- * ========================================================================== */
-
+<%@ Language="JScript" CodePage="65001" %>
 <!--#include file="Helpers.asp"-->
 <!--#include file="Session.asp"-->
 <!--#include file="Cookie.asp"-->
@@ -33,6 +26,15 @@
 <!--#include file="Controller.asp"-->
 <!--#include file="Functions.asp"-->
 <!--#include file="Error.asp"-->
+<%
+/* ==========================================================================
+ * FastAsp / Bootstrap.asp
+ * 框架引导：按依赖顺序加载核心库，装配 Request / Response / Router / View /
+ * Uploader / Cache / Captcha / Db / Controller，解析路由并分发到对应控制器动作
+ * 配置参考 ThinkPHP：database / route / view / upload / cache / session /
+ * cookie / captcha / security / log / access 分组，另保留常用扁平键兼容旧写法
+ * ========================================================================== */
+
 
 var FastAsp = (function () {
 
@@ -62,6 +64,7 @@ var FastAsp = (function () {
         defaultAction: "index",
         multiApp: true,
         appPrefix: true,
+        baseUrl: "",            /* URL 生成前缀（子目录部署时填 "/subdir"），根站留空 */
         appDir: "apps",
         viewDir: "Views",
         defaultLayout: null,
@@ -312,13 +315,14 @@ var FastAsp = (function () {
     function run(options) {
         options = options || {};
 
-        /* 应用物理根目录（core 的上一级） */
+        /* 应用物理根目录（core 的上一级）：corePath 指向 core/Bootstrap.asp，
+           第一次上跳得到 core 目录，第二次上跳得到站点根 */
         var corePath = Server.MapPath("core/Bootstrap.asp");
-        F.setRoot(F.parentDir(corePath));
+        F.setRoot(F.parentDir(F.parentDir(corePath)));
 
-        /* 先按默认配置解析路由，确定实际应用 */
-        var probeRouter = new FastRouter(mergeConfig(options), new FastRequest());
-        var route = probeRouter.resolve();
+        /* 先按默认配置解析路由，确定实际应用（预路由） */
+        var preRouter = new FastRouter(mergeConfig(options), new FastRequest());
+        var route = preRouter.resolve();
 
         /* 按实际应用合并配置 */
         var appConfig = loadAppConfig(route.app);
@@ -372,7 +376,7 @@ var FastAsp = (function () {
         try {
             action.apply(ctrl, route.args);
         } catch (ex) {
-            FastError.report(ex, "控制器 " + route.controller + " / " + route.action);
+            FastError.report(ex, "动作 " + route.app + "/" + route.controller + "/" + route.action);
         }
 
         if (self.db) { try { self.db.close(); } catch (e) { } }
@@ -484,3 +488,4 @@ function Config(key, value) {
     if (value === undefined) return FastAsp.configGet(key);
     FastAsp.configSet(key, value);
 }
+%>

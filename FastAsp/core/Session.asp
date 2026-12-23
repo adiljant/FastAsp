@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Session.asp
  * Session 薄封装，支持两种驱动（配置 session 分组）：
@@ -156,3 +158,4 @@ var FA_Session = (function () {
         if (isFile) fileSet(k, v); else nativeSet(k, v);
     };
 })();
+%>

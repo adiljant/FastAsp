@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Access.asp
  * 权限控制组件（参考 FastPHP Access 设计，经典 ASP + JScript 5.8 实现）
@@ -310,3 +312,4 @@ FastAccess.prototype.checkIp = function () {
     }
     return true;
 };
+%>

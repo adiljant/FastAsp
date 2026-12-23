@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Response.asp
  * 响应对象封装：输出、JSON、跳转、头、状态码、Cookie、下载、结束
@@ -59,7 +61,7 @@ FastResponse.prototype.download = function (filePath, suggestName) {
     var name = suggestName || physical.replace(/^[\\\/]+/, "").split(/[\\\/]/).pop();
     this.setHeader("Content-Disposition", "attachment; filename=\"" + name + "\"");
     this.setHeader("Content-Length", String(stream.Size));
-    Response.BinaryWrite(stream.Read);
+    Response.BinaryWrite(stream.Read());
     stream.Close();
     this.end();
 };
@@ -69,3 +71,4 @@ FastResponse.prototype.end = function () {
     this._ended = true;
     Response.End();
 };
+%>

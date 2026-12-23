@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Pager.asp
  * 分页助手：计算页码 / 上下页 / 页码区间，输出分页 HTML
@@ -63,3 +65,4 @@ FastPager.prototype.render = function () {
     html += "</nav>";
     return html;
 };
+%>

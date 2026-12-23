@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Error.asp
  * 统一异常与错误页处理：Ajax 返回 JSON，普通请求输出友好页面；
@@ -55,3 +57,4 @@ var FastError = (function () {
 
     return { report: report, notFound: notFound };
 })();
+%>

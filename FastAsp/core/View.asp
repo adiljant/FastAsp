@@ -1,12 +1,12 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / View.asp
  * 视图引擎（对齐 FastPHP tools/View）：读取 .asp 模板 -> 编译为 JScript 函数 ->
  * 注入数据渲染；支持布局（layouts/）、区块（start/stop/section）、片段（part）
  *
- * 模板语法：
- *   <% 业务逻辑 %>
- *   <%= 变量 %>            原样输出
- *   <%= e(变量) %>         HTML 转义输出（防 XSS）
+ * 模板语法：代码块（业务逻辑）、输出表达式（原样输出变量）、
+ * 转义输出表达式（e(变量)，HTML 转义防 XSS）；定界符写法见 _compile 内正则
  * 数据通过 $ 或 viewData 读取：$("users") / viewData.users
  * U("article/show", {id:5}) 生成 URL
  *
@@ -147,9 +147,9 @@ FastView.prototype._locateLayout = function (name) {
 
 /* 模板文本 -> 可执行 JScript 代码 */
 FastView.prototype._compile = function (text) {
-    text = String(text || "").replace(/<%@[\s\S]*?%>/g, "");
+    text = String(text || "").replace(/<%@[\s\S]*?%\x3e/g, "");
     var body = "";
-    var re = /<%([\s\S]*?)%>/g;
+    var re = /<%([\s\S]*?)%\x3e/g;
     var last = 0, m;
     while ((m = re.exec(text)) !== null) {
         if (m.index > last) {
@@ -213,7 +213,8 @@ FastView.prototype._capture = function (file, data) {
         trim, strtolower, strtoupper, strlen, substr, explode, implode, str_replace, strpos,
         array_keys, array_unique, is_email, is_url, is_mobile, is_alpha,
         FastDate, FastStr, FastArr);
-    return out.join("");
+    var joined = out.join("");
+    return joined;
 };
 
 /* 渲染视图，并按需套一层或多层布局（对齐 FastPHP render） */
@@ -258,3 +259,4 @@ FastView.prototype.fetch = function (name, withLayout) {
     }
     return this.render(name);
 };
+%>

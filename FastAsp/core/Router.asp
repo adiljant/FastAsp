@@ -1,3 +1,5 @@
+<%@ Language="JScript" CodePage="65001" %>
+<%
 /* ==========================================================================
  * FastAsp / Router.asp
  * 路由解析（ThinkPHP 风格单入口多应用）：
@@ -126,9 +128,11 @@ FastRouter.prototype.buildUrl = function (path, params, entry) {
         if (parts[i] !== "") segs.push(parts[i]);
     }
 
-    /* 单入口多应用：自动带上当前应用段 */
+    /* 单入口多应用：自动带上当前应用段（路径首段已是应用名则不重复添加） */
     if (this.cfg.multiApp && this.route.app && this.cfg.appPrefix !== false) {
-        segs.unshift(this.route.app);
+        if (!segs.length || segs[0].toLowerCase() !== String(this.route.app).toLowerCase()) {
+            segs.unshift(this.route.app);
+        }
     }
 
     var qs = [];
@@ -154,3 +158,4 @@ FastRouter.prototype.buildUrl = function (path, params, entry) {
     if (qs.length) url += "?" + qs.join("&");
     return url;
 };
+%>

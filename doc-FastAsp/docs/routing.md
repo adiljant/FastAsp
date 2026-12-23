@@ -108,6 +108,7 @@ this.router.buildUrl("Article/show", { id: 3 });
 - `path` 为 `控制器/动作`；
 - 路径段未填满时，参数依次拼进路径段；超出部分作为查询串；
 - 自动带上当前应用段与入口脚本名；
+- 生成结果为**站点绝对路径**（以 `/` 开头，如 `/index.asp/home/Article/show/3.html`），不会被浏览器按当前目录叠加；子目录部署时在配置 `baseUrl`（如 `/subdir`）即可；
 - 配置 `appPrefix: false` 可关闭 URL 中的应用段。
 
 ## 查询参数键名

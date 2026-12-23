@@ -121,6 +121,11 @@ FastRouter.prototype.buildUrl = function (path, params, entry) {
     var entryScript = entry || this.cfg.entryScript;
     var base = this.cfg.baseUrl + entryScript;
 
+    /* 站点内路径统一补前导斜杠，避免生成相对路径被浏览器按当前目录叠加 */
+    if (!/^https?:\/\//i.test(base) && base.charAt(0) !== "/") base = "/" + base;
+    /* 折叠 base 内多余斜杠（baseUrl 尾斜杠 + entryScript 首斜杠），保留协议 :// */
+    base = base.replace(/([^:])\/\/+/g, "$1/");
+
     var parts = String(path || "").replace(/^\/+|\/+$/g, "").split("/");
     var segs = [];
     var i;

@@ -459,9 +459,11 @@ var FastAsp = (function () {
 
     self.requestScriptName = function () {
         var sn = Request.ServerVariables("SCRIPT_NAME") + "";
-        var idx = sn.lastIndexOf("/");
-        if (idx >= 0) sn = sn.substring(idx + 1);
-        return sn || "index.asp";
+        /* 去掉协议域名（404 转发等极端场景），保留站点内完整入口路径 */
+        sn = sn.replace(/^[a-zA-Z]+:\/\/[^\/]+/, "");
+        if (!sn) sn = "/index.asp";
+        if (sn.charAt(0) !== "/") sn = "/" + sn;
+        return sn;
     };
 
     self.run = run;

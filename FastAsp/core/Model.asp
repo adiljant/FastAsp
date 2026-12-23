@@ -351,6 +351,7 @@ FastQuery.prototype._cacheKey = function (suffix) {
 
 /* ---- 查询执行 ---- */
 FastQuery.prototype.select = function () {
+    if (!this.db) return [];
     if (this._cacheTtl !== undefined) {
         var k = this._cacheKey("select");
         var hit = Cache.get(k, "__miss__");
@@ -363,6 +364,7 @@ FastQuery.prototype.select = function () {
 };
 
 FastQuery.prototype.find = function (id) {
+    if (!this.db) return null;
     if (id !== undefined) {
         this.where(this.pk, "=", id);
     }
@@ -393,6 +395,7 @@ FastQuery.prototype._clearLimit = function () {
 };
 
 FastQuery.prototype.count = function (field) {
+    if (!this.db) return 0;
     this._clearLimit();
     var sql = this.buildSelect("SELECT COUNT(" + (field || "*") + ") AS cnt");
     var k = (this._cacheTtl !== undefined) ? "model:" + this.table + ":count:" + sql : "";
@@ -412,6 +415,7 @@ FastQuery.prototype.max = function (field) { return this._aggregate("MAX", field
 FastQuery.prototype.min = function (field) { return this._aggregate("MIN", field); };
 
 FastQuery.prototype._aggregate = function (fn, field) {
+    if (!this.db) return 0;
     this._clearLimit();
     var sql = this.buildSelect("SELECT " + fn + "(" + field + ") AS val");
     var row = this.db.one(this.db.query(sql));
@@ -420,6 +424,7 @@ FastQuery.prototype._aggregate = function (fn, field) {
 
 /* ---- 写入 ---- */
 FastQuery.prototype.insert = function (data) {
+    if (!this.db) return false;
     var cols = [], vals = [], k;
     for (k in data) {
         if (!data.hasOwnProperty(k)) continue;
@@ -432,11 +437,13 @@ FastQuery.prototype.insert = function (data) {
 };
 
 FastQuery.prototype.insertGetId = function (data) {
+    if (!this.db) return 0;
     this.insert(data);
     return this.db.lastInsertId();
 };
 
 FastQuery.prototype.update = function (data) {
+    if (!this.db) return false;
     var sets = [], k;
     for (k in data) {
         if (!data.hasOwnProperty(k)) continue;
@@ -448,6 +455,7 @@ FastQuery.prototype.update = function (data) {
 };
 
 FastQuery.prototype.delete = function () {
+    if (!this.db) return false;
     var sql = "DELETE FROM " + this.table + this._whereSql();
     this.db.execute(sql);
     return true;

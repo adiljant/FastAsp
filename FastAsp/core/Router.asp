@@ -57,22 +57,43 @@ FastRouter.prototype.resolve = function () {
         if (segs.length === 1 && segs[0] === "") segs = [];
     }
 
-    /* 静态路由映射：routeMap = { "article/detail/1": "home/article/show" } */
-    var mapKey = segs.join("/");
-    var routeMap = this.cfg.routeMap || {};
-    if (routeMap[mapKey]) {
-        var mapped = String(routeMap[mapKey]).split("/");
-        segs = mapped.concat(segs.slice(mapped.length));
-    }
-
-    /* 剥离 URL 后缀（如 /Article/show/3.html） */
+    /* 剥离 URL 后缀（如 /Article/show/3.html），先去后缀再做路由映射 */
     if (segs.length) {
         segs[segs.length - 1] = this._stripSuffix(segs[segs.length - 1]);
     }
 
-    /* 多应用：首段命中应用目录则消费掉 */
+    /* 多应用：首段命中应用目录则先消费掉，映射按应用内相对路径匹配 */
     if (this.cfg.multiApp && segs.length && this._isApp(segs[0])) {
         r.app = segs.shift();
+    }
+
+    /* 路由映射：先精确匹配，再按 :param 参数化模式匹配。
+       routeMap = { "about": "Index/about", "article/:id": "Article/show" } */
+    var mapKey = segs.join("/");
+    var routeMap = this.cfg.routeMap || {};
+    var mapped = null;
+    var matchedParams = [];
+    if (routeMap[mapKey]) {
+        mapped = String(routeMap[mapKey]).split("/");
+    } else {
+        for (var pat in routeMap) {
+            if (!routeMap.hasOwnProperty(pat)) continue;
+            var hit = this._matchRoutePattern(pat, segs);
+            if (hit) {
+                mapped = String(routeMap[pat]).split("/");
+                matchedParams = hit;
+                break;
+            }
+        }
+    }
+    if (mapped) {
+        /* 映射值首段仍带应用段时（如 home/article/show），先剥离 */
+        if (mapped.length && this.cfg.multiApp && this._isApp(mapped[0])) {
+            r.app = mapped.shift();
+        }
+        /* mapped 前两段为控制器/动作，其后为目标固定参数；路径参数按 :name 顺序补入 */
+        var extra = segs.slice(mapped.length);
+        segs = mapped.concat(matchedParams, extra);
     }
 
     /* 控制器 / 分组 / 动作 / 参数 */
@@ -107,6 +128,24 @@ FastRouter.prototype._stripSuffix = function (seg) {
     for (i = 0; i < list.length; i++) list[i] = F.trim(list[i]).toLowerCase();
     if (F.inArray(list, ext)) return String(seg).substring(0, dot);
     return seg;
+};
+
+/* 参数化路由匹配：模式段 `:name` 匹配任意单段；其余段大小写不敏感相等。
+   命中返回按顺序收集的参数数组，未命中返回 null。 */
+FastRouter.prototype._matchRoutePattern = function (pat, segs) {
+    var pSegs = String(pat).replace(/^\/+|\/+$/g, "").split("/");
+    if (pSegs.length !== segs.length) return null;
+    var params = [];
+    for (var i = 0; i < pSegs.length; i++) {
+        var p = pSegs[i];
+        if (p.charAt(0) === ":") {
+            if (!segs[i]) return null;
+            params.push(segs[i]);
+        } else if (p.toLowerCase() !== String(segs[i]).toLowerCase()) {
+            return null;
+        }
+    }
+    return params;
 };
 
 /* 名称白名单：仅字母数字下划线，防止路径穿越 */

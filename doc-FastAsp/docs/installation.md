@@ -64,9 +64,12 @@ FastAsp/
 
 - **单入口**：页面请求统一进入 `index.asp`，路径格式 `/index.asp/[应用]/控制器/动作/参数`，例如 `index.asp/home/Article/show/3`；`default.asp` 为同内容默认文档回退。
 - **多入口**：`admin.asp` 固定绑定 `admin` 应用、`api.asp` 固定绑定 `api` 应用，路径格式 `/admin.asp/控制器/动作`、`/api.asp/控制器/动作`。
+- **路由规则**：按应用独立维护在 `apps/<应用名>/route.asp`（精确映射、`:id` 参数化映射、URL 后缀、查询参数键名）；未写 `route.asp` 时回落 `Conf/Config.asp` 内的 `route` 段。
 
-各入口脚本内容、新增自定义入口的步骤详见 [路由 - 入口模式](./routing#入口模式)。
+各入口脚本内容、新增自定义入口、路由映射写法详见 [路由 - 入口模式](./routing#入口模式) 与 [路由 - 路由配置文件](./routing#路由配置文件)。
 
 ## IIS 美化 URL（可选）
 
 框架支持从 `HTTP_X_REWRITE_URL` 或 IIS 404 转发中读取路径。如需去掉入口脚本名，可在 URL 重写模块中配置规则，把 `/home/Article/show/3` 转发到 `index.asp/home/Article/show/3`。
+
+完整的 URL Rewrite 规则（`web.config` XML）、IIS 404 转发步骤与 ASPPY 引擎说明，详见 [路由 - 美化 URL 重写](./routing#美化-url-重写)。

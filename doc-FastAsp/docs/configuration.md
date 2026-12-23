@@ -36,6 +36,8 @@ AppConfig = {
         layout: null                // 默认关闭布局；传布局名开启，"" / false 关闭
     },
 
+    /* 路由规则建议维护在独立文件 apps/<app>/route.asp（见「路由」文档）；
+       此处的 route 段仅作为回落兼容，route.asp 会覆盖本段。 */
     route: {
         controllerKey: "c",
         actionKey: "a",
@@ -101,6 +103,8 @@ AppConfig = {
 三份配置均覆盖 `route / database / view / upload / cache / session / cookie / captcha / security / log / access` 全分组，可直接对照修改。
 
 ## 路由配置项
+
+路由规则按应用写在 `apps/<app>/route.asp`（扁平写法或包在 `route: {}` 内均可）；下表为通用路由键，写法与示例见 [路由 - 路由配置文件](./routing#路由配置文件)。
 
 | 键 | 默认值 | 说明 |
 | --- | --- | --- |

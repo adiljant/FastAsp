@@ -10,15 +10,7 @@ AppConfig = {
     debug: true,                    /* 生产环境关闭，避免泄露内部错误 */
     charset: "utf-8",
 
-    /* ---------------- 路由 ---------------- */
-    route: {
-        controllerKey: "c",
-        actionKey: "a",
-        groupKey: "g",
-        routeMap: {},
-        urlSuffix: "json,xml",
-        urlSuffixOut: ""
-    },
+    /* 路由规则见同目录上级的 route.asp */
 
     /* ---------------- 数据库 ---------------- */
     database: {

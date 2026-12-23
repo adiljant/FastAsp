@@ -181,6 +181,19 @@ var FastAsp = (function () {
         return fn(F) || {};
     }
 
+    /* 读取应用独立路由文件 apps/<app>/route.asp（返回路由规则对象）。
+       支持扁平写法（routeMap/controllerKey/...）或包在 route: {} 内；
+       路由文件可选，缺省时回落 Config.asp 内的 route 段。 */
+    function loadAppRoute(app) {
+        var rel = F.joinPath(defaults.appDir, app, "route.asp");
+        if (!F.fileExists(rel)) return {};
+        var text = F.readFile(rel);
+        var fn = new Function("F", "return (function(){ var RouteConfig = {}; " + text + "; return RouteConfig; })();");
+        var raw = fn(F) || {};
+        if (raw.route && typeof raw.route === "object") return raw.route;
+        return raw;
+    }
+
     /* 模块依赖注入表：模块 / 扩展可按名取用核心对象 */
     function moduleDeps() {
         return {
@@ -324,9 +337,10 @@ var FastAsp = (function () {
         var preRouter = new FastRouter(mergeConfig(options), new FastRequest());
         var route = preRouter.resolve();
 
-        /* 按实际应用合并配置 */
+        /* 按实际应用合并配置；route.asp 独立路由文件最后合并，优先级高于 Config.asp */
         var appConfig = loadAppConfig(route.app);
-        self.config = mergeConfig(F.extend({}, options, appConfig));
+        var routeCfg = loadAppRoute(route.app);
+        self.config = mergeConfig(F.extend({}, options, appConfig, routeCfg));
         self.config.app = route.app;
         self.config.entryScript = self.requestScriptName();
 

@@ -48,6 +48,7 @@ FastAsp/
 ├── apps/                     # 多应用目录
 │   ├── home/                 # 前台应用
 │   │   ├── Conf/Config.asp
+│   │   ├── route.asp         # 独立路由规则（routeMap / :参数 / 后缀）
 │   │   ├── Controllers/
 │   │   ├── Models/
 │   │   ├── Validate/
@@ -78,6 +79,7 @@ FastAsp/
 | `index.asp` | home | `IndexController` | `index` |
 | `index.asp/home/Article/index` | home | `ArticleController` | `index` |
 | `index.asp/home/Article/show/3` | home | `ArticleController` | `show(3)` |
+| `index.asp/home/article/detail/4` | home（参数化映射） | `ArticleController` | `show(4)` |
 | `index.asp?c=User&a=show&id=3` | 默认应用 | `UserController` | `show(3)` |
 
 ### 路由示例（多入口）
@@ -88,7 +90,7 @@ FastAsp/
 | `api.asp/Index/index.html` | api | `IndexController` | `index` |
 | `api.asp/User/show/2.html` | api | `UserController` | `show(2)` |
 
-也支持 IIS 重写（`HTTP_X_REWRITE_URL` / 404 转发）后的美化路径。入口脚本内容与新增自定义入口步骤见文档 [路由 - 入口模式](https://github.com/adiljant/FastAsp/tree/main/doc-FastAsp/docs/routing.md)。
+路由规则按应用独立写在 `apps/<app>/route.asp`（精确映射、`:id` 参数化映射、URL 后缀）；也支持 IIS 重写（`HTTP_X_REWRITE_URL` / 404 转发）后的美化路径。入口脚本、参数化示例与 IIS / ASPPY 重写规则见文档 [路由](https://github.com/adiljant/FastAsp/tree/main/doc-FastAsp/docs/routing.md)。
 
 ## 编写一个控制器
 

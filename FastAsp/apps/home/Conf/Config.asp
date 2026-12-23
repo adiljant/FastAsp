@@ -10,17 +10,7 @@ AppConfig = {
     debug: true,                    /* 调试模式：错误页显示详情，上线关闭 */
     charset: "utf-8",
 
-    /* ---------------- 路由 ---------------- */
-    route: {
-        controllerKey: "c",         /* 查询参数控制器键名 */
-        actionKey: "a",             /* 查询参数动作键名 */
-        groupKey: "g",              /* 查询参数分组键名 */
-        routeMap: {                 /* 静态路由映射：路径 -> 控制器/动作 */
-            "about": "Index/about"
-        },
-        urlSuffix: "html,htm,shtml",/* 允许剥离的后缀；空为 html/htm/shtml/json/xml */
-        urlSuffixOut: ".html"       /* 生成 URL 时追加的后缀 */
-    },
+    /* 路由规则（routeMap / 后缀 / 查询键名）见同目录上级的 route.asp */
 
     /* ---------------- 数据库 ---------------- */
     /* type: ACCESS / SQLITE / MSSQL / MYSQL / OTHER */

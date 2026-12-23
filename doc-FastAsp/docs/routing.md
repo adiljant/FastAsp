@@ -96,14 +96,87 @@ FastAsp.run({ app: "member", entry: "member" });
 - 从 `index.asp` 进入的页面，生成 `/index.asp/...`；从 `admin.asp` 进入的页面，生成 `/admin.asp/...`；
 - 生成结果始终为站点绝对路径，不会产出相对路径，多级 PATH_INFO 下也不会把入口段、控制器段叠加重复。
 
-## 路由来源
+## 路由配置文件
+
+为便于按应用维护路由，路由规则从应用配置 `Conf/Config.asp` 中独立出来，放在：
+
+```
+apps/<应用名>/route.asp
+```
+
+例如前台门户：`apps/home/route.asp`，后台：`apps/admin/route.asp`，接口：`apps/api/route.asp`。
+
+### 写法一：扁平写法（推荐）
+
+```js
+/* apps/home/route.asp */
+RouteConfig = {
+    /* 查询参数键名（?c=控制器&a=动作&g=分组） */
+    controllerKey: "c",
+    actionKey: "a",
+    groupKey: "g",
+
+    /* 允许剥离的 URL 后缀；空为 html/htm/shtml/json/xml */
+    urlSuffix: "html,htm,shtml",
+    /* 生成 URL 时追加的后缀 */
+    urlSuffixOut: ".html",
+
+    /* 静态 / 参数化路由映射 */
+    routeMap: {
+        "about":              "Index/about",
+        "article/detail/:id": "Article/show",
+        "article/category/:name": "Article/index"
+    }
+};
+```
+
+### 写法二：包在 `route: {}` 内
+
+为兼容 ThinkPHP 风格，也可以把规则包在 `route` 分组里，加载器会自动解包：
+
+```js
+RouteConfig = {
+    route: {
+        urlSuffix: "html,htm",
+        urlSuffixOut: ".html",
+        routeMap: {
+            "about": "Index/about"
+        }
+    }
+};
+```
+
+### 合并优先级与回落
+
+配置按以下顺序深度覆盖（后者覆盖前者）：
+
+1. 入口 `FastAsp.run({ ... })` 传入的选项；
+2. `apps/<app>/Conf/Config.asp` 中的 `route` 段；
+3. `apps/<app>/route.asp` 独立路由文件（**优先级最高**）。
+
+`route.asp` 为**可选文件**：若未创建，框架自动回落读取 `Config.asp` 里的 `route` 段；再缺则使用 `core/Bootstrap.asp` 内的默认路由配置。
+
+### 路由配置键
+
+| 键 | 类型 | 说明 |
+| --- | --- | --- |
+| `routeMap` | 对象 | 路径映射表：键为路径段（应用内相对路径），值为 `控制器/动作`（可带应用段） |
+| `controllerKey` | 字符串 | 查询参数中的控制器名，默认 `c` |
+| `actionKey` | 字符串 | 查询参数中的动作名，默认 `a` |
+| `groupKey` | 字符串 | 查询参数中的分组名，默认 `g` |
+| `urlSuffix` | 字符串 | 允许剥离的 URL 后缀，逗号分隔，默认 `html,htm,shtml,json,xml` |
+| `urlSuffixOut` | 字符串 | 生成 URL 时在最后一段追加的后缀，如 `.html`；留空不追加 |
+
+## 路由解析顺序
 
 框架按以下顺序解析请求路径：
 
 1. **PATH_INFO**：`Request.ServerVariables("PATH_INFO")`；
-2. **IIS 重写头**：`HTTP_X_REWRITE_URL`；
-3. **404 转发**：查询串为 `404;http://host/path` 形式；
+2. **IIS / 代理重写头**：`HTTP_X_REWRITE_URL`；
+3. **IIS 404 转发**：查询串为 `404;http://host/path` 形式；
 4. **查询参数**：`?c=控制器&a=动作&g=分组`。
+
+路径先剥离末尾后缀，再按首段识别应用；随后先做 `routeMap` 映射，最后按「控制器 / 动作 / 参数」分发。
 
 ## URL 后缀
 
@@ -113,31 +186,148 @@ FastAsp.run({ app: "member", entry: "member" });
 - `urlSuffixOut`：生成 URL 时追加的后缀，如配置 `".html"`，`buildUrl` 会在最后一段补上。
 
 ```js
-AppConfig = {
-    route: {
-        urlSuffix: "html,htm",
-        urlSuffixOut: ".html"
-    }
+/* apps/home/route.asp */
+RouteConfig = {
+    urlSuffix: "html,htm",
+    urlSuffixOut: ".html"
 };
 ```
 
-## 静态路由映射
+## 路由映射
 
-配置 `route.routeMap` 可把固定路径映射到控制器/动作：
+### 精确映射
+
+键与 URL 段完全一致（大小写不敏感）时，映射到指定控制器/动作：
 
 ```js
-// apps/home/Conf/Config.asp
-AppConfig = {
-    route: {
-        routeMap: {
-            "about": "Index/about",
-            "article/detail/1": "Article/show"
-        }
+RouteConfig = {
+    routeMap: {
+        "about": "Index/about",
+        "form":  "Index/form"
     }
 };
 ```
 
-键为路径段，值为 `控制器/动作`（可带应用段）。
+| 访问 URL | 命中映射 | 实际分发 |
+| --- | --- | --- |
+| `/home/about.html` | `"about": "Index/about"` | `IndexController.about` |
+| `/home/form.html` | `"form": "Index/form"` | `IndexController.form` |
+
+### 参数化映射
+
+模式段用 `:name` 表示任意单段占位，命中后按模式中占位的**顺序**把路径参数传入动作方法：
+
+```js
+RouteConfig = {
+    routeMap: {
+        "article/detail/:id":      "Article/show",
+        "user/profile/:id":        "User/show",
+        "article/category/:name":  "Article/index"
+    }
+};
+```
+
+| 访问 URL | 命中模式 | 实际分发 | 动作参数 |
+| --- | --- | --- | --- |
+| `/home/article/detail/4.html` | `article/detail/:id` | `ArticleController.show` | `id = 4` |
+| `/home/user/profile/2.html` | `user/profile/:id` | `UserController.show` | `id = 2` |
+| `/home/article/category/news.html` | `article/category/:name` | `ArticleController.index` | `name = news` |
+
+动作方法按位置接收参数：
+
+```js
+ArticleController = FastController.extend({
+    show: function (id) {
+        var idSafe = Security.intSafe(id);
+        // ...
+    }
+});
+```
+
+### 多段映射与带应用段的值
+
+映射值可以带应用段，跨应用跳转时框架会自动识别并剥离应用前缀：
+
+```js
+RouteConfig = {
+    routeMap: {
+        /* 值首段为应用名，等价于跳转到 admin 应用 */
+        "manage/overview": "admin/Index/index",
+        /* 四段路径：控制器/动作/固定参数 + 路径参数 */
+        "page/:slug": "Page/view"
+    }
+};
+```
+
+### 路由匹配规则
+
+- **先精确，后参数化**：先按整段路径在 `routeMap` 中精确查找；未命中再逐条比对参数化模式；
+- **段数必须一致**：模式段数与 URL 段数相同才会命中；
+- **静态段大小写不敏感**：模式中的固定段与 URL 段忽略大小写比较；`:name` 占位段原样保留；
+- **参数顺序**：占位参数按模式从左到右的顺序传给动作，与占位名无关。
+
+### 避免两段式参数化歧义
+
+参数化规则尽量使用 **3 段及以上**（如 `article/detail/:id`）。两段式规则（如 `article/:id`）会贪婪匹配，把直接的控制器/动作路径也抢走：
+
+```js
+/* 不推荐：/Article/index.html 会被当成 id=index 抢走 */
+routeMap: { "article/:id": "Article/show" }
+
+/* 推荐：三段式，与直接控制器/动作路径不冲突 */
+routeMap: { "article/detail/:id": "Article/show" }
+```
+
+## 美化 URL 重写
+
+未做重写时，URL 自带入口脚本名，如 `/index.asp/home/Article/show/4.html`。配置重写后可对外暴露 `/home/Article/show/4.html`，由 Web 服务器转发到前端控制器 `index.asp`。
+
+### IIS：URL Rewrite 模块
+
+安装 IIS **URL Rewrite** 模块后，在站点根目录 `web.config` 加入入站规则：把不存在的文件/目录请求转发到 `index.asp` 之后，原始路径仍由 `PATH_INFO`（重写后进入脚本的路径）交给框架解析。
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <system.webServer>
+    <rewrite>
+      <rules>
+        <rule name="FastAspFrontController" stopProcessing="true">
+          <match url="^(.+)$" />
+          <conditions>
+            <!-- 已存在的静态文件（CSS/JS/图片/上传文件）不重写 -->
+            <add input="{REQUEST_FILENAME}" matchType="IsFile" negate="true" />
+            <!-- 已存在的目录不重写 -->
+            <add input="{REQUEST_FILENAME}" matchType="IsDirectory" negate="true" />
+          </conditions>
+          <action type="Rewrite" url="index.asp/{R:1}" appendQueryString="true" />
+        </rule>
+      </rules>
+    </rewrite>
+  </system.webServer>
+</configuration>
+```
+
+说明：
+
+- `{R:1}` 为原始请求路径；`appendQueryString="true"` 保留查询串；
+- 静态资源（`public/uploads`、`public` 下的 CSS/JS/图片）由 `IsFile` / `IsDirectory` 条件排除，不进入框架；
+- 重写后框架从 `PATH_INFO` 读取 `/home/Article/show/4.html`；若反向代理另行下发 `HTTP_X_REWRITE_URL` 请求头，框架会优先读取该头。
+
+### IIS：404 转发（无 URL Rewrite 模块）
+
+未安装 URL Rewrite 模块时，可利用 IIS 自定义 404 错误做前端控制器转发：
+
+1. IIS 站点 → **错误页** → 编辑 **404** 行为，选择「执行 URL」；
+2. 执行 URL 填写 `/index.asp`；
+3. 原始缺失路径由 IIS 以 `404;http://host/原始路径?查询串` 形式放进查询串，框架按 `404;https?://` 前缀解析还原路径。
+
+### ASPPY 参考引擎
+
+在 ASPPY（Python 跨平台参考引擎）下开发时，**无需额外重写配置**：引擎对带后缀的美化路径（如 `/home/Article/index.html`）会自动回退到默认入口脚本，再交由框架路由解析。
+
+- 若前置代理下发了 `X_REWRITE_URL` 请求头，框架优先读取 `HTTP_X_REWRITE_URL`；
+- 裸入口模式 `/index.asp/home/Article/show/4.html`、`/api.asp/User/show/2.html` 同样直接可用。
 
 ## 动作参数
 
@@ -181,14 +371,12 @@ this.router.buildUrl("Article/show", { id: 3 });
 
 ## 查询参数键名
 
-可在 `route` 分组中修改：
+可在 `route.asp` 中修改：
 
 ```js
-AppConfig = {
-    route: {
-        controllerKey: "c",   // 控制器参数名
-        actionKey: "a",      // 动作参数名
-        groupKey: "g"        // 分组参数名
-    }
+RouteConfig = {
+    controllerKey: "c",   // 控制器参数名
+    actionKey: "a",      // 动作参数名
+    groupKey: "g"        // 分组参数名
 };
 ```

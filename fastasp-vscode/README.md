@@ -9,10 +9,11 @@ FastAsp（Classic ASP + JScript 5.8）框架专用的 VS Code 语言扩展：语
 - **语法高亮**：
   - ASP 外壳：`<%@ %>`、`<%= %>`、`<% %>` 脚本分隔符；
   - JScript 5.8：关键字（`var / function / return / this / new / typeof …`）、注释 `//` 与 `/* */`、单双引号字符串、数值；
-  - FastAsp 全局类：`FastAsp`、`FastController`、`FastAuthController`、`FastModel`、`FastDb`、`FastQuery`、`Validator`、`Cache`、`Captcha`、`Config`、`Security`、`Json`、`FA_Session`、`FA_Cookie`、`Request`、`Response`、`Server` 等；
-  - 框架助手：`session / cookie / config / input / isset / empty / is_* / trim / explode / implode / md5 / password_hash / captcha_check / U / require` 等；
+  - FastAsp 全局类：`FastAsp`、`FastController`、`FastAuthController`、`FastModel`、`FastDb`、`FastQuery`、`FastCollection`、`FastRequest`、`FastResponse`、`FastRouter`、`FastView`、`FastUploader`、`FastAccess`、`FastPager`、`FastError`、`Validator`、`Cache`、`Captcha`、`Config`、`Security`、`Json`、`FA_Session`、`FA_Cookie`、`Request`、`Response`、`Server`、`F` 等；
+  - 框架助手：`session / cookie / config / input / url / e / isset / empty / is_* / trim / explode / implode / md5 / password_hash / password_verify / captcha_check / U / require` 等；
   - MVC 结构：`XxxController = FastController.extend(...)`、`exports.xxx = ...`、`this.<方法>(...)`。
-- **代码片段**：输入前缀即可生成控制器 / 模型 / 验证器 / 路由 / 配置 / 公共模块 / 入口骨架。
+- **编辑体验**：`{ } ( ) [ ]` 括号自动配对与环绕、注释/括号折叠、`if/for/function/{` 回车自动缩进。
+- **代码片段**：输入前缀即可生成控制器 / 模型 / 验证器 / 路由 / 配置 / 公共模块 / 入口 / 视图模板骨架。
 
 ## 代码片段
 
@@ -20,12 +21,14 @@ FastAsp（Classic ASP + JScript 5.8）框架专用的 VS Code 语言扩展：语
 | --- | --- |
 | `fasp-controller` | 继承 `FastController` 的控制器骨架 |
 | `fasp-auth-controller` | 继承 `FastAuthController` 的后台守卫控制器骨架 |
+| `fasp-action` | 控制器内单个动作（方法）骨架：取数 + 分配 + 渲染 |
 | `fasp-model` | 继承 `FastModel` 的模型骨架（构造函数 + 原型链） |
 | `fasp-validate` | 独立验证器骨架（rule / message / scene） |
 | `fasp-route` | 应用独立路由文件骨架 |
 | `fasp-config` | 应用 `Conf/Config` 配置骨架 |
 | `fasp-common` | `Common/` 或 `extensions/` 的 exports 模块骨架 |
 | `fasp-entry` | 站点根单入口 `.asp` 骨架 |
+| `fasp-view` | 视图模板骨架（裸变量输出 + `e()` 转义 + `U()` 生成链接） |
 
 ## 安装与试用
 

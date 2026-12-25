@@ -13,7 +13,12 @@ const config = {
   projectName: 'FastAsp',
 
   onBrokenLinks: 'throw',
-  onBrokenMarkdownLinks: 'warn',
+
+  markdown: {
+    hooks: {
+      onBrokenMarkdownLinks: 'warn',
+    },
+  },
 
   i18n: {
     defaultLocale: 'zh-CN',
@@ -53,6 +58,11 @@ const config = {
             to: '/docs/download',
             position: 'left',
             label: '下载与扩展',
+          },
+          {
+            to: '/about',
+            position: 'left',
+            label: '关于',
           },
           {
             href: 'https://github.com/adiljant/FastAsp',

@@ -70,5 +70,19 @@
       "start": "^\\s*\\{",
       "end": "^\\s*\\}"
     }
-  }
+  },
+  "onEnterRules": [
+    {
+      "beforeText": "^\\s*(if|else|for|while|do|switch|try|catch|finally|function|case|default)\\b.*$",
+      "action": { "indent": "indent" }
+    },
+    {
+      "beforeText": "^\\s*\\{(\\s*)$",
+      "action": { "indent": "indent", "appendText": "    " }
+    },
+    {
+      "beforeText": "^\\s*\\}(\\s*)$",
+      "action": { "indent": "outdent" }
+    }
+  ]
 }

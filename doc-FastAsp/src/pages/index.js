@@ -105,6 +105,12 @@ export default function Home() {
             </Link>
             <Link
               className="button button--secondary button--lg"
+              to="/about"
+            >
+              关于
+            </Link>
+            <Link
+              className="button button--secondary button--lg"
               href="https://github.com/adiljant/FastAsp"
             >
               GitHub 仓库

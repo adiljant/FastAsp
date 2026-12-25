@@ -99,10 +99,37 @@
     "description": "站点根单入口 .asp 骨架（include Bootstrap + FastAsp.run）",
     "body": [
       "<%@Language=\"JScript\" CodePage=\"65001\"%>",
+      "<% // FastAsp 单入口：应用由路径首段识别，默认 home；也可经 ?c=&a= 指定 %>",
       "<!--#include file=\"core/Bootstrap.asp\"-->",
-      "<script language=\"jscript\" runat=\"server\">",
-      "FastAsp.run({ app: \"${1:home}\", entry: \"${2:index}\" });",
-      "</script>"
+      "<% FastAsp.run({ entry: \"${1:index}\" }); %>"
+    ]
+  },
+  "FastAsp 视图模板": {
+    "prefix": "fasp-view",
+    "description": "视图模板骨架（裸变量输出 + e() 转义 + U() 生成链接）",
+    "body": [
+      "<%@Language=\"JScript\" CodePage=\"65001\"%>",
+      "<% /* 视图：${1:Index/index}，可用裸变量 / viewData.xxx / $.xxx */ %>",
+      "<h1><%= title %></h1>",
+      "<% if (list) { %>",
+      "    <ul>",
+      "    <% for (var i = 0; i < list.length; i++) { %>",
+      "        <li><a href=\"<%= U(\"${2:Article}/show\") %>?id=<%= list[i].id %>\"><%= e(list[i].title) %></a></li>",
+      "    <% } %>",
+      "    </ul>",
+      "<% } %>"
+    ]
+  },
+  "FastAsp 控制器动作": {
+    "prefix": "fasp-action",
+    "description": "控制器内单个动作（方法）骨架：取数 + 分配 + 渲染",
+    "body": [
+      "${1:index}: function () {",
+      "    var list = this.model(\"${2:Article}\").where(\"status\", \"=\", 1).order(\"id DESC\").page(1, 10).select();",
+      "    this.assign(\"title\", \"${3:标题}\");",
+      "    this.assign(\"list\", list);",
+      "    this.display(\"${1:Index/index}\");",
+      "}"
     ]
   }
 }

@@ -2,7 +2,7 @@
   "name": "fastasp",
   "displayName": "FastAsp (Classic ASP + JScript)",
   "description": "FastAsp 框架专用语法高亮与代码片段：Classic ASP 外壳 + JScript 5.8 内核 + 框架全局类 / 模型 / 助手着色。",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "adiljant",
   "license": "Apache-2.0",
   "repository": {

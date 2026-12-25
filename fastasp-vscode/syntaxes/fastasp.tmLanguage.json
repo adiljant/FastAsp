@@ -180,7 +180,7 @@
       }
     },
     "js-classes": {
-      "match": "\\b(FastAsp|FastController|FastAuthController|FastModel|FastDb|FastQuery|FastCollection|FastAccess|FastPager|Validator|Cache|Captcha|Config|Log|Hash|Security|Json|FA_Session|FA_Cookie|Request|Response|Server|FastThrottle|FastDate|FastFile|FastStr|FastArr|Uploader|F)\\b",
+      "match": "\\b(FastAsp|FastAuthController|FastController|FastRequest|FastResponse|FastRouter|FastView|FastUploader|FastModel|FastDb|FastQuery|FastCollection|FastAccess|FastPager|FastError|FastThrottle|FastDate|FastFile|FastStr|FastArr|Validator|Cache|Captcha|Config|Log|Hash|Security|Json|FA_Session|FA_Cookie|Request|Response|Server|F)\\b",
       "name": "support.class.asp"
     },
     "js-helpers": {

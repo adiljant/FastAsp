@@ -19,10 +19,13 @@ IndexController = FastAuthController.extend({
         if (this.req.isPost()) {
             var name = this.req.post("username");
             var pwd = this.req.post("password");
-            /* 演示账号：admin / 123456；项目中应走模型校验 + 密码哈希 */
-            if (name === "admin" && pwd === "123456") {
+            /* 演示账号 admin / 123456：口令以加盐哈希存储，Hash.password_verify 恒定时间比对，
+               不再明文比对。生产环境应改为从用户模型读取哈希校验。 */
+            var auth = this.config("adminAuth") || {};
+            if (name === auth.user && Hash.password_verify(pwd, auth.passHash)) {
                 FA_Session("AdminLogin", "1");
                 FA_Session("AdminUser", name);
+                Security.resetToken();   /* 登录后重置 CSRF 令牌，防会话固定 */
                 this.redirect(this.router.buildUrl("Index/index"));
                 return;
             }

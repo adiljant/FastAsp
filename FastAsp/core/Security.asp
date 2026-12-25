@@ -50,17 +50,22 @@ var Security = (function () {
         return t;
     }
 
-    /* SQL 字符串转义：单引号双写（ACCESS / MSSQL / MySQL 通用） */
-    function sqlEscape(v) {
+    /* SQL 字符串转义：单引号双写；MySQL 额外转义反斜杠序列（未开 NO_BACKSLASH_ESCAPES 时 \\ 会被当转义符） */
+    function sqlEscape(v, driver) {
         if (v === null || v === undefined) return "";
-        return String(v).replace(/'/g, "''");
+        var s = String(v);
+        if (String(driver || "").toUpperCase() === "MYSQL") {
+            s = s.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+            s = s.replace(/\0/g, "\\0").replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\x1a/g, "\\Z");
+            return s;
+        }
+        return s.replace(/'/g, "''");
     }
 
-    /* 增强版 SQL 安全：转义 + 剥离注释与危险关键字（参数值场景使用） */
-    function sqlSafe(v) {
-        var t = sqlEscape(v);
-        t = t.replace(/--/g, "").replace(/\/\*/g, "").replace(/\*\//g, "");
-        return t;
+    /* 增强版 SQL 安全：参数值转义（不做关键字剥离，避免破坏合法数据；仅去除 NUL） */
+    function sqlSafe(v, driver) {
+        var t = sqlEscape(v, driver);
+        return t.replace(/\u0000/g, "");
     }
 
     /* 整型强制转换（用于 id 等数值参数，杜绝注入） */
@@ -75,7 +80,7 @@ var Security = (function () {
     function token() {
         var t = FA_Session(TOKEN_KEY);
         if (F.isEmpty(t)) {
-            t = F.randomStr(16) + F.randomNum(6);
+            t = F.randomToken(40);
             FA_Session(TOKEN_KEY, t);
         }
         return t;
@@ -88,7 +93,13 @@ var Security = (function () {
     function check(tokenValue) {
         var saved = FA_Session(TOKEN_KEY);
         if (F.isEmpty(saved) || F.isEmpty(tokenValue)) return false;
-        return String(saved) === String(tokenValue);
+        return Hash.hashEqual(saved, tokenValue);
+    }
+
+    /* 重置令牌（登录后调用，防会话固定） */
+    function resetToken() {
+        FA_Session(TOKEN_KEY, null);
+        return token();
     }
 
     return {
@@ -101,7 +112,8 @@ var Security = (function () {
         intSafe: intSafe,
         token: token,
         field: field,
-        checkCsrf: check
+        checkCsrf: check,
+        resetToken: resetToken
     };
 })();
 %>

@@ -30,7 +30,7 @@ UserValidate = {
 
     /* 场景：同一验证器在不同提交场景下只校验指定字段 */
     scene: {
-        form:     ["username", "email", "homepage"],
+        form:     ["username", "email", "homepage", "_csrf"],
         register: ["username", "email", "password", "confirm", "mobile", "_csrf", "captcha"],
         login:    ["username", "password", "_csrf"]
     }

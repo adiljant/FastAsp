@@ -89,14 +89,16 @@ var FastStr = (function () {
 
     function padLeft(s, n, pad) {
         s = str(s); pad = str(pad || " ");
+        if (s.length >= n) return s;
         while (s.length < n) s = pad + s;
-        return s.substring(0, Math.max(n, s.length));
+        return s.substring(0, n);
     }
 
     function padRight(s, n, pad) {
         s = str(s); pad = str(pad || " ");
+        if (s.length >= n) return s;
         while (s.length < n) s += pad;
-        return s.substring(0, Math.max(n, s.length));
+        return s.substring(0, n);
     }
 
     function random(len) { return F.randomStr(len || 6); }

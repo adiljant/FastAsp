@@ -1,4 +1,4 @@
 <%@Language="JScript" CodePage="65001"%>
-<!-- FastAsp 单入口：应用由路径首段识别，默认 home；也可经 ?c=&a= 指定 -->
+<% // FastAsp 单入口：应用由路径首段识别，默认 home；也可经 ?c=&a= 指定 %>
 <!--#include file="core/Bootstrap.asp"-->
 <% FastAsp.run({ entry: "index" }); %>

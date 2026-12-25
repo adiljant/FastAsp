@@ -22,6 +22,30 @@ function FastController() {
     this.authRules = null; /* 权限规则映射：{ action: 规则 / false / "*" }，交给 Access 守卫 */
 }
 
+/* 动作黑名单：基类方法不得作为 URL 动作暴露
+   （由 Bootstrap.findAction 调用；返回 true 表示该名称不可路由） */
+FastController._reservedActions = {
+    "session": 1, "cookie": 1, "cache": 1, "redirect": 1, "display": 1, "fetch": 1,
+    "json": 1, "jump": 1, "success": 1, "error": 1, "assign": 1, "assignAll": 1,
+    "validate": 1, "model": 1, "collection": 1, "paginate": 1, "config": 1,
+    "isLogin": 1, "loginUser": 1, "requireLogin": 1, "access": 1, "auth": 1,
+    "checkAuth": 1, "checkCaptcha": 1, "resolveLayout": 1, "beforeAction": 1,
+    "appName": 1, "controllerName": 1, "actionName": 1, "routeInfo": 1,
+    "checkToken": 1
+};
+FastController.isReservedActionName = function (name) {
+    if (!name) return true;
+    var n = String(name);
+    if (n.charAt(0) === "_") return true;
+    if (n === "constructor" || n === "prototype" || n === "toString" || n === "valueOf" ||
+        n === "hasOwnProperty" || n === "isPrototypeOf" || n === "propertyIsEnumerable") return true;
+    if (FastController._reservedActions[n] === 1) return true;
+    if (typeof FastController.prototype[n] === "function") return true;
+    if (typeof FastAuthController !== "undefined" && FastAuthController &&
+        typeof FastAuthController.prototype[n] === "function") return true;
+    return false;
+};
+
 /* ES3 安全的原型链继承：复制基类原型但不调用基类构造函数（避免装配前访问 FastAsp） */
 function __inherits(Base) {
     function Ctor() {}

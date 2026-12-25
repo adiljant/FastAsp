@@ -58,13 +58,114 @@ var Json = (function () {
         return "{" + parts.join(",") + "}";
     }
 
-    /* 极简解析：依赖 JScript 原生 eval（受信数据场景） */
+    /* 严格 JSON 解析（递归下降，不依赖 eval，ES3 兼容） */
     function decode(text) {
-        if (text === null || text === undefined || text === "") return null;
-        var s = String(text).replace(/^\s+|\s+$/g, "");
-        if (s === "") return null;
+        if (text === null || text === undefined) return null;
+        var s = String(text);
+        if (s.charCodeAt(0) === 0xFEFF) s = s.substring(1);
+        var i = 0, n = s.length;
+        function skipWs() {
+            while (i < n) {
+                var c = s.charAt(i);
+                if (c === " " || c === "\t" || c === "\r" || c === "\n") i++;
+                else break;
+            }
+        }
+        function fail() { throw { jsonError: true, message: "JSON 解析失败 @" + i }; }
+        function parseString() {
+            var quote = s.charAt(i);
+            if (quote !== '"' && quote !== "'") fail();
+            i++;
+            var out = "";
+            while (i < n) {
+                var c = s.charAt(i++);
+                if (c === quote) return out;
+                if (c !== "\\") { out += c; continue; }
+                if (i >= n) fail();
+                var esc = s.charAt(i++);
+                if (esc === '"') out += '"';
+                else if (esc === "'") out += "'";
+                else if (esc === "\\") out += "\\";
+                else if (esc === "/") out += "/";
+                else if (esc === "b") out += "\b";
+                else if (esc === "f") out += "\f";
+                else if (esc === "n") out += "\n";
+                else if (esc === "r") out += "\r";
+                else if (esc === "t") out += "\t";
+                else if (esc === "u") {
+                    if (i + 4 > n) fail();
+                    var code = parseInt(s.substring(i, i + 4), 16);
+                    if (isNaN(code)) fail();
+                    out += String.fromCharCode(code);
+                    i += 4;
+                } else fail();
+            }
+            fail();
+        }
+        function parseNumber() {
+            var st = i;
+            if (s.charAt(i) === "-") i++;
+            while (i < n && /[0-9]/.test(s.charAt(i))) i++;
+            if (s.charAt(i) === ".") { i++; while (i < n && /[0-9]/.test(s.charAt(i))) i++; }
+            if (s.charAt(i) === "e" || s.charAt(i) === "E") {
+                i++;
+                if (s.charAt(i) === "+" || s.charAt(i) === "-") i++;
+                while (i < n && /[0-9]/.test(s.charAt(i))) i++;
+            }
+            var numStr = s.substring(st, i);
+            if (numStr === "" || numStr === "-" || isNaN(Number(numStr))) fail();
+            return Number(numStr);
+        }
+        function parseValue() {
+            skipWs();
+            if (i >= n) fail();
+            var c = s.charAt(i);
+            if (c === "{") return parseObject();
+            if (c === "[") return parseArray();
+            if (c === '"' || c === "'") return parseString();
+            if (c === "-" || (c >= "0" && c <= "9")) return parseNumber();
+            if (s.substring(i, i + 4) === "true") { i += 4; return true; }
+            if (s.substring(i, i + 5) === "false") { i += 5; return false; }
+            if (s.substring(i, i + 4) === "null") { i += 4; return null; }
+            fail();
+        }
+        function parseObject() {
+            i++; /* { */
+            var obj = {};
+            skipWs();
+            if (s.charAt(i) === "}") { i++; return obj; }
+            while (i < n) {
+                skipWs();
+                var key = parseString();
+                skipWs();
+                if (s.charAt(i) !== ":") fail();
+                i++;
+                obj[key] = parseValue();
+                skipWs();
+                var c = s.charAt(i++);
+                if (c === "}") return obj;
+                if (c !== ",") fail();
+            }
+            fail();
+        }
+        function parseArray() {
+            i++; /* [ */
+            var arr = [];
+            skipWs();
+            if (s.charAt(i) === "]") { i++; return arr; }
+            while (i < n) {
+                arr.push(parseValue());
+                skipWs();
+                var c = s.charAt(i++);
+                if (c === "]") return arr;
+                if (c !== ",") fail();
+            }
+            fail();
+        }
         try {
-            return eval("(" + s + ")");
+            var v = parseValue();
+            skipWs();
+            return i >= n ? v : null;
         } catch (e) {
             return null;
         }

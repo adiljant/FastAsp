@@ -7,7 +7,7 @@
 AppConfig = {
 
     /* ---------------- 应用扁平项 ---------------- */
-    debug: true,                    /* 上线前改为 false */
+    debug: false,                    /* 上线前改为 false */
     charset: "utf-8",
 
     /* 路由规则见同目录上级的 route.asp */
@@ -76,7 +76,16 @@ AppConfig = {
     /* ---------------- 安全 ---------------- */
     security: {
         xss: true,
-        csrf: true
+        csrf: true,
+        trustedProxies: []          /* 内网反代可填 ["127.0.0.1","192.168.0.0/16"] */
+    },
+
+    /* ---------------- 全局限流（后台可适度收紧） ---------------- */
+    throttle: {
+        enabled: true,               /* 后台开启限流，防暴力登录 */
+        globalMax: 300,
+        window: 60,
+        ipMax: 180                   /* 每 IP 每分钟最多 180 次请求 */
     },
 
     /* ---------------- 日志（后台只记告警及以上，减少噪音） ---------------- */
@@ -93,13 +102,14 @@ AppConfig = {
     /* 后台默认用 FastAuthController 只判断登录；开启 enabled 后可按组 / 规则
        控制按钮与动作，用户组权限可落库（db）或写在 groups。 */
     access: {
-        enabled: false,
+        enabled: true,               /* 后台开启 Access：IP 限制 / 令牌 / 组权限生效 */
         session: "AdminUser",
         uid: "uid",
         group: "group",
         guest: "guest",
         superAdmin: "admin",
-        db: "usergroup",               /* 配了则按组名查库取 rights，查不到回落 groups */
+        db: "",                        /* 演示库未建 fa_usergroup 表，置空走下方 groups 配置；
+                                          如需按组落库，建表后填 "usergroup" */
         groups: {
             guest:  [],
             editor: ["post.edit", "comment.delete"],
@@ -113,5 +123,13 @@ AppConfig = {
         tokenOnce: true,
         ipAllow: [],                   /* 内网后台可填 ["192.168.*", "10.0.0.0/8"] */
         ipDeny: []
+    },
+
+    /* ---------------- 后台演示账号（口令加盐哈希存储，杜绝明文比对） ---------------- */
+    /* 生产环境应改为从用户模型读取哈希校验；此处为演示内置账号。
+       口令明文 123456，存储串由 Hash.password_hash 产出（$fa$盐$摘要）。 */
+    adminAuth: {
+        user: "admin",
+        passHash: "$fa$yeAp4SLFebTEWSqR$fc68907d46b2b6d6d4c967e649e9d722"
     }
 };

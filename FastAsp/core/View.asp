@@ -172,8 +172,9 @@ FastView.prototype._compile = function (text) {
     if (last < text.length) {
         body += "__out.push(" + F.jsStringLiteral(text.substring(last)) + ");\n";
     }
-    /* with($) 让模板中的裸数据变量（title/list/...）解析到注入对象 */
-    var code = "var __out = out;\nvar viewData=$;\nwith ($) {\n" + body + "\n}\nreturn __out.join('');";
+    /* 编译产物只含 __out.push 与模板脚本；裸数据变量由 _capture 注入局部 var，
+       不使用 with($)，避免标识符遮蔽与作用域穿透 */
+    var code = "var __out = out;\n" + body + "\nreturn __out.join('');";
     return code;
 };
 
@@ -181,21 +182,31 @@ FastView.prototype._compile = function (text) {
 FastView.prototype._capture = function (file, data) {
     var text = F.readFile(file.full);
     var code = this._compile(text);
-    var fn;
-    try {
-        fn = new Function("$", "e", "U", "req", "res", "__content", "Sec", "config",
-            "session", "cookie", "input", "view", "out",
-            "isset", "empty", "is_null", "is_array", "is_object", "is_string", "in_array", "count", "value",
-            "trim", "strtolower", "strtoupper", "strlen", "substr", "explode", "implode", "str_replace", "strpos",
-            "array_keys", "array_unique", "is_email", "is_url", "is_mobile", "is_alpha",
-            "FastDate", "FastStr", "FastArr", code);
-    } catch (ex) {
-        return "<!-- 模板编译错误[" + ex.number.toString(16) + "] line=" + ex.line + " col=" + ex.column + " : " + ex.description + " -->";
-    }
     var self = this;
     var out = [];
     this._out = out;
     var merged = F.extend({}, this.data, data || {});
+    /* 把注入数据声明为局部变量，模板中可直接用裸名（title/list/...）
+       不使用 with($)，避免标识符遮蔽与原型链穿透 */
+    var varDecl = "";
+    var k;
+    for (k in merged) {
+        if (merged.hasOwnProperty(k) && /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(k)) {
+            varDecl += "var " + k + " = __data[\"" + k + "\"];\n";
+        }
+    }
+    var bodyWithVars = varDecl + code;
+    var fn;
+    try {
+        fn = new Function("$", "e", "U", "req", "res", "__content", "Sec", "config",
+            "session", "cookie", "input", "view", "out", "__data",
+            "isset", "empty", "is_null", "is_array", "is_object", "is_string", "in_array", "count", "value",
+            "trim", "strtolower", "strtoupper", "strlen", "substr", "explode", "implode", "str_replace", "strpos",
+            "array_keys", "array_unique", "is_email", "is_url", "is_mobile", "is_alpha",
+            "FastDate", "FastStr", "FastArr", bodyWithVars);
+    } catch (ex) {
+        return "<!-- 模板编译错误[" + ex.number.toString(16) + "] line=" + ex.line + " col=" + ex.column + " : " + ex.description + " -->";
+    }
     var urlBuilder = function (p, params) { return self.router ? self.router.buildUrl(p, params) : "#"; };
 
     /* 模板内可用的视图助手（绑定当前捕获的 out） */
@@ -214,7 +225,7 @@ FastView.prototype._capture = function (file, data) {
     fn(merged, Security.htmlEncode, urlBuilder, this.req, this.res, this.content, Security,
         this.cfg, FA_Session, FA_Cookie,
         function (n, d) { return self.req ? self.req.param(n, d) : ""; },
-        helper, out,
+        helper, out, merged,
         isset, empty, is_null, is_array, is_object, is_string, in_array, count, value,
         trim, strtolower, strtoupper, strlen, substr, explode, implode, str_replace, strpos,
         array_keys, array_unique, is_email, is_url, is_mobile, is_alpha,
@@ -228,6 +239,7 @@ FastView.prototype.render = function (name, data) {
     var f = this._locate(name);
     if (!f) {
         if (this.cfg.debug) return "<!-- FastAsp: 模板未找到 " + name + " -->";
+        try { if (this.res && this.res.status) this.res.status(404); } catch (e) { }
         return "";
     }
     var retained = this.layout;            /* 保留控制器 / 上次指定的布局 */

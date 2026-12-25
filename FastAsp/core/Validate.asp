@@ -87,14 +87,20 @@ Validator.prototype._checkField = function (field, rule) {
     if (rule.int && !/^-?\d+$/.test(F.trim(value))) {
         fail("int", "{0} 必须为整数"); return;
     }
-    if (rule.number && isNaN(parseFloat(value))) {
+    if (rule.number && !/^-?\d+(\.\d+)?$/.test(F.trim(value))) {
         fail("number", "{0} 必须为数字"); return;
     }
-    if (rule.min !== undefined && parseFloat(value) < rule.min) {
-        fail("min", "{0} 不能小于 " + rule.min); return;
+    if (rule.min !== undefined && rule.min !== null) {
+        var minV = parseFloat(value);
+        if (isNaN(minV) || minV < Number(rule.min)) {
+            fail("min", "{0} 不能小于 " + rule.min); return;
+        }
     }
-    if (rule.max !== undefined && parseFloat(value) > rule.max) {
-        fail("max", "{0} 不能大于 " + rule.max); return;
+    if (rule.max !== undefined && rule.max !== null) {
+        var maxV = parseFloat(value);
+        if (isNaN(maxV) || maxV > Number(rule.max)) {
+            fail("max", "{0} 不能大于 " + rule.max); return;
+        }
     }
     if (rule.length !== undefined && value.length !== rule.length) {
         fail("length", "{0} 长度必须为 " + rule.length + " 位"); return;
@@ -105,8 +111,12 @@ Validator.prototype._checkField = function (field, rule) {
     if (rule.maxlength !== undefined && value.length > rule.maxlength) {
         fail("maxlength", "{0} 长度不能超过 " + rule.maxlength + " 个字符"); return;
     }
-    if (F.isArray(rule["in"]) && !F.inArray(rule["in"], value)) {
-        fail("in", "{0} 取值不在允许范围内"); return;
+    if (F.isArray(rule["in"])) {
+        var okIn = false, list = rule["in"], i;
+        for (i = 0; i < list.length; i++) {
+            if (String(list[i]) === value) { okIn = true; break; }
+        }
+        if (!okIn) { fail("in", "{0} 取值不在允许范围内"); return; }
     }
     if (rule.regex) {
         var re = (rule.regex instanceof RegExp) ? rule.regex : new RegExp(rule.regex);

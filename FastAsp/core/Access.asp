@@ -49,14 +49,23 @@ FastAccess.prototype.logout = function () {
     this._rightsCache = null;
     this._dbAllowIp = [];
     FA_Session(this._userKey(), null);
-    try {
-        var keys = Session.Contents;
-        var e = new Enumerator(keys);
-        for (; !e.atEnd(); e.moveNext()) {
-            var k = e.item();
-            if (String(k).indexOf("FastAspAccessToken:") === 0) FA_Session(k, null);
-        }
-    } catch (e2) { }
+    /* 清理所有访问令牌：优先用 Session.keys()（兼容 native / file 两种驱动），
+       Enumerator 遍历 Session.Contents 在 file 驱动下无法清掉文件袋中的 token */
+    var keys = [];
+    try { keys = (typeof FA_Session.keys === "function") ? FA_Session.keys() : []; } catch (e0) { }
+    for (var i = 0; i < keys.length; i++) {
+        if (String(keys[i]).indexOf("FastAspAccessToken:") === 0) FA_Session(keys[i], null);
+    }
+    if (!keys.length) {
+        try {
+            var ks = Session.Contents;
+            var e = new Enumerator(ks);
+            for (; !e.atEnd(); e.moveNext()) {
+                var k = e.item();
+                if (String(k).indexOf("FastAspAccessToken:") === 0) FA_Session(k, null);
+            }
+        } catch (e2) { }
+    }
 };
 
 FastAccess.prototype.isLogin = function () { return this._user() !== null; };
@@ -179,9 +188,12 @@ FastAccess.prototype.deny = function (status, msg) {
         return false;
     }
     var url = status === 401 ? this.cfg.loginUrl : this.cfg.denyUrl;
-    if (url) this.res.redirect(url);
+    if (url) {
+        this.res.redirect(url);
+        return false;   /* redirect 后立即终止，避免再写响应体导致重复输出 */
+    }
     this.res.status(status === 401 ? "401 Unauthorized" : "403 Forbidden");
-    this.res.write(msg || "无权限访问");
+    this.res.write(Security.htmlEncode(msg || "无权限访问"));
     this.res.end();
     return false;
 };

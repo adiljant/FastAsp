@@ -133,16 +133,25 @@ FastUploader.prototype.parse = function (options) {
         this.master.Write(chunk);
         read += n;
     }
+    /* 纯 JScript 读取字节：把主流二进制复制到临时流，转 iso-8859-1 文本
+       （字节 0-255 与 U+0000-U+00FF 一一对应），再按 charCodeAt 还原字节。
+       本 IIS 的 JScript 引擎无法 new VBArray（报“缺少 VBArray”），故不用 SAFEARRAY 转换。
+       主流 this.master 保持二进制，供 save() / _decodeRange 的 CopyTo 使用。 */
     this.master.Position = 0;
-    var raw = this.master.Read();
-    /* 兼容两种形态：真实 IIS / 部分引擎 Read 返回字节 SAFEARRAY；
-       个别实现把字节按 latin-1 折成字符串，此时按字符码还原字节 */
-    var bytes;
-    if (raw && typeof raw === "string") {
-        bytes = [];
-        for (var si = 0; si < raw.length; si++) bytes.push(raw.charCodeAt(si) & 255);
-    } else {
-        bytes = new VBArray(raw).toArray();
+    var txt = Server.CreateObject("Adodb.Stream");
+    txt.Type = 1; txt.Mode = 3; txt.Open();
+    this.master.CopyTo(txt);
+    txt.Position = 0;
+    txt.Type = 2;
+    txt.Charset = "iso-8859-1";
+    var rawText = txt.ReadText();
+    txt.Close();
+    this.master.Position = 0;
+    var bytes = [];
+    for (var bi = 0; bi < rawText.length; bi++) bytes.push(rawText.charCodeAt(bi) & 255);
+    if (bytes.length === 0) {
+        this.error = "上传数据读取失败（二进制流无法解析）";
+        return false;
     }
 
     var delim = this._asciiBytes("--" + this.boundary);

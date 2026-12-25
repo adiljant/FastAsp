@@ -231,6 +231,11 @@ FastRouter.prototype.buildUrl = function (path, params, entry) {
         for (k in params) {
             if (!params.hasOwnProperty(k)) continue;
             if (usedParams[k]) continue; /* 已并入路由路径的参数不再进查询串 */
+            /* page 等分页参数始终走查询串，避免被当作路径段导致分页链接失效 */
+            if (k === "page" || k === "p") {
+                qs.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
+                continue;
+            }
             /* 未命中路由时保留原位置参数行为；命中路由后多余参数走查询串 */
             if (!rev && segs.length < 4 && params[k] !== undefined && params[k] !== "") {
                 segs.push(String(params[k]));

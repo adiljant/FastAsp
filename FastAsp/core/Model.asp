@@ -256,8 +256,10 @@ FastQuery.prototype._quote = function (v) {
     if (v === null || v === undefined) return "NULL";
     if (typeof v === "number") return String(v);
     if (typeof v === "boolean") return v ? "1" : "0";
-    /* 整型字面量按数值输出：避免 Access 自动编号(COUNTER)列与文本比较报 -3030 类型不匹配 */
-    if (typeof v === "string" && /^-?\d+$/.test(v)) return v;
+    /* 整型字面量按数值输出：避免 Access 自动编号(COUNTER)列与文本比较报 -3030 类型不匹配。
+       仅当字符串为无前导零的整数（或恰为 "0"）时才按数值输出；
+       "01234" 邮编/工号等需保留前导零，按字符串输出 */
+    if (typeof v === "string" && /^-?\d+$/.test(v) && !/^-?0\d/.test(v)) return v;
     return "'" + this.db.escape(v) + "'";
 };
 
@@ -321,11 +323,16 @@ FastQuery.prototype._limitSql = function () {
         if (this._offset > 0) return " LIMIT " + this._offset + "," + this._limit;
         return " LIMIT " + this._limit;
     }
-    return ""; /* TOP 在 SELECT 段处理 */
+    /* Access / SQL Server 老式驱动：偏移分页用嵌套子查询
+       外层 SELECT TOP limit，内层 SELECT TOP offset+limit 跳过前 offset 行 */
+    if (this._limit === "" || this._limit <= 0) return "";
+    if (this._offset <= 0) return "";
+    return ""; /* 偏移在 buildSelect 的子查询中处理 */
 };
 
 FastQuery.prototype.buildSelect = function (aggregate) {
-    var top = (!this.db._isMysql() && !this.db._isSqlite() && this._top) ? "TOP " + this._top + " " : "";
+    var isMySqlite = this.db._isMysql() || this.db._isSqlite();
+    var top = (!isMySqlite && this._top) ? "TOP " + this._top + " " : "";
     var select = aggregate || ("SELECT " + top + this._fields);
     var sql = select + " FROM " + this._from();
     var i;
@@ -334,6 +341,21 @@ FastQuery.prototype.buildSelect = function (aggregate) {
     if (this._group) sql += " GROUP BY " + this._group;
     if (this._having) sql += " HAVING " + this._having;
     if (this._order) sql += " ORDER BY " + this._order;
+
+    /* Access / 非 MySQL 系且带偏移：用嵌套子查询实现 LIMIT offset,size
+       内层取 TOP offset+limit 行，外层取 TOP limit 行 */
+    if (!isMySqlite && this._limit !== "" && this._limit > 0 && this._offset > 0) {
+        var innerLimit = this._offset + this._limit;
+        var innerSelect = "SELECT TOP " + innerLimit + " " + this._fields +
+            " FROM " + this._from();
+        for (i = 0; i < this._joins.length; i++) innerSelect += " " + this._joins[i];
+        innerSelect += this._whereSql();
+        if (this._group) innerSelect += " GROUP BY " + this._group;
+        if (this._having) innerSelect += " HAVING " + this._having;
+        if (this._order) innerSelect += " ORDER BY " + this._order;
+        sql = "SELECT TOP " + this._limit + " * FROM (" + innerSelect + ") AS __fq_sub";
+        return sql;
+    }
     sql += this._limitSql();
     return sql;
 };

@@ -102,7 +102,8 @@ var FastAsp = (function () {
             charset: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
             sessionKey: "FastAspCaptcha", expire: 600
         },
-        security: { xss: true, csrf: true },
+        security: { xss: true, csrf: true, trustedProxies: [] },
+        throttle: { enabled: false, globalMax: 120, window: 60, ipMax: 600 },
         log: {
             enabled: true,          /* 日志总开关；false 时全部不落盘 */
             driver: "file",         /* 预留：file 文件型（当前唯一驱动） */
@@ -140,7 +141,7 @@ var FastAsp = (function () {
     function mergeConfig(raw) {
         raw = raw || {};
         var cfg = Json.parse(Json.stringify(defaults));
-        var groups = ["database", "view", "upload", "cache", "session", "cookie", "captcha", "security", "log", "access"];
+        var groups = ["database", "view", "upload", "cache", "session", "cookie", "captcha", "security", "log", "access", "throttle", "adminAuth"];
         var i;
         for (i = 0; i < groups.length; i++) {
             var g = groups[i];
@@ -314,16 +315,73 @@ var FastAsp = (function () {
             Captcha.check, Request, Response, Server);
     }
 
-    /* 动作方法查找（大小写不敏感回落） */
+    /* 动作方法查找（大小写不敏感回落）；
+       拒绝基类保留动作（session/cookie/redirect/display/config/model 等），
+       避免框架能力被当作 URL 动作暴露（造成会话写入、开放重定向等越权） */
     function findAction(ctrl, action) {
-        if (typeof ctrl[action] === "function") return ctrl[action];
+        var name = String(action || "");
+        if (!name || !/^[A-Za-z][A-Za-z0-9_]*$/.test(name)) return null;
+        if (typeof FastController !== "undefined" && FastController.isReservedActionName &&
+            FastController.isReservedActionName(name)) return null;
+        if (typeof ctrl[name] === "function") return ctrl[name];
         var key;
         for (key in ctrl) {
-            if (key.toLowerCase() === String(action).toLowerCase() && typeof ctrl[key] === "function") {
+            if (key === "constructor" || key === "prototype") continue;
+            if (key.toLowerCase() === name.toLowerCase() && typeof ctrl[key] === "function") {
+                if (typeof FastController !== "undefined" && FastController.isReservedActionName &&
+                    FastController.isReservedActionName(key)) return null;
                 return ctrl[key];
             }
         }
         return null;
+    }
+
+    /* 写操作（POST/PUT/DELETE）CSRF 校验：优先 Access 按动作隔离令牌，
+       其次 Security 全局令牌；校验失败返回 false（已输出响应） */
+    function checkWriteCsrf(access, req, res, route) {
+        var m = req.method().toUpperCase();
+        if (m !== "POST" && m !== "PUT" && m !== "PATCH" && m !== "DELETE") return true;
+        var cfg = FastAsp.config.security || {};
+        if (cfg.csrf === false) return true;
+        try {
+            if (access && access.cfg.enabled && access.cfg.token) {
+                if (access.checkToken(route.controller + "/" + route.action)) return true;
+            }
+            if (Security.checkCsrf(req.param("_csrf"))) return true;
+            res.status(403);
+            res.json({ code: 403, msg: "CSRF 校验失败，请刷新页面重试", data: null }, 403);
+            return false;
+        } catch (e) {
+            res.status(403);
+            res.json({ code: 403, msg: "CSRF 校验失败，请刷新页面重试", data: null }, 403);
+            return false;
+        }
+    }
+
+    /* IP 限制：access.enabled 时按 ipAllow/ipDeny 拦截 */
+    function checkAccessIp(access) {
+        if (!access || !access.cfg || !access.cfg.enabled) return true;
+        try {
+            return access.checkIp() !== false;
+        } catch (e) {
+            Log.error("Access IP 校验异常: " + e.description);
+            return false;
+        }
+    }
+
+    /* 全局限流（throttle.enabled 时） */
+    function checkThrottle() {
+        var t = FastAsp.config.throttle;
+        if (!t || !t.enabled) return true;
+        var key = "global";
+        try {
+            if (!FastThrottle.check(key, t.globalMax || 120, t.window || 60)) {
+                FastAsp.response.status(429);
+                FastAsp.response.json({ code: 429, msg: "请求过于频繁，请稍后再试", data: null }, 429);
+                return false;
+            }
+        } catch (e) { Log.error("限流异常: " + e.description); }
+        return true;
     }
 
     function run(options) {
@@ -358,10 +416,15 @@ var FastAsp = (function () {
         self.uploader = new FastUploader(self.request);
         self.request.uploader = self.uploader;
 
-        /* multipart 请求自动解析上传 */
+        /* multipart 请求自动解析上传（异常不中断，交由控制器判定 up.error） */
         var ct = self.request.header("Content-Type").toLowerCase();
         if (ct.indexOf("multipart/form-data") >= 0) {
-            self.uploader.parse(self.config.upload);
+            try {
+                self.uploader.parse(self.config.upload);
+            } catch (e) {
+                self.uploader.error = "上传解析失败：" + e.description;
+                Log.error("上传解析异常: " + e.description);
+            }
         }
 
         /* 重新基于真实请求解析路由 */
@@ -383,8 +446,30 @@ var FastAsp = (function () {
         var Ctor = loadController(route);
         if (!Ctor) { FastError.notFound(); return; }
 
-        var ctrl = new Ctor();
-        ctrl.beforeAction();
+        /* 中间件：全局限流 -> IP 限制 -> 写操作 CSRF */
+        if (!checkThrottle()) return;
+        if (!checkAccessIp(self.access)) return;
+        if (!checkWriteCsrf(self.access, self.request, self.response, route)) return;
+        /* 按 IP 的访问限流（启用后自动生效） */
+        if (self.config.throttle && self.config.throttle.enabled) {
+            try {
+                if (!FastThrottle.check("ip:" + self.request.ip(),
+                    self.config.throttle.ipMax || 600, self.config.throttle.window || 60)) {
+                    self.response.status(429);
+                    self.response.json({ code: 429, msg: "访问过于频繁，请稍后再试", data: null }, 429);
+                    return;
+                }
+            } catch (e) { Log.error("IP 限流异常: " + e.description); }
+        }
+
+        var ctrl = null;
+        try {
+            ctrl = new Ctor();
+            ctrl.beforeAction();
+        } catch (ex) {
+            FastError.report(ex, "控制器装配/前置处理");
+            return;
+        }
 
         var action = findAction(ctrl, route.action);
         if (!action) { FastError.notFound(); return; }

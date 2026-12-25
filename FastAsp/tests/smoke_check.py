@@ -2,7 +2,7 @@
 """FastAsp 冒烟回归：关键 GET/JSON 路径状态码与内容标记校验（不跟随跳转）。"""
 import urllib.request, urllib.error, sys, io
 
-BASE = "http://127.0.0.1:8199"
+BASE = "http://localhost:81"
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 
 
@@ -15,20 +15,27 @@ OPENER = urllib.request.build_opener(NoRedirect)
 
 CASES = [
     ("GET", "/index.asp", 200, "FastAsp"),
-    ("GET", "/index.asp/home/Index/index.html", 200, "首页"),
+    ("GET", "/home/Index/index.html", 200, "首页"),
     ("GET", "/default.asp", 200, None),
     ("GET", "/home/Article/index.html", 200, "文章列表"),
     ("GET", "/home/User/index.html", 200, None),
     ("GET", "/home/Index/about.html", 200, None),
     ("GET", "/home/Article/show/2.html", 200, None),
     ("GET", "/api.asp", 200, "FastAsp"),
-    ("GET", "/api.asp/User/index.html", 200, None),
-    ("GET", "/api.asp/User/show/2.html", 200, None),
-    ("GET", "/api.asp/User/show/99.html", 404, "用户不存在"),
+    ("GET", "/api/User/index.html", 200, None),
+    ("GET", "/api/User/show/2.html", 200, None),
+    ("GET", "/api/User/show/99.html", 404, "用户不存在"),
     ("GET", "/admin.asp", 302, None),
-    ("GET", "/captcha.asp", 200, "<text "),
+    ("GET", "/captcha.asp", 200, "<svg"),
     ("GET", "/home/NoCtrl/index.html", 404, None),
     ("GET", "/home/Index/nomethod.html", 404, None),
+    # 安全回归：基类动作黑名单 / 开放重定向 / 源码与数据拦截
+    ("GET", "/Index/session/AdminLogin/1", 404, None),
+    ("GET", "/index.asp?c=Index&a=redirect&id=http://evil.com", 404, None),
+    ("GET", "/core/Helpers.asp", 404, None),
+    ("GET", "/apps/home/Conf/Config.asp", 404, None),
+    ("GET", "/public/data/fastasp.mdb", 404, None),
+    ("GET", "/public/logs/20261226.log", 404, None),
 ]
 
 ok = 0

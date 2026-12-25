@@ -7,7 +7,8 @@
  *   FA_Cookie("name", null)                 删除
  *   FA_Cookie({ n1: "v1", n2: "v2" }, opts) 批量写入
  * opts: { expires: 分钟数, expire: 分钟数(别名), path: "/", domain: "",
- *         secure: false, httponly: true }
+ *         secure: false, httponly: true, samesite: "Lax" }
+ * 说明：经 F.writeCookie 以 Set-Cookie 头写入，支持 SameSite；HTTPS 自动 Secure。
  * ========================================================================== */
 
 var FA_Cookie = (function () {
@@ -20,17 +21,15 @@ var FA_Cookie = (function () {
 
     function set(name, value, opts) {
         opts = opts || {};
-        var c = Response.Cookies(name);
-        c.Value = value;
-        var minutes = (opts.expires !== undefined && opts.expires !== null) ? opts.expires : opts.expire;
-        if (minutes !== undefined && minutes !== null) {
-            var exp = new Date(new Date().getTime() + Number(minutes) * 60 * 1000);
-            c.Expires = exp;
-        }
-        c.Path = opts.path || "/";
-        if (opts.domain) c.Domain = opts.domain;
-        if (opts.secure) c.Secure = true;
-        c.HttpOnly = (opts.httponly === false) ? false : true;
+        /* 统一走 F.writeCookie：支持 SameSite / HTTPS 自动 Secure / HttpOnly */
+        F.writeCookie(name, value, {
+            expires: (opts.expires !== undefined && opts.expires !== null) ? opts.expires : opts.expire,
+            path: opts.path || "/",
+            domain: opts.domain || "",
+            secure: opts.secure === true,
+            httponly: opts.httponly !== false,
+            samesite: opts.samesite || "Lax"
+        });
     }
 
     function remove(name) {

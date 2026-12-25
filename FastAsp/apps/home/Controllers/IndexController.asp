@@ -48,11 +48,12 @@ IndexController = FastController.extend({
             return;
         }
 
-        /* 处理上传（表单 enctype="multipart/form-data"） */
+        /* 处理上传（表单 enctype="multipart/form-data"）
+           先检查上传解析错误，再判断是否有文件，避免解析失败但文件为空时误报成功 */
         var up = this.req.uploader;
         var fileInfo = null;
+        if (up.error) { this.error(up.error); return; }
         if (up.files.length > 0) {
-            if (up.error) { this.error(up.error); return; }
             up.save("avatar");
             var f = up.file("avatar");
             fileInfo = (f instanceof Array) ? f[0] : f;

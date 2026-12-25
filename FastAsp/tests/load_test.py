@@ -34,6 +34,8 @@ LEVELS = [
     (10, 20),
     (20, 20),
     (40, 20),
+    (60, 20),
+    (80, 20),
 ]
 
 
@@ -132,14 +134,18 @@ def main():
     for workers, rounds in levels:
         print("-> 档位 workers=%d rounds=%d ..." % (workers, rounds), flush=True)
         res = run_level(args.base, workers, rounds)
-        # 错误率：非 200 视为失败
+        # 429 为限流（预期防护行为）单独统计；硬错误 = 非 200 且非 429（500/超时/断连等）
         ok = res["status_count"].get("200", 0)
-        res["error_rate"] = round((res["total"] - ok) / res["total"] * 100, 2)
+        throttled = res["status_count"].get("429", 0)
+        hard = res["total"] - ok - throttled
+        res["throttled"] = throttled
+        res["hard_errors"] = hard
+        res["error_rate"] = round(hard / res["total"] * 100, 2)
         results["levels"].append(res)
         l = res["latency_ms"]
-        print("   完成 %d 请求 | RPS=%s | 平均=%sms p50=%s p95=%s p99=%s | 错误率=%s%% | 状态=%s" % (
+        print("   完成 %d 请求 | RPS=%s | 平均=%sms p50=%s p95=%s p99=%s | 硬错误率=%s%% 限流=%d | 状态=%s" % (
             res["total"], res["rps"], l["avg"], l["p50"], l["p95"], l["p99"],
-            res["error_rate"], res["status_count"]))
+            res["error_rate"], throttled, res["status_count"]))
 
     out = args.out or os.path.join(os.path.dirname(os.path.abspath(__file__)), "load-result.json")
     with open(out, "w", encoding="utf-8") as f:

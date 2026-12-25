@@ -89,15 +89,65 @@ var F = (function () {
         return idx >= 0 ? lower(n.substring(idx + 1)) : "";
     }
 
-    /* 简单字符串哈希（用于缓存文件名，避免非法字符） */
+    /* 简单字符串哈希（用于缓存文件名，避免非法字符）；双 32 位混合降低碰撞概率 */
     function hashCode(s) {
         s = String(s || "");
-        var h = 0, i, c;
+        var h1 = 5381, h2 = 0, i, c;
         for (i = 0; i < s.length; i++) {
             c = s.charCodeAt(i);
-            h = ((h << 5) - h + c) | 0;
+            h1 = (((h1 << 5) + h1) ^ c) | 0;
+            h2 = (h2 * 131 + c) | 0;
         }
-        return "h" + Math.abs(h).toString(36);
+        return "h" + (h1 >>> 0).toString(36) + "_" + (h2 >>> 0).toString(36) + "_" + s.length.toString(36);
+    }
+
+    /* 去掉 UTF-8 BOM */
+    function stripBom(s) {
+        if (s === null || s === undefined) return "";
+        return String(s).replace(/^\uFEFF/, "");
+    }
+
+    /* Windows GUID（Scriptlet.TypeLib）作为较强随机源；不可用时返回空串 */
+    function guid() {
+        try {
+            var tl = Server.CreateObject("Scriptlet.TypeLib");
+            var g = String(tl.Guid).toLowerCase().replace(/[^0-9a-f]/g, "");
+            return g.length >= 32 ? g : "";
+        } catch (e) { return ""; }
+    }
+
+    /* IP 匹配：精确 / 通配 * / CIDR */
+    function ipMatch(ip, pattern) {
+        if (!pattern) return false;
+        ip = String(ip);
+        pattern = String(pattern);
+        if (pattern.indexOf("/") > 0) {
+            var parts = pattern.split("/");
+            var base = parts[0], bits = parseInt(parts[1], 10);
+            if (isNaN(bits) || bits < 0 || bits > 32) return false;
+            var a = ip.split("."), b = base.split(".");
+            if (a.length !== 4 || b.length !== 4) return false;
+            var mask = Math.floor(bits / 8), i;
+            for (i = 0; i < mask; i++) { if (a[i] !== b[i]) return false; }
+            if (bits % 8 !== 0) {
+                var shift = 8 - (bits % 8);
+                if ((Number(a[mask]) >> shift) !== (Number(b[mask]) >> shift)) return false;
+            }
+            return true;
+        }
+        if (pattern.indexOf("*") >= 0) {
+            var rx = "^" + pattern.replace(/\./g, "\\.").replace(/\*/g, ".*") + "$";
+            return new RegExp(rx).test(ip);
+        }
+        return ip === pattern;
+    }
+
+    function ipInList(ip, list) {
+        if (!list || !list.length) return false;
+        for (var i = 0; i < list.length; i++) {
+            if (ipMatch(ip, list[i])) return true;
+        }
+        return false;
     }
 
     /* 对象合并，src 覆盖 dest，返回 dest */
@@ -122,15 +172,43 @@ var F = (function () {
         });
     }
 
-    /* 生成随机字符串（数字+字母） */
-    function randomStr(len) {
-        len = len || 6;
-        var chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-        var out = "", i;
-        for (i = 0; i < len; i++) {
-            out += chars.charAt(Math.floor(Math.random() * chars.length));
+    /* 熵池：多处 GUID + Math.random 混合，返回小写十六进制串 */
+    function entropyHex(needChars) {
+        var hex = "", k;
+        for (k = 0; k < 8 && hex.length < needChars; k++) {
+            var g = guid();
+            if (g) hex += g;
+            hex += (Math.floor(Math.random() * 0xFFFFFFFF) >>> 0).toString(16);
         }
+        return hex.replace(/[^0-9a-f]/g, "");
+    }
+
+    /* 从熵池按字符表均匀取样（拒绝采样，避免取模偏差） */
+    function randomFromCharset(len, chars) {
+        len = len || 6;
+        var out = "", hex = entropyHex(len * 4), pos = 0, base = chars.length, limit = 256 - (256 % base);
+        while (out.length < len) {
+            if (pos + 2 > hex.length) {
+                hex += entropyHex(64);
+                if (pos + 2 > hex.length) break;
+            }
+            var v = parseInt(hex.substr(pos, 2), 16);
+            pos += 2;
+            if (v < limit) out += chars.charAt(v % base);
+        }
+        /* 兜底（熵源异常时） */
+        while (out.length < len) out += chars.charAt(Math.floor(Math.random() * base));
         return out;
+    }
+
+    /* 生成随机字符串（小写字母+数字） */
+    function randomStr(len) {
+        return randomFromCharset(len || 6, "abcdefghijklmnopqrstuvwxyz0123456789");
+    }
+
+    /* 随机令牌（大小写字母+数字） */
+    function randomToken(len) {
+        return randomFromCharset(len || 32, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
     }
 
     function randomNum(len) {
@@ -190,44 +268,131 @@ var F = (function () {
         try { return fso().FolderExists(mapPath(p)); } catch (e) { return false; }
     }
 
+    /* 读取文本文件：自适应 UTF-8 / UTF-16LE / UTF-16BE，统一返回 Unicode 字符串 */
     function readFile(p) {
         var fp = mapPath(p);
         try {
             var st = Server.CreateObject("ADODB.Stream");
-            st.Charset = "utf-8";
-            st.Mode = 3;
-            st.Type = 2;
-            st.Open();
+            st.Type = 1; st.Mode = 3; st.Open();
             st.LoadFromFile(fp);
-            var text = st.ReadText();
+            var raw = st.Read();
             st.Close();
-            return text;
+
+            var bytes = bytesOf(raw);
+            var charset = "utf-8", skip = 0;
+            if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) { charset = "unicode"; skip = 2; }
+            else if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) { charset = "unicodeFFFE"; skip = 2; }
+            else if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) { skip = 3; }
+
+            var text = readStreamAs(raw, charset, skip);
+            if (!bytes.length && text.indexOf("\u0000") >= 0) {
+                /* 无法取到字节时按特征判断：UTF-16LE 文本解成 UTF-8 会带 \u0000 */
+                text = readStreamAs(raw, "unicode", 2);
+            }
+            return stripBom(text);
         } catch (e) {
             /* 无 ADODB.Stream 的引擎（如 ASPPY）回退 FSO 读取 */
-            var f = fso().OpenTextFile(fp, 1, false, -1);
-            var fallback = f.ReadAll();
-            f.Close();
-            return fallback;
+            try {
+                var f = fso().OpenTextFile(fp, 1, false, -1);
+                var fallback = f.ReadAll();
+                f.Close();
+                return stripBom(fallback);
+            } catch (e2) { return ""; }
         }
     }
 
+    function readStreamAs(raw, charset, skip) {
+        var st = Server.CreateObject("ADODB.Stream");
+        st.Type = 1; st.Mode = 3; st.Open();
+        st.Write(raw);
+        st.Position = skip;
+        st.Type = 2;
+        st.Charset = charset;
+        var text = st.ReadText();
+        st.Close();
+        return text;
+    }
+
+    /* 二进制流读取结果 -> 字节数组（兼容 VBArray SAFEARRAY / 字符串折叠 / 数组形态） */
+    function bytesOf(raw) {
+        if (raw === null || raw === undefined) return [];
+        if (typeof raw === "string") {
+            var out = [], i;
+            for (i = 0; i < raw.length; i++) out.push(raw.charCodeAt(i) & 255);
+            return out;
+        }
+        /* 纯 JScript：不依赖 VBArray（本 IIS 引擎不可用）。
+           依次尝试 字符串折叠 / 类数组 length / SAFEARRAY lbound-ubound */
+        try {
+            if (typeof raw.length === "number") {
+                var arr = [];
+                for (var j = 0; j < raw.length; j++) arr.push(raw[j] & 255);
+                return arr;
+            }
+        } catch (e2) { }
+        try {
+            if (typeof raw.lbound === "function") {
+                var lo = raw.lbound(0), hi = raw.ubound(0), k, res = [];
+                for (k = lo; k <= hi; k++) res.push(raw(k) & 255);
+                return res;
+            }
+        } catch (e3) { }
+        return [];
+    }
+
+    /* 写文本文件：统一无 BOM UTF-8 */
     function writeFile(p, text) {
         var fp = mapPath(p);
         createDirRecursive(parentDir(fp));
-        var f = fso().CreateTextFile(fp, true, true); /* Unicode */
-        f.Write(text);
-        f.Close();
-        return true;
+        text = text === null || text === undefined ? "" : String(text);
+        try {
+            var st = Server.CreateObject("ADODB.Stream");
+            st.Type = 2;
+            st.Charset = "utf-8";
+            st.Mode = 3;
+            st.Open();
+            st.WriteText(text);
+            st.Position = 0;
+            st.Type = 1;
+            st.SaveToFile(fp, 2);
+            st.Close();
+            return true;
+        } catch (e) {
+            /* 回退：FSO 写 ASCII/ANSI（仅兜底，中文可能丢字符） */
+            var f = fso().CreateTextFile(fp, true, false);
+            f.Write(text);
+            f.Close();
+            return true;
+        }
     }
 
-    /* 追加写入（日志用） */
+    /* 追加写入（日志用）：统一无 BOM UTF-8 */
     function appendFile(p, text) {
         var fp = mapPath(p);
         createDirRecursive(parentDir(fp));
-        var f = fso().OpenTextFile(fp, 8, true, -1); /* ForAppending, Unicode */
-        f.Write(text);
-        f.Close();
-        return true;
+        text = text === null || text === undefined ? "" : String(text);
+        try {
+            var existing = "";
+            if (fso().FileExists(fp)) existing = readFile(p);
+            var st = Server.CreateObject("ADODB.Stream");
+            st.Type = 2;
+            st.Charset = "utf-8";
+            st.Mode = 3;
+            st.Open();
+            st.WriteText(existing + text);
+            st.Position = 0;
+            st.Type = 1;
+            st.SaveToFile(fp, 2);
+            st.Close();
+            return true;
+        } catch (e) {
+            try {
+                var f = fso().OpenTextFile(fp, 8, true, -1); /* ForAppending, Unicode（兜底） */
+                f.Write(text);
+                f.Close();
+            } catch (e2) { }
+            return true;
+        }
     }
 
     function parentDir(p) {
@@ -273,6 +438,51 @@ var F = (function () {
         return String(obj);
     }
 
+    /* 写 Cookie（纯 JScript）：用 Set-Cookie 头以支持 SameSite / Secure。
+       Response.Cookies 对象模型不支持 SameSite，故手工拼头。
+       opts: { expires/expire: 分钟, path, domain, secure, httponly(默认 true), samesite(默认 Lax) }
+       - HTTPS 请求自动加 Secure；SameSite=None 强制 Secure。
+       - 头已发送时回退 Response.Cookies（无 SameSite），保证不抛错。 */
+    function writeCookie(name, value, opts) {
+        opts = opts || {};
+        var nm = String(name).replace(/[\r\n;=]/g, "");
+        var v = String(value == null ? "" : value).replace(/[\r\n;]/g, "");
+        var minutes = (opts.expires !== undefined && opts.expires !== null) ? opts.expires : opts.expire;
+        var secure = (opts.secure === true);
+        if (!secure) {
+            try {
+                if (typeof FastAsp !== "undefined" && FastAsp.request &&
+                    FastAsp.request.isHttps && FastAsp.request.isHttps()) secure = true;
+            } catch (e) { }
+        }
+        var ss = opts.samesite || "Lax";
+        if (ss === "None") secure = true;
+        var parts = [nm + "=" + v, "Path=" + (opts.path || "/")];
+        if (opts.domain) parts.push("Domain=" + String(opts.domain).replace(/[\r\n;]/g, ""));
+        if (minutes !== undefined && minutes !== null) {
+            parts.push("Expires=" + new Date(new Date().getTime() + Number(minutes) * 60000).toUTCString());
+        }
+        if (opts.httponly !== false) parts.push("HttpOnly");
+        if (secure) parts.push("Secure");
+        parts.push("SameSite=" + ss);
+        try {
+            Response.AddHeader("Set-Cookie", parts.join("; "));
+        } catch (e) {
+            /* 头已发送等异常：回退对象模型（丢 SameSite，但保证 Cookie 可用） */
+            try {
+                var c = Response.Cookies(nm);
+                c.Value = v;
+                c.Path = opts.path || "/";
+                if (opts.domain) c.Domain = opts.domain;
+                if (minutes !== undefined && minutes !== null) {
+                    c.Expires = new Date(new Date().getTime() + Number(minutes) * 60000);
+                }
+                if (secure) c.Secure = true;
+                c.HttpOnly = (opts.httponly === false) ? false : true;
+            } catch (e2) { }
+        }
+    }
+
     return {
         setRoot: setRoot,
         getRoot: getRoot,
@@ -290,9 +500,17 @@ var F = (function () {
         now: now,
         getExt: getExt,
         hashCode: hashCode,
+        stripBom: stripBom,
+        guid: guid,
+        entropyHex: entropyHex,
+        randomStr: randomStr,
+        randomToken: randomToken,
+        ipMatch: ipMatch,
+        ipInList: ipInList,
+        bytesOf: bytesOf,
+        writeCookie: writeCookie,
         extend: extend,
         format: format,
-        randomStr: randomStr,
         randomNum: randomNum,
         sizeToBytes: sizeToBytes,
         formatDate: formatDate,

@@ -34,7 +34,9 @@ var FA_Session = (function () {
 
     var bag = null; /* 当前请求内缓存的会话数据对象 */
 
-    /* 取会话 ID：优先 Cookie，缺失则生成并种回 HttpOnly Cookie */
+    /* 取会话 ID：优先 Cookie，缺失则生成并种回 HttpOnly Cookie
+       Cookie 值必须为合法 ID（字母数字、长度 8-64），否则视为无效并重新生成，
+       防止路径穿越（..\ 等）写入会话目录外 */
     function sid() {
         var c = cfg();
         var ck = c.cookie || "FA_SID";
@@ -43,17 +45,12 @@ var FA_Session = (function () {
             var sc = Request.Cookies(ck);
             if (sc && sc.Value !== null && sc.Value !== undefined) existing = String(sc.Value);
         } catch (e) { }
-        if (existing) return existing;
+        if (existing && /^[A-Za-z0-9]{8,64}$/.test(existing)) return existing;
 
         var id = F.randomStr(24);
-        try {
-            var rc = Response.Cookies(ck);
-            rc.Value = id;
-            rc.Path = "/";
-            rc.HttpOnly = true;
-            var min = Number(c.expire) || 1440;
-            rc.Expires = new Date(new Date().getTime() + min * 60 * 1000);
-        } catch (e) { }
+        var min = Number(c.expire) || 1440;
+        /* HttpOnly + SameSite=Lax；HTTPS 时 F.writeCookie 自动加 Secure */
+        F.writeCookie(ck, id, { expires: min, path: "/", httponly: true, samesite: "Lax" });
         return id;
     }
 
@@ -128,6 +125,22 @@ var FA_Session = (function () {
         try { native.Contents.Remove(k); } catch (e) { }
     }
 
+    /* 列出当前会话袋中所有键（供登出时批量清理 token 等使用） */
+    function keys() {
+        var c = cfg();
+        var arr = [];
+        try {
+            if (c.driver === "file") {
+                var b = loadBag();
+                for (var k in b) if (b.hasOwnProperty(k)) arr.push(k);
+            } else {
+                var e = new Enumerator(native.Contents);
+                for (; !e.atEnd(); e.moveNext()) arr.push(String(e.item()));
+            }
+        } catch (e) { }
+        return arr;
+    }
+
     /* ---------------- 统一入口 ---------------- */
 
     return function (k, v) {
@@ -156,5 +169,8 @@ var FA_Session = (function () {
         }
         if (isFile) fileSet(k, v); else nativeSet(k, v);
     };
+
+    /* 暴露：列出当前会话袋所有键 */
+    FA_Session.keys = keys;
 })();
 %>

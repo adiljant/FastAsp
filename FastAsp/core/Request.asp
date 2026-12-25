@@ -1,4 +1,3 @@
-<%@ Language="JScript" CodePage="65001" %>
 <%
 /* ==========================================================================
  * FastAsp / Request.asp
@@ -24,11 +23,20 @@ FastRequest.prototype._collect = function (col) {
 };
 
 FastRequest.prototype._val = function (col, name, def) {
-    var v = col(name);
-    if (v === null || v === undefined || String(v) === "") {
-        return def === undefined ? "" : def;
+    var v;
+    try { v = col(name); } catch (e) { v = null; }
+    if (v === null || v === undefined) return def === undefined ? "" : def;
+    var s = "";
+    try {
+        /* 经典 ASP 集合（QueryString/Form/Cookie）：存在多值时 Enumerator 可枚举；
+           缺键时返回空集合对象，不能用 typeof 或 String() 判断（String(空集合)=="undefined"） */
+        var en = new Enumerator(v);
+        if (!en.atEnd()) s = String(en.item());
+    } catch (e) {
+        s = String(v);
     }
-    return String(v);
+    if (s === "" || s === "undefined") return def === undefined ? "" : def;
+    return s;
 };
 
 /* ---------------- 参数读取 ---------------- */

@@ -1,4 +1,3 @@
-<%@ Language="JScript" CodePage="65001" %>
 <!--#include file="Helpers.asp"-->
 <!--#include file="Session.asp"-->
 <!--#include file="Cookie.asp"-->
@@ -79,8 +78,8 @@ var FastAsp = (function () {
 
         database: {
             type: "ACCESS",
-            provider: "Microsoft.Jet.OLEDB.4.0",
-            path: "public/data/app.mdb",
+            provider: "Microsoft.ACE.OLEDB.12.0",
+            path: "public/data/fastasp.mdb",
             server: "", name: "", user: "", password: "", connstr: "",
             driver: "MySQL ODBC 8.0 Driver",
             prefix: "", pk: "id"
@@ -118,7 +117,7 @@ var FastAsp = (function () {
             uid: "uid",
             group: "group",
             guest: "guest",
-            super: "admin",
+            superAdmin: "admin",
             db: "",                  /* 用户组表名；配了则按组名查库取权限，查不到回落 groups */
             groups: { guest: [], user: [], editor: [], admin: ["*"] },
             loginUrl: "",

@@ -1,4 +1,3 @@
-<%@ Language="JScript" CodePage="65001" %>
 <%
 /* ==========================================================================
  * FastAsp / Access.asp
@@ -12,7 +11,7 @@
  * 配置（access 分组，应用 Conf/Config.asp 中 enabled: true 打开）：
  *   access: {
  *     enabled: false, session: "FastAspUser", uid: "uid", group: "group",
- *     guest: "guest", super: "admin",
+ *     guest: "guest", superAdmin: "admin",
  *     groups: { guest: [], user: [], editor: [], admin: ["*"] },
  *     loginUrl: "", denyUrl: "",
  *     token: false, tokenKey: "_token", tokenTtl: 7200, tokenOnce: true,
@@ -71,7 +70,7 @@ FastAccess.prototype.group = function () {
     if (!u) return this.cfg.guest || "guest";
     return u[this.cfg.group || "group"] || (this.cfg.guest || "guest");
 };
-FastAccess.prototype.isSuper = function () { return this.group() === (this.cfg.super || "admin"); };
+FastAccess.prototype.isSuper = function () { return this.group() === (this.cfg.superAdmin || "admin"); };
 
 /* 权限 / IP 串拆分：逗号或竖线分隔，去空白 */
 FastAccess.prototype._parseRights = function (str) {

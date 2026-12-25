@@ -1,4 +1,3 @@
-<%@ Language="JScript" CodePage="65001" %>
 <%
 /* ==========================================================================
  * FastAsp / Cache.asp
@@ -86,7 +85,7 @@ var Cache = (function () {
             var files = new Enumerator(o.GetFolder(folder).Files);
             for (; !files.atEnd(); files.moveNext()) {
                 var name = files.item().Name;
-                if (F.lower(name.substr(-11)) === ".cache.json") o.DeleteFile(files.item().Path);
+                if (F.lower(name.slice(-11)) === ".cache.json") o.DeleteFile(files.item().Path);
             }
         } catch (e) { }
         return true;
@@ -108,7 +107,7 @@ var Cache = (function () {
         set: set,
         get: get,
         has: has,
-        delete: remove,
+        del: remove,
         clear: clear
     };
 })();

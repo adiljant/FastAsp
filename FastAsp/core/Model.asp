@@ -1,4 +1,3 @@
-<%@ Language="JScript" CodePage="65001" %>
 <%
 /* ==========================================================================
  * FastAsp / Model.asp
@@ -34,7 +33,7 @@ FastDb.prototype._connString = function () {
     if (type === "OTHER" && c.connstr) return c.connstr;
 
     if (type === "ACCESS") {
-        var provider = c.provider || "Microsoft.Jet.OLEDB.4.0";
+        var provider = c.provider || "Microsoft.ACE.OLEDB.12.0";
         return "Provider=" + provider + ";Data Source=" + F.mapPath(c.path) + ";";
     }
     if (type === "SQLITE") {
@@ -454,7 +453,7 @@ FastQuery.prototype.update = function (data) {
     return true;
 };
 
-FastQuery.prototype.delete = function () {
+FastQuery.prototype.del = function () {
     if (!this.db) return false;
     var sql = "DELETE FROM " + this.table + this._whereSql();
     this.db.execute(sql);
@@ -521,11 +520,11 @@ FastModel.prototype.update = function (data, where) {
     return this._done(q.update(data));
 };
 FastModel.prototype.remove = function (id) {
-    return this._done(this._q().where(this.pk, "=", id).delete());
+    return this._done(this._q().where(this.pk, "=", id).del());
 };
 FastModel.prototype.destroy = function (ids) {
     var list = (ids && typeof ids.length === "number" && !(typeof ids === "string")) ? ids : [ids];
-    return this._done(this._q().where(this.pk, "IN", list).delete());
+    return this._done(this._q().where(this.pk, "IN", list).del());
 };
 
 /* 活动记录：有主键则更新，否则新增 */

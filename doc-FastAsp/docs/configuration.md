@@ -51,8 +51,8 @@ AppConfig = {
 
     database: {
         type: "ACCESS",
-        provider: "Microsoft.Jet.OLEDB.4.0",
-        path: "public/data/app.mdb"
+        provider: "Microsoft.ACE.OLEDB.12.0",
+        path: "public/data/fastasp.mdb"
     },
 
     upload: {
@@ -192,8 +192,8 @@ log: {
 | 键 | 默认值 | 说明 |
 | --- | --- | --- |
 | `type` | `ACCESS` | `ACCESS / MSSQL / MYSQL / OTHER` |
-| `provider` | `Microsoft.Jet.OLEDB.4.0` | ACCESS 提供程序（64 位可用 ACE 12.0） |
-| `path` | `public/data/app.mdb` | ACCESS 数据库文件路径 |
+| `provider` | `Microsoft.ACE.OLEDB.12.0` | ACCESS 提供程序（64 位推荐 ACE 12.0；32 位可用 Jet 4.0） |
+| `path` | `public/data/fastasp.mdb` | ACCESS 数据库文件路径 |
 | `server` / `name` / `user` / `password` | `""` | MSSQL / MYSQL 连接参数 |
 | `connstr` | `""` | `OTHER` 类型自定义连接串 |
 | `driver` | `MySQL ODBC 8.0 Driver` | MYSQL ODBC 驱动名 |

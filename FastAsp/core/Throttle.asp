@@ -1,4 +1,3 @@
-<%@ Language="JScript" CodePage="65001" %>
 <%
 /* ==========================================================================
  * FastAsp / Throttle.asp
@@ -40,7 +39,7 @@ var FastThrottle = (function () {
         return Math.max(0, max - rec.count);
     }
 
-    function reset(key) { Cache.delete(recordKey(key)); }
+    function reset(key) { Cache.del(recordKey(key)); }
 
     return {
         check: check,

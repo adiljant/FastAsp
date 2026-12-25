@@ -1,4 +1,3 @@
-<%@ Language="JScript" CodePage="65001" %>
 <%
 /* ==========================================================================
  * FastAsp / Helpers.asp
@@ -192,10 +191,24 @@ var F = (function () {
     }
 
     function readFile(p) {
-        var f = fso().OpenTextFile(mapPath(p), 1, false, -1); /* TristateUnicode */
-        var text = f.ReadAll();
-        f.Close();
-        return text;
+        var fp = mapPath(p);
+        try {
+            var st = Server.CreateObject("ADODB.Stream");
+            st.Charset = "utf-8";
+            st.Mode = 3;
+            st.Type = 2;
+            st.Open();
+            st.LoadFromFile(fp);
+            var text = st.ReadText();
+            st.Close();
+            return text;
+        } catch (e) {
+            /* 无 ADODB.Stream 的引擎（如 ASPPY）回退 FSO 读取 */
+            var f = fso().OpenTextFile(fp, 1, false, -1);
+            var fallback = f.ReadAll();
+            f.Close();
+            return fallback;
+        }
     }
 
     function writeFile(p, text) {
@@ -241,7 +254,7 @@ var F = (function () {
             var e = new Enumerator(files);
             for (; !e.atEnd(); e.moveNext()) {
                 var name = e.item().Name;
-                if (!ext || name.substr(-ext.length).toLowerCase() === ext.toLowerCase()) {
+                if (!ext || name.slice(-ext.length).toLowerCase() === ext.toLowerCase()) {
                     out.push(name);
                 }
             }

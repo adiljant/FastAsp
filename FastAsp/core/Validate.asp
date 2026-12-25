@@ -1,4 +1,3 @@
-<%@ Language="JScript" CodePage="65001" %>
 <%
 /* ==========================================================================
  * FastAsp / Validate.asp
@@ -106,7 +105,7 @@ Validator.prototype._checkField = function (field, rule) {
     if (rule.maxlength !== undefined && value.length > rule.maxlength) {
         fail("maxlength", "{0} 长度不能超过 " + rule.maxlength + " 个字符"); return;
     }
-    if (F.isArray(rule.in) && !F.inArray(rule.in, value)) {
+    if (F.isArray(rule["in"]) && !F.inArray(rule["in"], value)) {
         fail("in", "{0} 取值不在允许范围内"); return;
     }
     if (rule.regex) {

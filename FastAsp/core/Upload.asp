@@ -1,4 +1,3 @@
-<%@ Language="JScript" CodePage="65001" %>
 <%
 /* ==========================================================================
  * FastAsp / Upload.asp
@@ -254,7 +253,7 @@ FastUploader.prototype.save = function (fieldName, opts) {
 
     var target = F.mapPath(savePath);
     F.createDirRecursive(target);
-    if (target.substr(-1) !== "\\") target += "\\";
+    if (target.slice(-1) !== "\\") target += "\\";
 
     for (var i = 0; i < this.files.length; i++) {
         var item = this.files[i];

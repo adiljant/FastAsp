@@ -1,4 +1,3 @@
-<%@ Language="JScript" CodePage="65001" %>
 <%
 /* ==========================================================================
  * FastAsp / Router.asp
@@ -113,6 +112,13 @@ FastRouter.prototype.resolve = function () {
     /* 剩余段作为动作参数 */
     var used = (segs.length >= 1 ? 1 : 0) + (segs.length >= 2 ? 1 : 0);
     r.args = segs.slice(used);
+    /* 查询模式兜底：无段式参数时，把主键查询串（默认 id）作为首个动作参数，
+       使 ?c=Article&a=show&id=1 这类请求能绑定到 show(id) 形参。 */
+    if (!r.args.length) {
+        var pk = this.cfg.pk || "id";
+        var qid = this.req.get(pk);
+        if (qid !== "") r.args = [qid];
+    }
     r.segments = segs;
 
     return r;

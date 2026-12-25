@@ -15,8 +15,8 @@ AppConfig = {
     /* ---------------- 数据库 ---------------- */
     database: {
         type: "ACCESS",
-        provider: "Microsoft.Jet.OLEDB.4.0",
-        path: "public/data/app.mdb",
+        provider: "Microsoft.ACE.OLEDB.12.0",
+        path: "public/data/fastasp.mdb",
         server: "", name: "", user: "", password: "", connstr: "",
         driver: "MySQL ODBC 8.0 Driver",
         prefix: "fa_",
@@ -98,7 +98,7 @@ AppConfig = {
         uid: "uid",
         group: "group",
         guest: "guest",
-        super: "admin",
+        superAdmin: "admin",
         db: "",
         groups: {
             guest: [],

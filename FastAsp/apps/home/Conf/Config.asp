@@ -16,8 +16,8 @@ AppConfig = {
     /* type: ACCESS / SQLITE / MSSQL / MYSQL / OTHER */
     database: {
         type: "ACCESS",            /* ACCESS / SQLITE / MSSQL / MYSQL / OTHER */
-        provider: "Microsoft.Jet.OLEDB.4.0",
-        path: "public/data/app.mdb",
+        provider: "Microsoft.ACE.OLEDB.12.0",
+        path: "public/data/fastasp.mdb",
         server: "", name: "", user: "", password: "", connstr: "",
         driver: "MySQL ODBC 8.0 Driver",
         prefix: "",                 /* 表前缀 */
@@ -99,7 +99,7 @@ AppConfig = {
         uid: "uid",
         group: "group",
         guest: "guest",
-        super: "admin",
+        superAdmin: "admin",
         db: "",                     /* 用户组表名；留空只读 groups */
         groups: {
             guest:  [],

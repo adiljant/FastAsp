@@ -1,4 +1,3 @@
-<%@ Language="JScript" CodePage="65001" %>
 <%
 /* ==========================================================================
  * FastAsp / File.asp
@@ -86,7 +85,7 @@ var FastFile = (function () {
         mkdir: mkdir,
         list: list,
         size: size,
-        delete: deleteFile,
+        del: deleteFile,
         name: name,
         ext: ext,
         basename: basename,

@@ -1,4 +1,3 @@
-<%@ Language="JScript" CodePage="65001" %>
 <%
 /* ==========================================================================
  * FastAsp / View.asp
@@ -147,9 +146,16 @@ FastView.prototype._locateLayout = function (name) {
 
 /* 模板文本 -> 可执行 JScript 代码 */
 FastView.prototype._compile = function (text) {
-    text = String(text || "").replace(/<%@[\s\S]*?%\x3e/g, "");
+    text = String(text || "").replace(/^\uFEFF/, "");
+    /* 剥离首行服务端指令标签（纯字符串判断，避免在正则/字符串里出现标签分隔符字面量） */
+    var nlIdx = text.search(/\r|\n/);
+    var head = nlIdx >= 0 ? text.substring(0, nlIdx) : text;
+    var h = head.replace(/^[\s\uFEFF]+/, "");
+    if (h.charAt(0) === "<" && h.charAt(1) === "%" && h.charAt(2) === "@" && h.indexOf("%" + ">") >= 0) {
+        text = nlIdx >= 0 ? text.substring(nlIdx + 1) : "";
+    }
     var body = "";
-    var re = /<%([\s\S]*?)%\x3e/g;
+    var re = new RegExp("<" + "%" + "([\\s\\S]*?)" + "%" + ">", "g");
     var last = 0, m;
     while ((m = re.exec(text)) !== null) {
         if (m.index > last) {
@@ -184,7 +190,7 @@ FastView.prototype._capture = function (file, data) {
             "array_keys", "array_unique", "is_email", "is_url", "is_mobile", "is_alpha",
             "FastDate", "FastStr", "FastArr", code);
     } catch (ex) {
-        return "<!-- 模板编译错误: " + ex.description + " -->";
+        return "<!-- 模板编译错误[" + ex.number.toString(16) + "] line=" + ex.line + " col=" + ex.column + " : " + ex.description + " -->";
     }
     var self = this;
     var out = [];

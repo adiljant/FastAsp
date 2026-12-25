@@ -23,8 +23,8 @@ slug: /database
 AppConfig = {
     database: {
         type: "ACCESS",                 // ACCESS | SQLITE | MSSQL | MYSQL | OTHER
-        provider: "Microsoft.Jet.OLEDB.4.0",
-        path: "public/data/app.mdb",
+        provider: "Microsoft.ACE.OLEDB.12.0",
+        path: "public/data/fastasp.mdb",
         server: "", name: "", user: "", password: "", connstr: "",
         driver: "MySQL ODBC 8.0 Driver",
         prefix: "",                     // 表前缀
@@ -38,8 +38,8 @@ AppConfig = {
 ```js
 database: {
     type: "ACCESS",
-    provider: "Microsoft.Jet.OLEDB.4.0",   // 64 位可用 Microsoft.ACE.OLEDB.12.0
-    path: "public/data/app.mdb"
+    provider: "Microsoft.ACE.OLEDB.12.0",   // 64 位推荐 ACE 12.0；32 位系统可改用 Microsoft.Jet.OLEDB.4.0
+    path: "public/data/fastasp.mdb"
 }
 ```
 

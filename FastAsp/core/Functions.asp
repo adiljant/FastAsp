@@ -1,4 +1,3 @@
-<%@ Language="JScript" CodePage="65001" %>
 <%
 /* ==========================================================================
  * FastAsp / Functions.asp
@@ -244,6 +243,6 @@ function age(birth) { return FastDate.age(birth); }
 function file_get_contents(p) { return FastFile.read(p); }
 function file_put_contents(p, text) { return FastFile.write(p, text); }
 function file_exists(p) { return FastFile.exists(p); }
-function file_delete(p) { return FastFile.delete(p); }
+function file_delete(p) { return FastFile.del(p); }
 function mkdir(p) { return FastFile.mkdir(p); }
 %>

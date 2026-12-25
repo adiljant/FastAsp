@@ -18,6 +18,8 @@ RouteConfig = {
     urlSuffix: "html,htm,shtml",
     /* 生成 URL 时追加的后缀 */
     urlSuffixOut: ".html",
+    /* 隐藏入口脚本名：生成纯美化路径，依赖服务器重写分发 */
+    hideEntry: true,
 
     /* 静态 / 参数化路由映射。
        注意：参数化段尽量用 ≥3 段（如 article/detail/:id），避免两段式

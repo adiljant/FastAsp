@@ -8,6 +8,7 @@ RouteConfig = {
     groupKey: "g",
     urlSuffix: "html,htm",
     urlSuffixOut: ".html",
+    hideEntry: true,
     routeMap: {
         /* 后台自定义路由，按需补充：
            "dashboard": "Index/index",

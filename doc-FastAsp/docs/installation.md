@@ -74,7 +74,7 @@ FastAsp/
 
 ## IIS 美化 URL（可选）
 
-框架支持从 `HTTP_X_REWRITE_URL` 或 IIS 404 转发中读取路径。如需去掉入口脚本名，可在 URL 重写模块中配置规则，把 `/home/Article/show/3` 转发到 `index.asp/home/Article/show/3`。
+框架支持从 `HTTP_X_REWRITE_URL`、`REQUEST_URI` 或 IIS 404 转发中读取路径。如需去掉入口脚本名，可在 URL 重写模块中配置规则，把 `/home/Article/show/3` 内部转发到入口脚本 `index.asp`（站点根目录 `web.config` 已含现成规则），框架自行从 `REQUEST_URI` 还原段式路径。
 
 完整的 URL Rewrite 规则（`web.config` XML）、IIS 404 转发步骤与 ASPPY 引擎说明，详见 [路由 - 美化 URL 重写](./routing#美化-url-重写)。
 

@@ -103,8 +103,17 @@ FastRequest.prototype.clean = function (name, def) {
 FastRequest.prototype.cookie = function (name) { return FA_Cookie(name); };
 
 FastRequest.prototype.server = function (name) {
-    var v = Request.ServerVariables(name);
-    return v === null || v === undefined ? "" : String(v);
+    var v;
+    try { v = Request.ServerVariables(name); } catch (e) { v = null; }
+    if (v === null || v === undefined) return "";
+    var s = "";
+    try {
+        /* ServerVariables 缺键返回空集合对象，不能直接 String()（结果为 "undefined"） */
+        var en = new Enumerator(v);
+        if (!en.atEnd()) s = String(en.item()); else s = String(v);
+    } catch (e) { s = String(v); }
+    if (s === "" || s === "undefined") return "";
+    return s;
 };
 
 /* HTTP 请求头（自动补 HTTP_ 前缀） */

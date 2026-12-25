@@ -176,10 +176,11 @@ RouteConfig = {
 
 框架按以下顺序解析请求路径：
 
-1. **PATH_INFO**：`Request.ServerVariables("PATH_INFO")`；
+1. **PATH_INFO**：`Request.ServerVariables("PATH_INFO")`（等于入口脚本名、无附加路径时视为空）；
 2. **IIS / 代理重写头**：`HTTP_X_REWRITE_URL`；
-3. **IIS 404 转发**：查询串为 `404;http://host/path` 形式；
-4. **查询参数**：`?c=控制器&a=动作&g=分组`。
+3. **REQUEST_URI**：内部重写后 `PATH_INFO` 为空时，回退读取原始请求 `REQUEST_URI`；
+4. **IIS 404 转发**：查询串为 `404;http://host/path` 形式；
+5. **查询参数**：`?c=控制器&a=动作&g=分组`。
 
 路径先剥离末尾后缀，再按首段识别应用；随后先做 `routeMap` 映射，最后按「控制器 / 动作 / 参数」分发。
 
@@ -289,7 +290,7 @@ routeMap: { "article/detail/:id": "Article/show" }
 
 ### IIS：URL Rewrite 模块
 
-安装 IIS **URL Rewrite** 模块后，在站点根目录 `web.config` 加入入站规则：把不存在的文件/目录请求转发到 `index.asp` 之后，原始路径仍由 `PATH_INFO`（重写后进入脚本的路径）交给框架解析。
+安装 IIS **URL Rewrite** 模块后，在站点根目录 `web.config` 加入入站规则：把不存在的文件/目录请求内部转发到 `index.asp`，框架优先从 `PATH_INFO`、缺失时从原始 `REQUEST_URI` 还原段式路径。
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -305,7 +306,7 @@ routeMap: { "article/detail/:id": "Article/show" }
             <!-- 已存在的目录不重写 -->
             <add input="{REQUEST_FILENAME}" matchType="IsDirectory" negate="true" />
           </conditions>
-          <action type="Rewrite" url="index.asp/{R:1}" appendQueryString="true" />
+          <action type="Rewrite" url="index.asp" appendQueryString="true" />
         </rule>
       </rules>
     </rewrite>
@@ -315,9 +316,10 @@ routeMap: { "article/detail/:id": "Article/show" }
 
 说明：
 
-- `{R:1}` 为原始请求路径；`appendQueryString="true"` 保留查询串；
+- 规则只把请求内部转发到入口脚本 `index.asp`（不带附加路径）；`appendQueryString="true"` 保留查询串；
+- 内部重写后 `PATH_INFO` 往往只等于入口脚本名，框架会回退读取原始 `REQUEST_URI` 还原 `/home/Article/show/4.html`；若反向代理另行下发 `HTTP_X_REWRITE_URL` 请求头，框架优先读取该头；
 - 静态资源（`public/uploads`、`public` 下的 CSS/JS/图片）由 `IsFile` / `IsDirectory` 条件排除，不进入框架；
-- 重写后框架从 `PATH_INFO` 读取 `/home/Article/show/4.html`；若反向代理另行下发 `HTTP_X_REWRITE_URL` 请求头，框架会优先读取该头。
+- 站点根目录自带的 `web.config` 已含上述单入口与多入口前缀分发规则，可直接使用。
 
 ### 多入口隐藏：按前缀分发到不同入口
 
@@ -331,7 +333,7 @@ routeMap: { "article/detail/:id": "Article/show" }
     <conditions>
       <add input="{REQUEST_FILENAME}" matchType="IsFile" negate="true" />
     </conditions>
-    <action type="Rewrite" url="admin.asp/{R:1}" appendQueryString="true" />
+    <action type="Rewrite" url="admin.asp" appendQueryString="true" />
   </rule>
 
   <!-- /api/*  -> api.asp 入口 -->
@@ -340,7 +342,7 @@ routeMap: { "article/detail/:id": "Article/show" }
     <conditions>
       <add input="{REQUEST_FILENAME}" matchType="IsFile" negate="true" />
     </conditions>
-    <action type="Rewrite" url="api.asp/{R:1}" appendQueryString="true" />
+    <action type="Rewrite" url="api.asp" appendQueryString="true" />
   </rule>
 
   <!-- 其余路径 -> index.asp 前台入口 -->
@@ -350,12 +352,12 @@ routeMap: { "article/detail/:id": "Article/show" }
       <add input="{REQUEST_FILENAME}" matchType="IsFile" negate="true" />
       <add input="{REQUEST_FILENAME}" matchType="IsDirectory" negate="true" />
     </conditions>
-    <action type="Rewrite" url="index.asp/{R:1}" appendQueryString="true" />
+    <action type="Rewrite" url="index.asp" appendQueryString="true" />
   </rule>
 </rules>
 ```
 
-- 先匹配 `admin` / `api` 前缀，其余回落前台入口；
+- 先匹配 `admin` / `api` 前缀，其余回落前台入口；规则只转发到对应入口脚本，原始路径由框架从 `REQUEST_URI` 还原；
 - 多入口隐藏时，`admin` / `api` 前缀与应用段保持一致；若关闭了 `appPrefix`，前缀规则需相应调整；
 - 若所有端都走统一 `index.asp` 前端控制器（由路径首段识别应用），用上面单条 `FastAspFrontController` 规则即可，无需拆分入口。
 

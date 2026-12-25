@@ -20,13 +20,21 @@ function FastRouter(config, request) {
     };
 }
 
-/* 取原始路径（优先重写头，其次 PATH_INFO） */
+/* 取原始路径（优先 PATH_INFO，其次重写头，再回退 REQUEST_URI / 404 转发） */
 FastRouter.prototype._rawPath = function () {
+    var sn = this.req.server("SCRIPT_NAME");
     var path = this.req.pathInfo();
-    if (path && path !== "/") return path;
+    /* 内部重写后 PATH_INFO 可能只等于入口脚本名（无附加路径），此时视为空路径 */
+    if (path && path !== "/" && path !== sn) return path;
 
     var rewrite = this.req.server("HTTP_X_REWRITE_URL");
     if (rewrite) return rewrite;
+
+    /* IIS 内部重写（无 PATH_INFO、未下发重写头）：REQUEST_URI 通常保留原始美化路径。
+       若 REQUEST_URI 直接以当前入口脚本 SCRIPT_NAME 开头，说明是裸入口 / 查询参数直访，
+       不把入口脚本名当作路径段，避免盖掉 ?c=&a= 查询模式。 */
+    var uri = this.req.server("REQUEST_URI");
+    if (uri && sn && uri.indexOf(sn) !== 0) return uri;
 
     /* IIS 404 转发：QUERY_STRING = 404;http://host/path?query */
     var qs = this.req.server("QUERY_STRING");
@@ -65,6 +73,12 @@ FastRouter.prototype.resolve = function () {
        入口固定绑定应用（fixedApp）时不被路径首段切换应用。 */
     if (this.cfg.multiApp && !this.cfg.fixedApp && segs.length && this._isApp(segs[0])) {
         r.app = segs.shift();
+    }
+    /* 固定绑定应用的入口：REQUEST_URI 重写后仍可能保留应用前缀段，
+       首段与当前应用名一致时剥掉，避免把应用段误当成控制器。 */
+    if (this.cfg.fixedApp && segs.length &&
+        String(segs[0]).toLowerCase() === String(this.cfg.app).toLowerCase()) {
+        segs.shift();
     }
 
     /* 路由映射：先精确匹配，再按 :param 参数化模式匹配。
@@ -203,6 +217,13 @@ FastRouter.prototype.buildUrl = function (path, params, entry) {
         if (!segs.length || segs[0].toLowerCase() !== String(this.route.app).toLowerCase()) {
             segs.unshift(this.route.app);
         }
+    }
+    /* 固定绑定入口且隐藏入口脚本（hideEntry）：URL 中不再有 .asp 入口名，
+       需把应用名作为公开前缀段保留，否则 /admin/...、/api/... 前缀分发规则
+       无法回到对应固定入口。 */
+    if (this.cfg.multiApp && this.cfg.fixedApp && this.cfg.hideEntry && this.route.app &&
+        segs.length && segs[0].toLowerCase() !== String(this.route.app).toLowerCase()) {
+        segs.unshift(this.route.app);
     }
 
     var qs = [];

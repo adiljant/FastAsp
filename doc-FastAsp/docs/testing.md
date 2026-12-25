@@ -41,7 +41,7 @@ python tests/smoke_check.py
 | home 页面 | `/index.asp`、`/home/Index/index.html`、`/default.asp`、`/home/Article/index.html`、`/home/User/index.html`、`/home/Index/about.html`、`/home/Article/show/2.html` |
 | api JSON | `/api.asp`、`/api/User/index.html`、`/api/User/show/2.html`、`/api/User/show/99.html`（404） |
 | 守卫 | `/admin.asp` 未登录 302 |
-| 验证码 | `/captcha.asp` 返回 `<svg`（骨架线段，无明文 `<text>`） |
+| 验证码 | `/captcha.asp` 返回 `<svg`（粗体文本渲染，`<text>` 节点） |
 | 404 兜底 | 未知控制器、未知动作 |
 | 安全回归 | 基类动作黑名单 `/Index/session/...` → 404；`?a=redirect&id=http://evil.com` → 404；`/core/Helpers.asp`、`/apps/home/Conf/Config.asp`、`/public/data/fastasp.mdb`、`/public/logs/*.log` → 404 |
 

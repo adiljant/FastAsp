@@ -26,7 +26,7 @@ FastAsp 是一个跑在**经典 ASP（JScript）**上的现代化 MVC 框架。�
 | 缓存 | 文件缓存，模型查询缓存与控制器片段缓存，TTL 可控 |
 | 分页 | 分页助手 `FastPager`：页码窗口、上下页、分页 HTML |
 | 验证 | required / email / url / int / number / min / max / length / in / regex / same / mobile / alpha / between |
-| 验证码 | 纯 SVG 验证码（骨架线段渲染、无明文字符），Session 存码、一次性校验，无第三方组件依赖 |
+| 验证码 | 纯 SVG 验证码（粗体文本渲染、随机倾斜与干扰，清晰可读），Session 存码、一次性校验，无第三方组件依赖 |
 | 上传 | multipart 字节保真解析（兼容无 VBArray 的 IIS）、扩展名校验、大小限制、随机命名、重名避让、目录自动创建 |
 | 安全 | HTML 转义、XSS 清洗、SQL 转义、整型安全转换、写操作 CSRF 中间件、口令加盐哈希、动作黑名单、IP 黑白名单、可信代理、固定窗口限流、Cookie HttpOnly/SameSite |
 

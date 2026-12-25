@@ -31,12 +31,18 @@ slug: /structure
 | `File.asp` | 文件系统类 `FastFile`：读写、目录、大小与路径信息 |
 | `Str.asp` | 字符串类 `FastStr`：裁剪、截取、查找、拆分、截断、填充 |
 | `Arr.asp` | 数组类 `FastArr`：键名、去重、合并、切片、取列、过滤、扁平化 |
-| `Captcha.asp` | SVG 验证码 `Captcha`（骨架线段渲染，无明文字符） |
+| `Captcha.asp` | SVG 验证码 `Captcha`（粗体文本渲染，清晰可读） |
 | `Hash.asp` | 摘要与口令哈希 `Hash`：MD5、加盐口令哈希 / 恒定时间校验 |
 | `Throttle.asp` | 固定窗口限流器 `FastThrottle`（基于缓存计数） |
 | `Collection.asp` | 数据集 `FastCollection`：链式集合操作 |
 | `Functions.asp` | 全局常用助手函数 |
 | `Error.asp` | 统一异常页与 404 处理 |
+
+框架级页面模板位于 `core/tpl/`（不随应用视图目录变化，由视图引擎直接渲染）：
+
+| 文件 | 说明 |
+| --- | --- |
+| `core/tpl/jump.tpl` | 统一提示 / 跳转页（`success()` / `error()` / `jump()` 页面模式输出），自带样式、倒计时跳转与返回入口 |
 
 ## 应用目录 `apps/<app>/`
 

@@ -277,4 +277,22 @@ FastView.prototype.fetch = function (name, withLayout) {
     }
     return this.render(name);
 };
+
+/* 直接渲染指定物理路径的模板（不套布局），用于框架级独立页（如 core/tpl/jump.tpl）。
+   path 支持相对站点根的路径或绝对路径，经 mapPath 解析为物理路径。 */
+FastView.prototype.renderFile = function (path, data) {
+    var full = F.mapPath(path);
+    if (!F.fileExists(full)) {
+        if (this.cfg.debug) return "<!-- FastAsp: 模板未找到 " + path + " -->";
+        try { if (this.res && this.res.status) this.res.status(404); } catch (e) { }
+        return "";
+    }
+    var savedLayout = this.layout;
+    this.layout = null;
+    this.blocks = {};
+    this.stack = [];
+    var html = this._capture({ full: full }, data);
+    this.layout = savedLayout;
+    return html;
+};
 %>

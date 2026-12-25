@@ -34,11 +34,11 @@ var Captcha = (function () {
         return out;
     }
 
-    /* 取当前码；不存在则生成 */
-    function generate() {
+    /* 取当前码；不存在则生成。force 为真时忽略已有码，强制生成新码（刷新场景） */
+    function generate(force) {
         var c = cfg();
         var code = FA_Session(c.sessionKey);
-        if (!code) {
+        if ((!code) || force) {
             code = randomCode(c.length);
             FA_Session(c.sessionKey, code);
         }
@@ -57,10 +57,11 @@ var Captcha = (function () {
 
     function _rand(min, max) { return min + Math.random() * (max - min); }
 
-    /* 输出 SVG 图片：粗体文本逐字符渲染，保证可读；叠加轻量干扰线 / 点 */
+    /* 输出 SVG 图片：粗体文本逐字符渲染，保证可读；叠加轻量干扰线 / 点
+       每次刷新强制生成新码（force=true），避免只换颜色不换码 */
     function image() {
         var c = cfg();
-        var code = generate();
+        var code = generate(true);
         var W = Security.intSafe(c.width) || 120;
         var H = Security.intSafe(c.height) || 40;
         var palette = ["#2c3e50", "#c0392b", "#2980b9", "#27ae60", "#8e44ad", "#d35400"];

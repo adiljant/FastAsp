@@ -167,19 +167,32 @@ FastController.prototype.validate = function (name, data) {
     return new Validator(rules, data || this.req.all(), options);
 };
 
-/* 统一提示页（对齐 FastPHP renderResult）：页面模式展示 msg，url 存在时 3 秒后自动跳转 */
+/* 统一提示页（对齐 FastPHP renderResult）：通过视图引擎渲染 core/tpl/jump.tpl，
+   页面模式展示 msg，url 存在时按 delay 秒自动跳转 */
 FastController.prototype.jump = function (status, msg, url, code) {
-    var title = status === 0 ? "操作成功" : "提示";
-    var msgHtml = Security.htmlEncode(String(msg || ""));
-    var urlHtml = url ? Security.htmlEncode(String(url)) : "";
-    var head = urlHtml ? "<meta http-equiv='refresh' content='3;url=" + urlHtml + "'>" : "";
-    var link = urlHtml
-        ? "<p><a href='" + urlHtml + "'>如果没有自动跳转，请点击这里</a></p>"
-        : "<p><a href='javascript:history.back()'>返回上一页</a></p>";
-    this.res.status(code || 200);
-    this.res.write("<!DOCTYPE html><html><head><meta charset='utf-8'>" + head +
-        "<title>" + title + "</title></head><body style='font-family:-apple-system,sans-serif;text-align:center;padding:80px 20px;color:#333;'>" +
-        "<h2>" + msgHtml + "</h2>" + link + "</body></html>");
+    var ok = (status === 0);
+    var data = {
+        ok: ok,
+        msg: String(msg || (ok ? "操作成功" : "提示")),
+        url: url ? String(url) : "",
+        delay: 3,
+        code: code || 200,
+        version: (typeof FastAsp !== "undefined" && FastAsp.version) ? FastAsp.version : ""
+    };
+    this.res.status(data.code);
+    var html = this.view ? this.view.renderFile("core/tpl/jump.tpl", data) : "";
+    if (html === "") {
+        /* 视图不可用时回退到内联兜底页，保证提示不丢失 */
+        var urlHtml = data.url ? Security.htmlEncode(data.url) : "";
+        var head = urlHtml ? "<meta http-equiv='refresh' content='3;url=" + urlHtml + "'>" : "";
+        html = "<!DOCTYPE html><html><head><meta charset='utf-8'>" + head +
+            "<title>" + Security.htmlEncode(data.msg) + "</title></head><body style='font-family:sans-serif;text-align:center;padding:80px 20px'>" +
+            "<h2>" + Security.htmlEncode(data.msg) + "</h2>" +
+            (urlHtml ? "<p><a href='" + urlHtml + "'>如果没有自动跳转，请点击这里</a></p>"
+                     : "<p><a href='javascript:history.back()'>返回上一页</a></p>") +
+            "</body></html>";
+    }
+    this.res.write(html);
     this.res.end();
 };
 

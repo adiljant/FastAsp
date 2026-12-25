@@ -446,7 +446,7 @@ Log.debug(dump(this.req.all()));
 
 ### jump(status, msg, url?, code?)
 
-统一提示页（对齐 FastPHP `renderResult`）：页面模式展示 `msg`，传了 `url` 则 3 秒后自动跳转并给出链接；`status` 为 `0` 表示成功。
+统一提示页（对齐 FastPHP `renderResult`）：页面模式展示 `msg`，传了 `url` 则 3 秒后自动跳转并给出倒计时与"立即前往"按钮；`status` 为 `0` 表示成功。页面由框架级模板 `core/tpl/jump.tpl` 经视图引擎 `renderFile()` 渲染（不套应用布局），样式与文案可直接改该模板定制；视图不可用时回退到内联兜底页。
 
 ### success(msg, url?)
 

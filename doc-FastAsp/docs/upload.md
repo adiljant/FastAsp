@@ -13,6 +13,19 @@ slug: /upload
 - 检测到 multipart 请求时，框架**自动解析**上传内容，无需手动调用 `parse()`；
 - 解析结果：普通字段在 `uploader.fields`，文件项在 `uploader.files`。
 
+### 字节保真读取（IIS 兼容）
+
+部分 IIS / JScript 宿主不提供 `VBArray`，`Request.BinaryRead` 返回的 SAFEARRAY 无法直接转 JS 数组。框架的解析流程因此设计为：
+
+1. `Request.BinaryRead(TotalBytes)` 读入二进制主流（`Adodb.Stream`）；
+2. 主流 `CopyTo` 到临时流，临时流切 `Type=2`（文本）、`Charset="iso-8859-1"` 后 `ReadText()`——**逐字节保真**拿到整包文本（每字符低 8 位即原字节），用于 boundary 扫描与字段定位；
+3. 文件内容仍从二进制主流按范围 `CopyTo` 落盘，保证二进制文件（图片等）逐字节一致。
+
+:::note 顺序与内存
+- multipart 请求必须**先 BinaryRead 再访问 Form 集合**，否则触发 ASP 0206；框架已自动处理，自定义代码不要提前读 `Request.Form`；
+- 整包会读入内存做 boundary 扫描，建议 `maxSize` 控制在 2Mb 量级；大文件场景请调小限制或改用分片方案。
+:::
+
 ## 视图表单
 
 ```asp

@@ -68,10 +68,19 @@ var id = Security.intSafe(this.req.param("id"));
 | 方法 | 说明 |
 | --- | --- |
 | `token()` | 取 / 生成 CSRF Token（存 Session） |
-| `field()` | 输出隐藏域 HTML |
+| `field()` | 输出隐藏域 HTML（字段名 `_csrf`） |
 | `checkCsrf(tokenValue)` | 校验提交的 Token 是否一致 |
+| `resetToken()` | 销毁旧令牌并生成新令牌；**登录成功后调用，防会话固定** |
 
-表单中输出：
+### 写操作自动校验（中间件）
+
+`security.csrf` 开启（默认）时，框架对 **POST / PUT / PATCH / DELETE** 请求在动作执行前自动校验：
+
+1. Access 启用且 `access.token: true`：优先按当前 `控制器/动作` 校验隔离令牌；
+2. 否则校验全局令牌 `req.param("_csrf")`；
+3. 失败直接返回 **403 JSON** `{ code: 403, msg: "CSRF 校验失败，请刷新页面重试" }`，动作不执行。
+
+因此所有写表单必须输出隐藏域，AJAX 写请求必须携带令牌：
 
 ```asp
 <form method="post" action="<%= U("Index/submit") %>">
@@ -79,7 +88,14 @@ var id = Security.intSafe(this.req.param("id"));
 </form>
 ```
 
-控制器校验（关键写操作建议）：
+```js
+/* AJAX：请求头或表单字段携带令牌 */
+var token = Security.token();
+```
+
+关闭自动校验（如纯 Token 鉴权的 API 应用）：`security: { csrf: false }`。
+
+### 控制器内手动校验（补充场景）
 
 ```js
 if (!Security.checkCsrf(this.req.post("_csrf"))) {
@@ -89,6 +105,18 @@ if (!Security.checkCsrf(this.req.post("_csrf"))) {
 ```
 
 > 需要按动作隔离、带有效期、一次性消费的令牌，使用 [权限控制 Access](./access) 的 `token() / checkToken()`；表单也可直接在验证器里配 `csrf` 规则自动校验（见 [表单验证](./validation)）。
+
+### 登录与会话固定
+
+登录成功后重置令牌，避免攻击者预先种入的会话 / 令牌被复用：
+
+```js
+if (Hash.password_verify(pwd, stored)) {
+    FA_Session("AdminLogin", "1");
+    Security.resetToken();   // 重置 CSRF 令牌
+    this.redirect(this.router.buildUrl("Index/index"));
+}
+```
 
 ## 密码哈希（Hash）
 
@@ -139,6 +167,12 @@ var sign = md5(salt + plain);
 
 > 经典 ASP 环境无法使用 PHP 的 bcrypt / argon2，本模块以 MD5 加盐多轮派生作为可落地替代；安全要求极高的站点，建议在可扩展层接入更强的系统 / COM 加密组件。MD5 本身仅用于摘要、缓存键、签名等场景，**口令不要直接存裸 MD5**。
 
+## 动作黑名单与 URL 拦截
+
+- **动作黑名单**：基类方法（`session / cookie / cache / redirect / display / json / success / error / assign / model / config / beforeAction` 等）、`_` 前缀名、`constructor / prototype / toString` 等原型成员一律不能作为路由动作调用，命中返回 **404**。这杜绝了 `?a=redirect&id=http://evil.com` 这类借基类方法做开放重定向、`?a=session` 探测会话的攻击面；
+- **URL 拦截**：仓库 `web.config` 用 URL Rewrite 把 `core / apps / extensions / tests` 源码目录、`public/data|logs|cache|session` 运行时数据、`.mdb / .log / .ini` 等敏感扩展名统一转发到 `deny.asp` 返回 404，并下发安全响应头（nosniff / SAMEORIGIN / Referrer-Policy 等），详见 [路由](./routing#仓库自带-webconfig安全拦截--前缀分发)；
+- **可信代理**：`req.ip()` 仅在 `security.trustedProxies` 命中时信任转发头，防伪造 IP 绕过限流与 IP 白名单，见 [Request](./request#ip-与可信代理)。
+
 ## 安全清单
 
 FastAsp 提供的是**基础防护**，上线前仍需自查：
@@ -147,6 +181,11 @@ FastAsp 提供的是**基础防护**，上线前仍需自查：
 - [ ] 数值参数使用 `intSafe` / `req.int()`；
 - [ ] SQL 字符串值经过 `escape`，不拼接未过滤输入；
 - [ ] 上传限制扩展名、大小，目录不可执行脚本；
-- [ ] 关键写操作校验 CSRF Token；
-- [ ] 密码使用哈希存储，不明文比较；
-- [ ] 关闭调试模式（`debug: false`），避免错误信息泄露。
+- [ ] 所有写表单带 `Sec.field()` / `tokenField()` 隐藏域，AJAX 携带令牌；
+- [ ] 密码使用哈希存储（`password_hash`），不明文比较；登录后 `resetToken()`；
+- [ ] 关闭调试模式（`debug: false`），避免错误信息泄露；
+- [ ] 部署仓库 `web.config`（URL Rewrite 拦截 + 安全响应头），确认源码 / 数据目录外部访问为 404；
+- [ ] 公网部署开启 `throttle`，登录等敏感接口另加 `FastThrottle.check`；
+- [ ] 有反向代理时正确配置 `security.trustedProxies`；
+- [ ] 对 Cookie 安全属性有要求或多机部署时，会话切换 `session.driver: "file"`；
+- [ ] 更换后台演示账号口令（`adminAuth`），生产改为用户模型校验。

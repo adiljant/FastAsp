@@ -94,7 +94,7 @@ database: { type: "OTHER", connstr: "Provider=...;Data Source=..." }
 | SQLITE | 双引号 `"field"` | `LIMIT offset, n` |
 | OTHER | 自定义连接串 | 由驱动决定 |
 
-> **Access 分页边界**：Jet/ACE SQL 不支持 `LIMIT ... OFFSET ...`，构造器对 Access 不发分页子句，列表返回全部匹配行；大数据量请用键集分页（`WHERE id > 上一页末位`）或在控制器层切片。
+> **Access 分页实现**：Jet/ACE SQL 不支持 `LIMIT ... OFFSET ...`，构造器用 **TOP + 嵌套子查询** 实现偏移分页：内层 `SELECT TOP offset+limit ... ORDER BY ...`，外层 `SELECT TOP limit * FROM (内层) AS __fq_sub`。`page(page, listRows)` 在 Access 上可正常翻页；注意外层不重复排序，排序依赖内层 ORDER BY。超大偏移量时子查询成本升高，大数据量建议键集分页（`WHERE id > 上一页末位`）。
 >
 > **自增 ID**：SQLITE 取 `last_insert_rowid()`，MYSQL 取 `LAST_INSERT_ID()`，MSSQL 取 `SCOPE_IDENTITY()`，其他库取 `@@IDENTITY`。
 

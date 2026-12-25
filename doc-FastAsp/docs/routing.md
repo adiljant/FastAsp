@@ -14,7 +14,7 @@ FastAsp 支持两种入口组织方式：**单入口多应用**（一个入口�
 站点根目录的统一入口，Web 页面请求都进入同一个脚本：
 
 ```asp
-<%-- index.asp --%>
+<% // index.asp %>
 <%@Language="JScript" CodePage="65001"%>
 <!--#include file="core/Bootstrap.asp"-->
 <script language="jscript" runat="server">
@@ -42,7 +42,7 @@ FastAsp.run({ entry: "index" });
 面向后台、接口等不同端单独建入口脚本，通过 `run({ app, entry })` 固定绑定应用：
 
 ```asp
-<%-- admin.asp：后台入口，固定绑定 admin 应用 --%>
+<% // admin.asp：后台入口，固定绑定 admin 应用 %>
 <%@Language="JScript" CodePage="65001"%>
 <!--#include file="core/Bootstrap.asp"-->
 <script language="jscript" runat="server">
@@ -51,7 +51,7 @@ FastAsp.run({ app: "admin", entry: "admin" });
 ```
 
 ```asp
-<%-- api.asp：接口入口，固定绑定 api 应用 --%>
+<% // api.asp：接口入口，固定绑定 api 应用 %>
 <%@Language="JScript" CodePage="65001"%>
 <!--#include file="core/Bootstrap.asp"-->
 <script language="jscript" runat="server">
@@ -99,6 +99,10 @@ FastAsp.run({ app: "member", entry: "member" });
 - 生成结果始终为站点绝对路径，不会产出相对路径，多级 PATH_INFO 下也不会把入口段、控制器段叠加重复。
 
 > 固定绑定应用后，路由解析也不会再被路径首段切换到其它应用；需要一个入口同时跑多个应用时，不要传 `app`，由路径首段识别。
+
+:::warning 入口注释必须用 JScript 语法
+`<%-- --%>` 是 **VBScript** 的注释写法，JScript 入口不支持，会导致编译失败、全站 500。`<% %>` 块内注释一律用 `//` 或 `/* */`；入口文件顶部说明也可用 HTML 注释 `<!-- ... -->`。
+:::
 
 ## 路由配置文件
 
@@ -361,6 +365,23 @@ routeMap: { "article/detail/:id": "Article/show" }
 - 多入口隐藏时，`admin` / `api` 前缀与应用段保持一致；若关闭了 `appPrefix`，前缀规则需相应调整；
 - 若所有端都走统一 `index.asp` 前端控制器（由路径首段识别应用），用上面单条 `FastAspFrontController` 规则即可，无需拆分入口。
 
+### 仓库自带 web.config：安全拦截 + 前缀分发
+
+仓库根目录的 `web.config` 已包含完整规则，按从上到下顺序：
+
+| 规则 | 作用 |
+| --- | --- |
+| `BlockSource` | `^/(core\|apps\|extensions\|tests)` 源码目录请求 → 转发 `deny.asp` |
+| `BlockRuntime` | `^/public/(data\|logs\|cache\|session)` 运行时数据目录 → 转发 `deny.asp` |
+| `BlockSensitive` | `.mdb / .ldb / .db / .sqlite / .log / .ini / .ascx / .cs / .vb` 敏感扩展名 → 转发 `deny.asp` |
+| `FastAspAdmin` / `FastAspApi` / `FastAspHome` | 按前缀分发到 `admin.asp` / `api.asp` / `index.asp` |
+
+`deny.asp` 是独立落地页（不依赖框架），统一返回 **404**，不泄露资源是否存在。`web.config` 同时通过 `httpProtocol` 下发安全响应头：`X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`、`Referrer-Policy: strict-origin-when-cross-origin`、`X-XSS-Protection: 1; mode=block`。
+
+:::note 为什么不用 Request Filtering
+部分 IIS 环境未安装 Request Filtering 模块，`<requestFiltering>` / `<denyUrls>` 配置节会直接触发 **500.19**。仓库方案改用 URL Rewrite 拦截，兼容性更好；若你的 IIS 已装 Request Filtering，也可自行叠加 `requestFiltering` 规则做双保险。
+:::
+
 ### IIS：404 转发（无 URL Rewrite 模块）
 
 未安装 URL Rewrite 模块时，可利用 IIS 自定义 404 错误做前端控制器转发：
@@ -455,7 +476,8 @@ RouteConfig = {
 ### `buildUrl(path, params)` 规则
 
 - `path` 为 `控制器/动作`；
-- 反向命中路由后，命名参数替换占位段；未命中时路径段未填满，参数依次拼进路径段，超出部分作为查询串；
+- 反向命中路由后，命名参数替换占位段；未命中时路径段未填满（少于 4 段），参数依次拼进路径段，超出部分作为查询串；
+- **`page` / `p` 分页参数始终进查询串**（无论是否命中路由），不会被当作路径段，保证 `?page=N` 分页链接稳定；
 - 自动带上当前应用段；入口固定绑定应用（`fixedApp`）时省略应用段；`hideEntry: false` 时附带入口脚本名，`true` 时省略；
 - 生成结果为**站点绝对路径**（以 `/` 开头，如 `/index.asp/home/article/detail/4.html`），不会被浏览器按当前目录叠加；子目录部署时在配置 `baseUrl`（如 `/subdir`）即可；
 - 配置 `appPrefix: false` 可关闭 URL 中的应用段。

@@ -26,7 +26,7 @@ git clone https://github.com/adiljant/FastAsp.git
   <a className="button button--secondary button--lg" href="https://github.com/adiljant/FastAsp">浏览 GitHub 仓库</a>
 </div>
 
-> 包内顶层为 `FastAsp/` 源码目录（核心 + home / admin / api 示例应用），已排除运行时数据库、缓存、日志、会话与上传文件；本地静态包随 `main` 分支快照更新，正式版本以 [Releases](https://github.com/adiljant/FastAsp/releases) 为准。
+> 包内顶层为 `FastAsp/` 源码目录（核心 + home / admin / api 示例应用 + `web.config` 重写与安全拦截规则 + `deny.asp` + `tests/` 测试脚本），已排除运行时数据库、缓存、日志、会话与上传文件；本地静态包随 `main` 分支快照更新，正式版本以 [Releases](https://github.com/adiljant/FastAsp/releases) 为准。
 
 ### 仓库目录说明
 

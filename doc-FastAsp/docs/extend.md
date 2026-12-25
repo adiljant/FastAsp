@@ -114,13 +114,16 @@ demo.currentApp();        // "home"
 | `FastAsp` | 框架容器：`config / request / response / router / view / db / model() / modules` |
 | `F` | 工具函数集（字符串、类型、路径、FSO、日期、随机数等） |
 | `Security` | HTML 转义、XSS 清洗、SQL 转义、CSRF |
+| `Hash` | MD5 摘要与加盐口令哈希 |
 | `Json` | JSON 编解码 |
-| `Cache` | 文件缓存读写 |
+| `Cache` | 文件 / 内存缓存读写 |
 | `Log` | 文件日志 |
 | `FA_Session` / `FA_Cookie` | Session / Cookie 读写 |
 | `Captcha` | 验证码校验 |
-| `FastModel / FastDb / FastQuery / FastCollection` | 模型与查询构造器 |
+| `FastModel / FastDb / FastQuery / FastCollection` | 模型与查询构造器、数据集 |
+| `FastAccess` | 权限组件 |
 | `FastThrottle` | 限流器 |
+| `FastDate / FastFile / FastStr / FastArr` | 日期 / 文件 / 字符串 / 数组扩展类 |
 | `Config` | 配置读写助手 |
 
 ## 自定义控制器基类

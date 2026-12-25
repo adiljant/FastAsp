@@ -20,7 +20,7 @@ AppConfig = {
         uid: "uid",                    /* 用户数组里的主键字段 */
         group: "group",                /* 用户数组里的用户组字段 */
         guest: "guest",                /* 未登录时算哪个组 */
-        super: "admin",                /* 超级组，默认拥有全部权限 */
+        superAdmin: "admin",           /* 超级组，默认拥有全部权限 */
 
         groups: {
             guest:  [],
@@ -231,14 +231,18 @@ this.access().checkOwner(row.user_id, "不能编辑他人的文章", "post.edit.
 
 开启 `token: true` 后，令牌存在 Session 里，**按动作名隔离**，不同表单互不干扰；默认一次性消费，有效期 `tokenTtl`。
 
+> **写操作自动校验**：`security.csrf` 开启（默认）时，框架中间件对所有 POST / PUT / PATCH / DELETE 请求自动校验令牌——Access 启用且 `token: true` 时优先按当前 `控制器/动作` 校验隔离令牌，否则回落到全局 `_csrf`（`Security.checkCsrf`）；失败直接返回 **403 JSON**，动作不会执行。因此表单必须带 `tokenField()` 或 `Sec.field()` 隐藏域，AJAX 需携带令牌。
+
 ### 表单
 
 ```asp
 <form method="post" action="<%= U("Article/save") %>">
-    <%= this.access().tokenField("article_save") %>
+    <%= view.access().tokenField("article_save") %>
     ...
 </form>
 ```
+
+> 视图模板内没有 `this`，取权限组件用 `view.access()`；控制器内才用 `this.access()`。
 
 ### AJAX 取令牌
 

@@ -19,9 +19,11 @@ slug: /configuration
 | `session` | 会话驱动（native/file）、落盘目录、SID Cookie、有效期 |
 | `cookie` | Cookie 配置 |
 | `captcha` | 验证码位数、尺寸、字符集、Session 键 |
-| `security` | XSS、CSRF 开关 |
+| `security` | XSS、CSRF 开关、可信代理名单 |
+| `throttle` | 全局 / 按 IP 限流（固定窗口） |
 | `log` | 日志开关、驱动、目录、级别阈值、文件命名 |
 | `access` | 登录态、用户组、权限规则、CSRF 令牌、IP 黑白名单（见 [权限控制](./access)） |
+| `adminAuth` | 后台演示账号（用户名 + 口令加盐哈希，仅 admin 应用使用） |
 
 ## 应用配置示例
 
@@ -96,11 +98,13 @@ AppConfig = {
 
 | 应用 | 定位 | 视图布局 | 缓存前缀 | 关键差异 |
 | --- | --- | --- | --- | --- |
-| `home` | 前台门户 | 开启 `layout` | `fa_home_` | 图片上传、表单 CSRF 开启、Access 默认关闭 |
-| `admin` | 后台管理 | 开启 `layout` | `fa_admin_` | 短 TTL、上传收紧到图片/文档、令牌与内网 IP 白名单预留、Access 按需打开 |
+| `home` | 前台门户 | 开启 `layout` | `fa_home_` | 图片上传、表单 CSRF 开启、Access 默认关闭、限流默认关闭 |
+| `admin` | 后台管理 | 开启 `layout` | `fa_admin_` | 短 TTL、上传收紧到图片/文档、Access 开启（配置 groups，`db: ""`）、`adminAuth` 演示账号（口令加盐哈希） |
 | `api` | 接口 JSON | 关闭（`layout: ""`） | `fa_api_` | 纯 JSON、关闭表单 CSRF、令牌可复用、短 TTL 数据缓存 |
 
 三份配置均覆盖 `route / database / view / upload / cache / session / cookie / captcha / security / log / access` 全分组，可直接对照修改。
+
+> **应用配置可覆盖的分组白名单**：`database / view / upload / cache / session / cookie / captcha / security / log / access / throttle / adminAuth`。白名单外的分组键会被忽略（防止应用配置意外覆盖核心行为）；新增自定义分组时需同步维护 `core/Bootstrap.asp` 的 `mergeConfig` 白名单。
 
 ## 路由配置项
 
@@ -186,6 +190,9 @@ log: {
 | `appPrefix` | `true` | 生成 URL 时是否带上应用段 |
 | `appDir` | `apps` | 应用目录 |
 | `viewDir` | `Views` | 视图目录 |
+| `baseUrl` | `""` | URL 生成前缀，子目录部署填 `"/subdir"`，根站留空 |
+| `fixedApp` | `false` | 入口固定绑定应用（`run({app})` 自动置位），生成 URL 不重复应用段 |
+| `hideEntry` | `false` | 生成 URL 隐藏入口脚本名，依赖服务器重写分发 |
 
 ## 数据库配置项
 
@@ -219,8 +226,42 @@ log: {
 | 分组 | 键 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `security` | `xss` | `true` | XSS 清洗开关 |
-| `security` | `csrf` | `true` | CSRF 校验开关 |
-| `cookie` | — | `{}` | Cookie 默认选项预留（`expires/path/domain/secure/httponly` 在调用时传入） |
+| `security` | `csrf` | `true` | 写操作（POST/PUT/PATCH/DELETE）CSRF 中间件开关；失败返回 403 JSON |
+| `security` | `trustedProxies` | `[]` | 可信代理 IP 名单（精确 / 通配 / CIDR）；命中才信任 `X-Forwarded-For` 等转发头，见 [Request.ip()](./request#ip-与可信代理) |
+| `cookie` | — | `{}` | Cookie 默认选项预留；调用时传 `expires/path/domain/secure/httponly/samesite`，默认 `HttpOnly + SameSite=Lax`，HTTPS 自动 `Secure` |
+
+## 限流 throttle 分组
+
+固定窗口限流，基于缓存计数（`FastThrottle`），启用后由框架中间件自动执行，超限返回 **429 JSON**：
+
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `enabled` | `false` | 限流总开关 |
+| `globalMax` | `120` | 全站每窗口最大请求数（所有请求合计） |
+| `window` | `60` | 窗口长度（秒） |
+| `ipMax` | `600` | 单 IP 每窗口最大请求数 |
+
+```js
+throttle: { enabled: true, globalMax: 120, window: 60, ipMax: 600 }
+```
+
+执行顺序：全局限流 → Access IP 黑白名单 → 写操作 CSRF → 按 IP 限流 → 控制器动作。登录、提交等敏感接口还可在控制器内用 `FastThrottle.check(key, max, windowSec)` 做更细粒度限流（见 [控制器](./controller#限流throttle)）。
+
+> 示例工程默认关闭限流（`enabled: false`）；公网部署建议开启，并按业务调整阈值。计数存缓存，多机部署时各机器独立计数。
+
+## 后台演示账号 adminAuth
+
+仅 admin 应用使用的内置演示账号配置，口令以**加盐哈希**存储（`Hash.password_hash` 产出），登录时 `Hash.password_verify` 恒定时间比对：
+
+```js
+/* apps/admin/Conf/Config.asp */
+adminAuth: {
+    user: "admin",
+    passHash: "$fa$<盐>$<摘要>"    // 由 Hash.password_hash("口令") 生成
+}
+```
+
+> 演示账号为 `admin / 123456`，仅供本地体验；生产环境务必改为用户模型 + 哈希校验，并更换口令。登录成功后框架会 `Security.resetToken()` 重置 CSRF 令牌，防会话固定。
 
 ## Session 配置项
 
@@ -236,7 +277,16 @@ log: {
 session: { driver: "file", path: "public/session", prefix: "", cookie: "FA_SID", expire: 1440 }
 ```
 
-文件型按 SID Cookie 定位会话文件（JSON：`{ expire, data }`），跨请求保持；过期文件在下次读取时清理。选择 `file` 驱动时，会话目录不应被 Web 直接执行脚本；条件允许时建议放到网站根目录之外。
+文件型按 SID Cookie 定位会话文件（JSON：`{ expire, data }`），跨请求保持；过期文件在下次读取时清理。SID 仅接受 8–64 位字母数字（防路径穿越），Cookie 经 `F.writeCookie` 写入（HttpOnly + SameSite=Lax）。选择 `file` 驱动时，会话目录不应被 Web 直接执行脚本；条件允许时建议放到网站根目录之外。
+
+```js
+FA_Session("uid", 12);        // 写
+FA_Session("uid");            // 读
+FA_Session("uid", null);      // 删
+FA_Session.keys();            // 列出当前会话袋全部键
+```
+
+> `native` 驱动使用经典 ASP 内建 Session，IIS 下发的 `ASPSESSIONID` Cookie 不带 HttpOnly / SameSite（宿主限制）；对 Cookie 安全属性有要求或多机部署时，建议切换 `driver: "file"`。
 
 ## 权限 access 分组
 
@@ -245,7 +295,7 @@ session: { driver: "file", path: "public/session", prefix: "", cookie: "FA_SID",
 | `enabled` | `false` | 是否装配 Access 权限组件 |
 | `session` | `FastAspUser` | 登录用户存放的会话键 |
 | `uid` / `group` | `uid` / `group` | 用户对象中的主键、用户组字段名 |
-| `guest` / `super` | `guest` / `admin` | 未登录组、超级组名 |
+| `guest` / `superAdmin` | `guest` / `admin` | 未登录组、超级组名 |
 | `db` | `""` | 用户组表名（拼表前缀）；配了则按组名查库取 `rights`，查不到回落 `groups` |
 | `groups` | `{}` | 组名 → 权限列表（`*` 全放行，`post.*` 前缀通配）；数据库查不到时回落 |
 | `loginUrl` / `denyUrl` | `""` | 未登录 / 无权限页面跳转地址 |

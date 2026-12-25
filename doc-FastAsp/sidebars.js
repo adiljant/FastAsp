@@ -22,13 +22,13 @@ const sidebars = {
     },
     {
       type: 'category',
-      label: '工程',
-      items: ['error-log', 'debug', 'validation', 'cache', 'extend', 'testing'],
+      label: '组件',
+      items: ['validation', 'upload', 'security', 'captcha', 'cache', 'helpers'],
     },
     {
       type: 'category',
-      label: '杂项',
-      items: ['upload', 'security', 'captcha', 'helpers', 'cache', 'multi-app'],
+      label: '工程',
+      items: ['error-log', 'debug', 'extend', 'testing', 'multi-app'],
     },
     {
       type: 'category',

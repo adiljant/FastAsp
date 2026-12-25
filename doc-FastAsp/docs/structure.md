@@ -31,7 +31,10 @@ slug: /structure
 | `File.asp` | 文件系统类 `FastFile`：读写、目录、大小与路径信息 |
 | `Str.asp` | 字符串类 `FastStr`：裁剪、截取、查找、拆分、截断、填充 |
 | `Arr.asp` | 数组类 `FastArr`：键名、去重、合并、切片、取列、过滤、扁平化 |
-| `Captcha.asp` | SVG 验证码 `Captcha` |
+| `Captcha.asp` | SVG 验证码 `Captcha`（骨架线段渲染，无明文字符） |
+| `Hash.asp` | 摘要与口令哈希 `Hash`：MD5、加盐口令哈希 / 恒定时间校验 |
+| `Throttle.asp` | 固定窗口限流器 `FastThrottle`（基于缓存计数） |
+| `Collection.asp` | 数据集 `FastCollection`：链式集合操作 |
 | `Functions.asp` | 全局常用助手函数 |
 | `Error.asp` | 统一异常页与 404 处理 |
 
@@ -74,8 +77,14 @@ FastAsp.run(options)
    ▼
 Router.resolve()  解析 应用 / 控制器 / 动作 / 参数
    ▼
+中间件链（动作执行前）
+   ├─ 全局限流（throttle.enabled，超限 429）
+   ├─ Access IP 黑白名单（access.enabled）
+   ├─ 写操作 CSRF（POST/PUT/PATCH/DELETE，失败 403）
+   └─ 按 IP 限流（throttle.enabled，超限 429）
+   ▼
 加载 Controllers/<Name>Controller.asp，实例化控制器
-   │
+   │  （动作名命中基类黑名单 → 404）
    ├─ ctrl.beforeAction()
    ▼
 ctrl.<动作>(...路由参数)
@@ -102,7 +111,10 @@ ctrl.<动作>(...路由参数)
 | `FastAuthController` | 登录守卫基类（Session 键 + 免登录白名单） |
 | `FastAccess` | 权限组件（登录态 / 用户组 / 权限规则 / CSRF 令牌 / IP 限制），启用后挂 `FastAsp.access` |
 | `FastModel` / `FastDb` / `FastQuery` | 模型基类 / 数据库封装 / 查询构造器 |
+| `FastCollection` | 数据集链式集合 |
 | `FastPager` | 分页助手 |
+| `FastThrottle` | 固定窗口限流器 |
+| `Hash` | MD5 摘要与加盐口令哈希 |
 | `Validator` | 验证类 |
 | `Cache` | 文件缓存助手 |
 | `Captcha` | 验证码助手 |

@@ -32,6 +32,16 @@ IndexController = FastAuthController.extend({
 - 构造变量名：`IndexController`；
 - 路由 `Index` → 该文件；动作 `index` → 同名方法（不区分大小写回落）。
 
+### 动作黑名单
+
+以下名称**不能**作为路由动作调用（命中返回 404），防止借基类方法探测会话、发起开放重定向等攻击：
+
+- 基类方法：`session / cookie / cache / redirect / display / fetch / json / jump / success / error / assign / assignAll / validate / model / collection / paginate / config / isLogin / loginUser / requireLogin / access / auth / checkAuth / checkCaptcha / resolveLayout / beforeAction / appName / controllerName / actionName / routeInfo / checkToken`；
+- `_` 前缀名（如 `_private`）；
+- 原型成员：`constructor / prototype / toString / valueOf / hasOwnProperty` 等。
+
+动作名还须匹配 `^[A-Za-z][A-Za-z0-9_]*$`。业务动作命名避开上述保留名即可。
+
 ## 控制器继承体系
 
 继承链自上而下：
@@ -220,7 +230,7 @@ this.session("AdminLogin", null);
 
 Cookie 读写代理：`cookie(name)` 读取、`cookie(name, value, opts)` 写入、`cookie(name, null)` 删除、`cookie({ n: v, ... }, opts)` 批量写入。
 
-`opts`：`{ expires: 分钟数, path: "/", domain: "", secure: false, httponly: true }`（`expire` 为 `expires` 别名）。
+`opts`：`{ expires: 分钟数, path: "/", domain: "", secure: false, httponly: true, samesite: "Lax" }`（`expire` 为 `expires` 别名；HTTPS 自动 Secure，详见 [Response · Cookie 选项](./response#cookie-选项)）。
 
 ```js
 this.cookie("visit", "1", { expires: 60, path: "/" });
@@ -279,10 +289,18 @@ IndexController = FastAuthController.extend({
 
     login: function () {
         if (this.req.isPost()) {
-            // 校验账号密码（项目中走模型 + 密码哈希）
-            FA_Session("AdminLogin", "1");
-            FA_Session("AdminUser", this.req.post("username"));
-            this.redirect(this.router.buildUrl("Index/index"));
+            /* 口令哈希校验（演示账号读 adminAuth 配置；生产走用户模型） */
+            var auth = this.config("adminAuth") || {};
+            var name = this.req.post("username");
+            if (name === auth.user &&
+                Hash.password_verify(this.req.post("password"), auth.passHash)) {
+                FA_Session("AdminLogin", "1");
+                FA_Session("AdminUser", name);
+                Security.resetToken();   /* 登录后重置 CSRF 令牌，防会话固定 */
+                this.redirect(this.router.buildUrl("Index/index"));
+                return;
+            }
+            this.error("用户名或密码错误");
             return;
         }
         this.display("Index/login");
@@ -359,9 +377,11 @@ if (!FastThrottle.check("login:" + this.req.ip(), 5, 60)) {
 
 | 方法 | 说明 |
 | --- | --- |
-| `FastThrottle.check(key, max, windowSec)` | 当前窗口是否允许通过 |
+| `FastThrottle.check(key, max, windowSec)` | 当前窗口是否允许通过（别名 `allow`） |
 | `FastThrottle.remaining(key, max, windowSec)` | 窗口内剩余可用次数 |
 | `FastThrottle.reset(key)` | 清空计数 |
+
+> 配置 `throttle.enabled: true` 后，框架中间件还会自动执行**全站**与**按 IP** 限流，超限返回 429 JSON，见 [配置 · 限流](./configuration#限流-throttle-分组)。
 
 ### 布局 layout
 

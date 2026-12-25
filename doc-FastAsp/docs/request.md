@@ -13,7 +13,7 @@ slug: /request
 | --- | --- |
 | `get(name, def)` | 读取查询参数 `QueryString`，空值返回 `def` |
 | `post(name, def)` | 读取表单参数 `Form` |
-| `param(name, def)` | 混合取值：优先 POST，其次 GET |
+| `param(name, def)` | 混合取值：优先 POST 表单，其次 JSON 请求体，最后 GET |
 | `input(name, def)` | `param` 别名 |
 | `int(name, def)` | 读取并转为整型（安全转换） |
 | `clean(name, def)` | 读取并做 XSS 清洗 |
@@ -71,7 +71,36 @@ var referer = this.req.server("HTTP_REFERER");
 | `pathInfo()` | PATH_INFO |
 | `referer()` | 来源页 |
 | `userAgent()` | 浏览器标识 |
-| `ip()` | 客户端 IP（优先 `X-Forwarded-For`） |
+| `ip()` | 客户端 IP；仅当 `REMOTE_ADDR` 命中 `security.trustedProxies` 时才信任转发头 |
+
+### ip() 与可信代理
+
+`ip()` 默认返回 `REMOTE_ADDR`。只有直连来源在 `security.trustedProxies` 名单内时，才依次读取 `X-Forwarded-For`（取第一段）、`X-Real-IP`、`Client-IP`，并做格式校验：
+
+```js
+/* apps/<app>/Conf/Config.asp：前置 Nginx / 负载均衡在 127.0.0.1 与 10.0.0.0/8 */
+security: { xss: true, csrf: true, trustedProxies: ["127.0.0.1", "10.0.0.0/8"] }
+```
+
+> 不配置 `trustedProxies` 时转发头一律忽略，客户端无法通过伪造 `X-Forwarded-For` 冒充 IP 绕过限流 / IP 白名单。名单支持精确 IP、通配（`192.168.*`）与 CIDR。
+
+## JSON 请求体
+
+`Content-Type: application/json`（或 `text/json`）的 POST / PUT / PATCH 请求，框架经 `Request.BinaryRead` 读取原始体并用内置 `Json` 解析（递归下降解析器，不使用 `eval`），结果缓存、只读一次：
+
+| 方法 | 说明 |
+| --- | --- |
+| `jsonBody()` | 取解析后的 JSON 对象；非 JSON 请求或解析失败返回 `null` |
+
+`param(name)` 按 **POST 表单 → JSON 体 → GET** 的顺序取值；`all()` 合并 GET + POST 后，用 JSON 体补齐缺失键（`only / except` 基于 `all()`）。`post()` 只读表单 / multipart 字段，不读 JSON 体。因此 API 客户端直接提交 JSON 即可：
+
+```js
+/* POST /api/User/save  Content-Type: application/json  {"name":"tom","age":20} */
+var name = this.req.param("name");   // "tom"
+var body = this.req.jsonBody();      // { name: "tom", age: 20 }
+```
+
+> Classic ASP 的 `Request.Form` 本身不解析 JSON 体；框架在访问 Form 集合之前先完成 BinaryRead，避免 ASP 0206 错误。multipart 上传同理自动解析，见 [上传类](./upload)。
 
 ## 上传文件
 

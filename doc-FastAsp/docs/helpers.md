@@ -187,7 +187,8 @@ var uid = session("uid");           // 读
 session({ uid: 12, name: "阿地江" }); // 批量写
 session("uid", null);               // 删
 
-/* Cookie：opts = { expires, expire, path, domain, secure, httponly } */
+/* Cookie：opts = { expires, expire, path, domain, secure, httponly, samesite }
+   默认 HttpOnly + SameSite=Lax，HTTPS 自动 Secure */
 cookie("visit", "1", { expires: 60, path: "/" });
 cookie({ n1: "v1", n2: "v2" }, { expires: 120 });
 var visit = cookie("visit");
@@ -224,7 +225,6 @@ config({ "debug": false, "cache.ttl": 1800 });  // 批量写
 | `F.upper(s)` / `F.lower(s)` | 大小写转换 |
 | `F.now()` | 当前时间字符串 |
 | `F.getExt(name)` | 取小写扩展名（不含点） |
-| `F.hashCode(s)` | 字符串哈希（缓存文件名用） |
 | `F.format(tpl, ...args)` | 模板填充，`"你好 {0}"` 形式 |
 | `F.extend(dest, src)` | 对象合并，`src` 覆盖 `dest` |
 
@@ -244,12 +244,26 @@ config({ "debug": false, "cache.ttl": 1800 });  // 批量写
 | `F.mapPath(rel)` | 相对路径转物理路径 |
 | `F.joinPath(...)` | 拼接路径段 |
 | `F.fileExists(p)` / `F.dirExists(p)` | 文件 / 目录是否存在 |
-| `F.readFile(p)` / `F.writeFile(p, text)` | 读 / 写文本（Unicode） |
-| `F.appendFile(p, text)` | 追加写入（日志用） |
+| `F.readFile(p)` / `F.writeFile(p, text)` | 读 / 写文本（UTF-8；读取自适应 BOM，写入为无 BOM） |
+| `F.appendFile(p, text)` | 追加写入（UTF-8 无 BOM，日志用） |
+| `F.stripBom(s)` | 去除字符串首部 BOM |
 | `F.createDirRecursive(dir)` | 递归创建目录 |
 | `F.listFiles(dir, ext?)` | 列出目录文件（可按后缀过滤） |
 | `F.parentDir(p)` | 取父目录 |
 | `F.jsStringLiteral(s)` | 转 JS 字符串字面量（模板编译用） |
+
+### 随机、标识与安全工具
+
+| 方法 | 说明 |
+| --- | --- |
+| `F.guid()` | 生成 GUID 风格标识串 |
+| `F.entropyHex(len)` | 随机十六进制串（时间熵 + 随机数） |
+| `F.randomToken(len)` | 随机令牌串（字母数字） |
+| `F.hashCode(s)` | 双 32 位字符串哈希（缓存文件名等） |
+| `F.ipMatch(ip, pattern)` | IP 匹配：精确 / 通配 `192.168.*` / CIDR `10.0.0.0/8` |
+| `F.ipInList(ip, list)` | IP 是否命中名单（任一项匹配） |
+| `F.bytesOf(v)` | 字符串按 UTF-8 转字节数组（不依赖 VBArray） |
+| `F.writeCookie(name, value, opts)` | 经 Set-Cookie 头写 Cookie：默认 HttpOnly + SameSite=Lax，HTTPS 自动 Secure，`None` 强制 Secure；头已发送时回退对象模型 |
 
 ### 校验与安全对照
 

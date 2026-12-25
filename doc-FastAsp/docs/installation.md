@@ -15,7 +15,10 @@ slug: /installation
 - 已在「Windows 功能」中开启 **ASP（Active Server Pages）**；
 - IIS 站点 / 应用程序池允许 **JScript** 脚本；
 - 站点启用**父路径**（Enable Parent Paths）；
-- 全站编码统一 UTF-8。
+- 全站编码统一 UTF-8；
+- 使用仓库自带 `web.config`（美化 URL + 安全拦截）需安装 **IIS URL Rewrite** 模块；未安装时裸入口 URL（`/index.asp/...`）仍可用，详见[路由](./routing#美化-url-重写)。
+
+> 框架不依赖 Request Filtering 模块与 VBArray：安全拦截用 URL Rewrite 实现，上传用字节保真文本读取，兼容精简安装的 IIS。环境差异排查见[调试 · IIS 环境特有错误](./debug#iis-环境特有错误)。
 
 ## 部署步骤
 
@@ -39,11 +42,16 @@ slug: /installation
 ```
 FastAsp/
 ├── index.asp / admin.asp / api.asp / captcha.asp   # 入口
+├── default.asp                      # 默认文档回退入口
+├── deny.asp                         # URL Rewrite 拦截落地页（统一 404）
+├── web.config                       # IIS 重写规则 + 安全拦截 + 安全响应头
 ├── core/                            # 框架核心（一般不修改）
+├── extensions/                      # 框架级扩展模块（自动加载）
 ├── apps/                            # 多应用目录
 │   ├── home/
 │   ├── admin/
 │   └── api/
+├── tests/                           # 冒烟 / 压测 / 数据库对比脚本
 └── public/
     ├── uploads/                     # 上传目录
     ├── data/                        # 数据库文件
@@ -54,13 +62,13 @@ FastAsp/
 
 ## 验证安装
 
-访问 `index.asp`，看到 FastAsp 首页即安装成功；访问 `api.asp/api/Index/index` 应返回 JSON：
+访问 `index.asp`，看到 FastAsp 首页即安装成功；访问 `api.asp/api/Index/index`（或启用重写后的 `/api/Index/index`）应返回 JSON：
 
 ```json
 {
   "code": 1,
   "msg": "ok",
-  "data": { "name": "FastAsp", "version": "1.2.0" }
+  "data": { "name": "FastAsp", "version": "1.3.0" }
 }
 ```
 

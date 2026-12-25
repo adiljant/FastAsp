@@ -98,6 +98,8 @@ var rows = this.model("User")
 
 支持操作符：`= <> != > >= < <= LIKE IN NOT IN`。字符串值自动转义，数值 / 布尔按原样拼接。
 
+> **数字字符串的 quoting 规则**：无前导零的整数字符串（如 `"123"`、`"-7"`、`"0"`）按数值输出，避免 Access 自动编号（COUNTER）列与文本比较报 -3030 类型不匹配；`"01234"` 这类邮编 / 工号保留前导零，按字符串转义输出。
+
 ## 写入操作
 
 | 方法 | 说明 |
@@ -254,5 +256,7 @@ var pager = this.paginate(total, 10);
 this.assign("list", list);
 this.assign("pager", pager.render());
 ```
+
+`page(page, listRows)` 内部换算 offset：MySQL / SQLite 用 `LIMIT offset, n`；Access / MSSQL 用 `TOP n`，带偏移时用嵌套子查询（内层 `TOP offset+n` + ORDER BY，外层 `TOP n`），详见 [数据库 · 方言适配](./database#方言适配)。
 
 分页助手 `paginate()` 详见 [控制器](./controller)。

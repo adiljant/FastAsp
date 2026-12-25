@@ -5,7 +5,7 @@ slug: /cache
 
 # 缓存
 
-FastAsp 内置文件缓存，落盘到 `public/cache/`，支持 TTL（秒），供模型查询与控制器复用。
+FastAsp 内置双驱动缓存：**file 文件型**（默认，落盘到 `public/cache/`，跨请求复用）与 **memory 内存型**（当前进程内键值，适合限流计数、短时接口缓存），支持 TTL（秒），供模型查询与控制器复用。
 
 ## 缓存配置
 
@@ -14,12 +14,15 @@ FastAsp 内置文件缓存，落盘到 `public/cache/`，支持 TTL（秒），�
 ```js
 AppConfig = {
     cache: {
-        path: "public/cache",   // 缓存目录
+        driver: "file",         // file 文件型（默认）/ memory 内存型
+        path: "public/cache",   // 文件型缓存目录
         prefix: "fa_",          // 缓存文件前缀
         ttl: 3600               // 默认有效期（秒）
     }
 };
 ```
+
+> 限流器 `FastThrottle` 的计数也走缓存；多机部署时文件型缓存不共享，限流 / 会话建议按机器独立评估。
 
 ## Cache API
 
@@ -30,13 +33,14 @@ AppConfig = {
 | `set(key, data, ttl)` | 写入缓存；`ttl` 省略用默认值，`0` 表示不过期 |
 | `get(key, def)` | 读取缓存；不存在或过期返回 `def` |
 | `has(key)` | 是否存在有效缓存 |
-| `delete(key)` | 删除指定缓存 |
+| `del(key)` | 删除指定缓存 |
 | `clear()` | 清空缓存目录下全部缓存文件 |
 
 ```js
 Cache.set("home:banners", banners, 600);
 var banners = Cache.get("home:banners", []);
 if (!Cache.has("home:banners")) { /* 重建 */ }
+Cache.del("home:banners");
 Cache.clear();
 ```
 

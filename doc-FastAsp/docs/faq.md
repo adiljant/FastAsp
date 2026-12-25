@@ -15,7 +15,7 @@ JScript 语法与 JavaScript 同源，老 ASP 开发者学会后向前端、Node
 
 ## 支持哪些数据库？
 
-模型层通过 ADO 连接 ACCESS、MSSQL、MYSQL，也可填自定义连接串（`type: "OTHER"`）。MySQL 需服务器安装对应 ODBC 驱动。
+模型层通过 ADO 连接 ACCESS、SQLITE、MSSQL、MYSQL，也可填自定义连接串（`type: "OTHER"`）。MySQL 需服务器安装对应 ODBC 驱动。
 
 ## 模板里能不能用 ES6+ 语法？
 
@@ -40,7 +40,24 @@ JScript 语法与 JavaScript 同源，老 ASP 开发者学会后向前端、Node
 - 表单必须加 `enctype="multipart/form-data"`；
 - 确认请求头 `Content-Type` 为 `multipart/form-data`；
 - 检查 `allowExt` 是否包含对应扩展名；
-- 大小限制 `maxSize / maxFileSize` 是否过小。
+- 大小限制 `maxSize / maxFileSize` 是否过小；
+- 自定义代码不要在框架解析前访问 `Request.Form`（会触发 ASP 0206，导致 BinaryRead 不可用）。
+
+## POST 提交一律返回 403？
+
+写操作 CSRF 中间件拦截：表单缺 `_csrf` 隐藏域（视图里输出 `<%= Sec.field() %>`），或令牌过期 / 会话丢失。纯 Token 鉴权的 API 应用可配 `security: { csrf: false }` 关闭，见 [安全组件](./security)。
+
+## 上传报“缺少 VBArray”？
+
+部分 IIS / JScript 宿主不提供 `VBArray`。框架上传已改用 iso-8859-1 字节保真文本读取，不依赖 VBArray；自行扩展时也不要使用 `new VBArray(...)`，见 [上传类](./upload#字节保真读取iis-兼容)。
+
+## web.config 放上去就 500.19？
+
+多为 IIS 未安装 Request Filtering 模块却配置了 `<requestFiltering>` 节。仓库自带 `web.config` 已改用 URL Rewrite 拦截，不依赖该模块；若仍报错，确认已安装 **URL Rewrite** 模块，见 [调试](./debug#iis-环境特有错误)。
+
+## 会话 Cookie 没有 HttpOnly / SameSite？
+
+框架自身写入的 Cookie（`FA_Cookie` / 文件会话 SID）默认带 `HttpOnly; SameSite=Lax`。但 `session.driver: "native"` 时 IIS 内建会话下发的 `ASPSESSIONID` 由宿主控制，不带这些属性；有要求时切换 `session.driver: "file"`，或在 IIS / 反向代理层统一补属性。
 
 ## 为什么不做包管理 / 模板引擎高级语法？
 
@@ -83,7 +100,7 @@ JScript 语法与 JavaScript 同源，老 ASP 开发者学会后向前端、Node
 | 能力 | 现状与替代方式 |
 | --- | --- |
 | 命令行控制台 | ASP 由 IIS 请求驱动，无 CLI 宿主；定时任务用系统计划任务调用 URL 或独立 `.asp` |
-| 全局中间件栈 | 仅有控制器 `beforeAction` 前置钩子，无后置 / 管道式中间件 |
+| 全局中间件栈 | 内置请求级中间件链（全局限流 → IP 黑白名单 → 写操作 CSRF → 按 IP 限流）+ 控制器 `beforeAction` 前置钩子；无后置 / 管道式中间件 |
 | 依赖注入容器 / 门面 | 无容器，模型经 `FastAsp.model(name)` 工厂获取 |
 | 数据库迁移工具 | 无迁移命令，表结构变更手工维护 |
 | 多语言包机制 | 无语言包；多语言在视图模板内自行处理 |
@@ -99,4 +116,4 @@ JScript 语法与 JavaScript 同源，老 ASP 开发者学会后向前端、Node
 | --- | --- |
 | 1.1.0 | 单入口多应用、查询构造器、分页、日志、Request/Response/上传/验证基础能力 |
 | 1.2.0 | ThinkPHP 分组配置、文件缓存、SVG 验证码、请求类型判断、控制器助手、布局覆盖、助手函数、完善文档 |
-| 1.3.0 | FastPHP 风格布局/区块/片段、登录守卫、限流、模型关联、数据集 Collection、提示页跳转 |
+| 1.3.0 | FastPHP 风格布局/区块/片段、登录守卫、限流、模型关联、数据集 Collection、提示页跳转；安全加固（写操作 CSRF 中间件、口令加盐哈希登录、Cookie HttpOnly/SameSite、上传字节保真、动作黑名单、URL Rewrite 安全拦截）；真机 IIS 冒烟 21/21 与 4200 请求压测通过 |

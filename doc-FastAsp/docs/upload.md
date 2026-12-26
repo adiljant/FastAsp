@@ -88,6 +88,11 @@ submit: function () {
 | `newName` | 指定文件名（不含扩展名） |
 | `overwrite` | 是否覆盖 |
 | `randomName` | 是否随机命名 |
+| `imageConvert` | 图片格式转换：`"jpg"` / `"jfif"`。对 JPEG 族（jpg/jpeg/jfif）在落盘后做字节级互转并同步修正扩展名；非 JPEG 文件忽略，转换失败回退保留原始字节 |
+
+:::note `.jfif` 白名单放行
+`.jfif` 本质是带 JFIF 段的 JPEG，与 jpg/jpeg 字节兼容。当 `allowExt` 含 `jpg` 或 `jpeg` 时，`.jfif` 文件会被一并放行。
+:::
 
 ## 文件项属性
 
@@ -102,6 +107,8 @@ submit: function () {
 | `saved` | 是否已保存 |
 | `savedPath` | 物理保存路径 |
 | `savedUrl` | 可访问相对路径 |
+| `savedExt` | 保存后的实际扩展名 |
+| `converted` | 经 `imageConvert` 转换后的目标格式（未转换无此属性） |
 
 ## 常用 API
 
@@ -119,4 +126,23 @@ submit: function () {
 - 严格配置 `allowExt`，不要上传可执行脚本；
 - 上传目录禁止执行脚本权限；
 - 文件随机命名，避免原始文件名覆盖与路径穿越；
-- 图片建议二次校验真实类型（如重新编码）。
+- 图片建议二次校验真实类型（如用 `FastImage.detect()` 识别文件头，或重新编码）。
+
+## 图片格式工具 FastImage
+
+框架内置 `FastImage` 类（`core/Image.asp`），通过文件头 magic bytes 识别真实格式，并提供 JPEG 族（jpg/jfif）的字节级互转，不依赖 GDI+：
+
+| 方法 | 说明 |
+| --- | --- |
+| `detect(path)` | 识别真实格式，返回 `{ext, mime, kind, jfif}` |
+| `isJfif(path)` | 是否为 JFIF |
+| `isJpeg(path)` | 是否为 JPEG 族 |
+| `convert(src, dst, target)` | `target` 为 `"jpg"`/`"jfif"`，字节级互转 |
+| `toJfif(src, dst)` / `toJpg(src, dst)` | `convert` 的快捷方式 |
+
+```js
+var d = FastImage.detect("public/uploads/a.jpg"); // { ext:"jfif", mime:"image/jpeg", kind:"jfif", jfif:true }
+FastImage.convert("public/uploads/a.jpg", "public/uploads/a.jfif", "jfif");
+```
+
+支持识别 jpg、jfif、png、gif、webp、bmp、ico。JFIF 是带 JFIF APP0 段的 JPEG，与普通 jpg 字节兼容，互转在字节层面完成、无需重编码。

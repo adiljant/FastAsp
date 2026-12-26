@@ -54,9 +54,9 @@ var rows = this.model("User")
 | `field(cols)` | 指定查询字段，如 `"id, name"` |
 | `where(...)` | 添加 AND 条件（四种写法见下） |
 | `whereOr(...)` | 添加 OR 条件 |
-| `whereRaw(sql)` | 原始 WHERE 片段（受信字符串，不转义） |
-| `order(expr)` | 排序，如 `"id DESC, name ASC"` |
-| `group(expr)` | GROUP BY |
+| `whereRaw(sql)` | 原始 WHERE 片段（**受信字符串，不转义、不做参数化**，严禁拼接用户输入） |
+| `order(expr)` | 排序，如 `"id DESC, name ASC"`（受信表达式，勿拼接用户输入） |
+| `group(expr)` | GROUP BY（受信表达式） |
 | `having(expr)` | HAVING |
 | `join(table, on, type)` | 联表，如 `join("role r", "r.id=user.role_id", "LEFT")` |
 | `alias(a)` | 表别名 |
@@ -257,6 +257,6 @@ this.assign("list", list);
 this.assign("pager", pager.render());
 ```
 
-`page(page, listRows)` 内部换算 offset：MySQL / SQLite 用 `LIMIT offset, n`；Access / MSSQL 用 `TOP n`，带偏移时用嵌套子查询（内层 `TOP offset+n` + ORDER BY，外层 `TOP n`），详见 [数据库 · 方言适配](./database#方言适配)。
+`page(page, listRows)` 内部换算 offset：MySQL / SQLite 用 `LIMIT offset, n`；Access / MSSQL 第 1 页用 `TOP n`，带偏移时用主键 `NOT IN (SELECT TOP offset id ... ORDER BY 原序)` 跳过前 offset 行（未显式 `order()` 时以主键兜底；offset 越界返回空页），详见 [数据库 · 方言适配](./database#方言适配)。
 
 分页助手 `paginate()` 详见 [控制器](./controller)。

@@ -20,15 +20,22 @@ function FastRouter(config, request) {
     };
 }
 
-/* 取原始路径（优先 PATH_INFO，其次重写头，再回退 REQUEST_URI / 404 转发） */
+/* 取原始路径（优先 PATH_INFO，其次服务端重写头，再回退 REQUEST_URI / 404 转发）。
+   安全：客户端可伪造的 X-Rewrite-URL 请求头不再无条件采信（会被用来绕过入口脚本绑定）；
+   仅当配置 route.trustRewriteHeader=true（明确有可信前置重写组件时）才读取。 */
 FastRouter.prototype._rawPath = function () {
     var sn = this.req.server("SCRIPT_NAME");
     var path = this.req.pathInfo();
     /* 内部重写后 PATH_INFO 可能只等于入口脚本名（无附加路径），此时视为空路径 */
     if (path && path !== "/" && path !== sn) return path;
 
-    var rewrite = this.req.server("HTTP_X_REWRITE_URL");
-    if (rewrite) return rewrite;
+    if (this.cfg && this.cfg.trustRewriteHeader) {
+        var rewrite = this.req.server("HTTP_X_REWRITE_URL");
+        if (rewrite) return rewrite;
+    }
+    /* IIS 自身写入的原始 URL（UNENCODED_URL 是服务端变量，客户端请求头无法伪造） */
+    var orig = this.req.server("UNENCODED_URL");
+    if (orig && orig.charAt(0) === "/" && sn && orig.indexOf(sn) !== 0) return orig;
 
     /* IIS 内部重写（无 PATH_INFO、未下发重写头）：REQUEST_URI 通常保留原始美化路径。
        若 REQUEST_URI 直接以当前入口脚本 SCRIPT_NAME 开头，说明是裸入口 / 查询参数直访，
@@ -123,9 +130,10 @@ FastRouter.prototype.resolve = function () {
     if (queryC) r.controller = this._cleanName(queryC, this.cfg.defaultController);
     if (queryA) r.action = this._cleanName(queryA, this.cfg.defaultAction);
 
-    /* 剩余段作为动作参数 */
+    /* 剩余段作为动作参数（先做 URL 解码，UTF-8 中文参数不再乱码；%2F 已被拆成多段，不支持） */
     var used = (segs.length >= 1 ? 1 : 0) + (segs.length >= 2 ? 1 : 0);
-    r.args = segs.slice(used);
+    r.args = [];
+    for (var ai = used; ai < segs.length; ai++) r.args.push(this._decodeSeg(segs[ai]));
     /* 查询模式兜底：无段式参数时，把主键查询串（默认 id）作为首个动作参数，
        使 ?c=Article&a=show&id=1 这类请求能绑定到 show(id) 形参。 */
     if (!r.args.length) {
@@ -136,6 +144,13 @@ FastRouter.prototype.resolve = function () {
     r.segments = segs;
 
     return r;
+};
+
+/* 路径段 URL 解码（decodeURIComponent 失败时按原样返回，避免非法编码抛错） */
+FastRouter.prototype._decodeSeg = function (seg) {
+    seg = String(seg);
+    if (seg.indexOf("%") < 0) return seg;
+    try { return decodeURIComponent(seg.replace(/\+/g, "%20")); } catch (e) { return seg; }
 };
 
 /* 剥离末尾 URL 后缀（.html/.htm/.json/.xml...） */

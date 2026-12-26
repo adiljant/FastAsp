@@ -53,6 +53,8 @@ Log.debug("当前参数：" + Json.stringify(this.req.all()));
 - 确认 `assign` 的键名与模板中裸变量 / `viewData.键名` 一致；
 - 视图把合法标识符键名编译为局部变量（`var 键 = __data["键"]`），裸变量可直接解析；也可用 `viewData.xxx`、`$.xxx`；
 - 键名含 `-`、空格、中文等非标识符字符时，只能用 `viewData["键名"]` 读取。
+- 模板语法错误：`debug: true` 输出 `<!-- 模板编译错误[...] -->` 注释；`debug: false` 输出空内容并写 `Log.error`，不暴露行号与错误号。
+- Ajax / JSON 请求的未捕获异常返回 **500** + `{"code":0,"msg":"服务器内部错误"}`（debug 时带位置与详情）。
 
 ### 中文乱码
 

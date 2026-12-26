@@ -58,7 +58,7 @@ AppConfig = {
         height: 40,                                 // 图片高度
         charset: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
         sessionKey: "FastAspCaptcha",               // Session 键名
-        expire: 600                                 // 预留（秒）
+        expire: 600                                 // 有效期（秒），超时校验不通过
     }
 };
 ```

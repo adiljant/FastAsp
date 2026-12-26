@@ -233,7 +233,7 @@ config({ "debug": false, "cache.ttl": 1800 });  // 批量写
 | 方法 | 说明 |
 | --- | --- |
 | `F.randomStr(len)` | 随机数字字母串 |
-| `F.randomNum(len)` | 随机数字串 |
+| `F.randomNum(len)` | 随机数字串（走 GUID 熵池 + 拒绝采样，非 `Math.random`） |
 | `F.sizeToBytes(v)` | `"2Mb"` / `"512kb"` 换算为字节 |
 | `F.formatDate(d, fmt?)` | 日期格式化，默认 `yyyy-MM-dd HH:mm:ss` |
 
@@ -241,11 +241,12 @@ config({ "debug": false, "cache.ttl": 1800 });  // 批量写
 
 | 方法 | 说明 |
 | --- | --- |
-| `F.mapPath(rel)` | 相对路径转物理路径 |
+| `F.mapPath(rel)` | 相对路径转物理路径；拒绝含 `..` 段的相对路径（抛错，防越界） |
+| `F.normalizePath(p)` | 规范化物理路径（折叠 `..`/`.`、统一斜杠、转小写），用于根目录边界比对 |
 | `F.joinPath(...)` | 拼接路径段 |
 | `F.fileExists(p)` / `F.dirExists(p)` | 文件 / 目录是否存在 |
 | `F.readFile(p)` / `F.writeFile(p, text)` | 读 / 写文本（UTF-8；读取自适应 BOM，写入为无 BOM） |
-| `F.appendFile(p, text)` | 追加写入（UTF-8 无 BOM，日志用） |
+| `F.appendFile(p, text)` | 追加写入（真追加，UTF-8 无 BOM，不整文件重写；日志用） |
 | `F.stripBom(s)` | 去除字符串首部 BOM |
 | `F.createDirRecursive(dir)` | 递归创建目录 |
 | `F.listFiles(dir, ext?)` | 列出目录文件（可按后缀过滤） |

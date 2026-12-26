@@ -164,14 +164,9 @@ var Hash = (function () {
         return _md5Rstr2Hex(_md5Binl2Rstr(_md5Core(_md5Rstr2Binl(raw), raw.length * 8)));
     }
 
-    /* 生成随机盐（默认 16 位字母数字） */
+    /* 生成随机盐（默认 16 位字母数字）：走 F.randomToken 的 GUID 熵池 + 拒绝采样 */
     function randomSalt(len) {
-        var chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-        var n = len || 16, out = "", i;
-        for (i = 0; i < n; i++) {
-            out += chars.charAt(Math.floor(Math.random() * chars.length));
-        }
-        return out;
+        return F.randomToken(len || 16);
     }
 
     /* 派生摘要：两轮 MD5，盐 + 明文混合 */

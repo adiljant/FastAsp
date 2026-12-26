@@ -59,7 +59,7 @@ FastResponse.prototype.json = function (data, code) {
 
 FastResponse.prototype.redirect = function (url) {
     if (this._ended) return;
-    var u = String(url === null || url === undefined ? "" : url).replace(/[\r\n]/g, "").replace(/[\r\n]/g, "");
+    var u = String(url === null || url === undefined ? "" : url).replace(/[\r\n]/g, "");
     if (u === "") return;
     Response.Redirect(u);
     this._ended = true;
@@ -69,15 +69,22 @@ FastResponse.prototype.cookie = function (name, value, opts) {
     FA_Cookie(name, value, opts);
 };
 
-/* 文件下载：路径限制在站点根内，文件名做 RFC 5987 编码并过滤头注入字符 */
+/* 文件下载：路径限制在站点根内（规范化后比对），文件名做 RFC 5987 编码并过滤头注入字符 */
 FastResponse.prototype.download = function (filePath, suggestName) {
     if (this._ended) return;
-    var physical = F.mapPath(filePath);
+    var physical;
+    try { physical = F.mapPath(filePath); } catch (eMap) {
+        this.status(403);
+        this.write("Forbidden");
+        this.end();
+        return;
+    }
     var root = F.getRoot();
     if (root) {
-        var rootLower = root.toLowerCase().replace(/[\\\/]+$/g, "");
-        var physLower = physical.toLowerCase();
-        if (physLower !== rootLower && physLower.indexOf(rootLower + "\\") !== 0 && physLower.indexOf(rootLower + "/") !== 0) {
+        /* 规范化（折叠 .. / .、统一斜杠、转小写）后再比对，避免 "E:\aspweb\..\x" 前缀误判 */
+        var rootNorm = F.normalizePath(root).replace(/\\+$/g, "");
+        var physNorm = F.normalizePath(physical);
+        if (physNorm !== rootNorm && physNorm.indexOf(rootNorm + "\\") !== 0) {
             this.status(403);
             this.write("Forbidden");
             this.end();

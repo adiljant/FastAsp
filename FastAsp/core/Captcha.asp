@@ -26,31 +26,46 @@ var Captcha = (function () {
         }, c || {});
     }
 
+    /* 码值生成：走 F.randomFromCharset（GUID 熵池 + 拒绝采样），避免 Math.random 可预测 */
     function randomCode(len) {
-        var set = cfg().charset, out = "", i;
-        for (i = 0; i < len; i++) {
-            out += set.charAt(Math.floor(Math.random() * set.length));
-        }
-        return out;
+        return F.randomFromCharset(len, cfg().charset);
     }
 
-    /* 取当前码；不存在则生成。force 为真时忽略已有码，强制生成新码（刷新场景） */
+    /* Session 里存 {code, at(毫秒时间戳)}；兼容旧版纯字符串值 */
+    function loadSaved(key) {
+        var raw = FA_Session(key);
+        if (!raw) return null;
+        raw = String(raw);
+        if (raw.charAt(0) === "{") {
+            try { var o = Json.parse(raw); if (o && o.code) return o; } catch (e) { }
+        }
+        return { code: raw, at: 0 };
+    }
+
+    function expired(c, saved) {
+        var ttl = Security.intSafe(c.expire) * 1000;
+        if (ttl <= 0 || !saved.at) return false;   /* expire<=0 或旧版无时间戳：不判过期 */
+        return (new Date().getTime() - saved.at) > ttl;
+    }
+
+    /* 取当前码；不存在或已过期则生成。force 为真时忽略已有码，强制生成新码（刷新场景） */
     function generate(force) {
         var c = cfg();
-        var code = FA_Session(c.sessionKey);
-        if ((!code) || force) {
+        var saved = loadSaved(c.sessionKey);
+        var code = saved ? saved.code : "";
+        if ((!code) || force || expired(c, saved)) {
             code = randomCode(c.length);
-            FA_Session(c.sessionKey, code);
+            FA_Session(c.sessionKey, Json.stringify({ code: code, at: new Date().getTime() }));
         }
         return code;
     }
 
-    /* 校验（不区分大小写）；校验通过后立即销毁，防止重放 */
+    /* 校验（不区分大小写，校验 captcha.expire 有效期）；无论对错校验后立即销毁，防止重放 */
     function check(input) {
         var c = cfg();
-        var saved = FA_Session(c.sessionKey);
-        if (!saved) return false;
-        var ok = F.lower(String(input || "")) === F.lower(saved);
+        var saved = loadSaved(c.sessionKey);
+        if (!saved || !saved.code) return false;
+        var ok = F.lower(String(input || "")) === F.lower(saved.code) && !expired(c, saved);
         FA_Session(c.sessionKey, null);
         return ok;
     }

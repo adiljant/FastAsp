@@ -20,6 +20,7 @@ var FastError = (function () {
 
         if (isAjax()) {
             var body = { code: 0, msg: debug ? (where + ": " + msg) : "服务器内部错误", data: null };
+            FastAsp.response.status("500 Internal Server Error");
             FastAsp.response.setHeader("Content-Type", "application/json; charset=utf-8");
             FastAsp.response.write(Json.stringify(body));
             FastAsp.response.end();

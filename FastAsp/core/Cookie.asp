@@ -21,14 +21,15 @@ var FA_Cookie = (function () {
 
     function set(name, value, opts) {
         opts = opts || {};
-        /* 统一走 F.writeCookie：支持 SameSite / HTTPS 自动 Secure / HttpOnly */
+        /* 统一走 F.writeCookie：支持 SameSite / HTTPS 自动 Secure / HttpOnly；
+           未显式指定 path/domain/secure/httponly/samesite 时由 writeCookie 读 cookie 分组默认 */
         F.writeCookie(name, value, {
             expires: (opts.expires !== undefined && opts.expires !== null) ? opts.expires : opts.expire,
-            path: opts.path || "/",
-            domain: opts.domain || "",
-            secure: opts.secure === true,
-            httponly: opts.httponly !== false,
-            samesite: opts.samesite || "Lax"
+            path: opts.path,
+            domain: opts.domain,
+            secure: opts.secure,
+            httponly: opts.httponly,
+            samesite: opts.samesite
         });
     }
 

@@ -94,7 +94,13 @@ database: { type: "OTHER", connstr: "Provider=...;Data Source=..." }
 | SQLITE | 双引号 `"field"` | `LIMIT offset, n` |
 | OTHER | 自定义连接串 | 由驱动决定 |
 
-> **Access 分页实现**：Jet/ACE SQL 不支持 `LIMIT ... OFFSET ...`，构造器用 **TOP + 嵌套子查询** 实现偏移分页：内层 `SELECT TOP offset+limit ... ORDER BY ...`，外层 `SELECT TOP limit * FROM (内层) AS __fq_sub`。`page(page, listRows)` 在 Access 上可正常翻页；注意外层不重复排序，排序依赖内层 ORDER BY。超大偏移量时子查询成本升高，大数据量建议键集分页（`WHERE id > 上一页末位`）。
+> **Access 分页实现**：Jet/ACE SQL 不支持 `LIMIT ... OFFSET ...`，构造器按主键 `NOT IN` 跳过前 offset 行：
+> ```sql
+> SELECT TOP size * FROM 表 WHERE 条件 AND id NOT IN (
+>     SELECT TOP offset id FROM 表 WHERE 条件 ORDER BY 原序
+> ) ORDER BY 原序
+> ```
+> 第 1 页（offset=0）为 `SELECT TOP size ... ORDER BY 原序`；未显式 `order()` 时用主键兜底。offset 大于总行数时子查询返回全部主键，外层自然为空页（不会重复末页行）。带 `GROUP BY / HAVING` 或表别名时无法套用该形式，退化为三层嵌套 TOP，且此时**必须显式 `order()`**。超大偏移量时子查询成本升高，大数据量建议键集分页（`WHERE id > 上一页末位`）。
 >
 > **自增 ID**：SQLITE 取 `last_insert_rowid()`，MYSQL 取 `LAST_INSERT_ID()`，MSSQL 取 `SCOPE_IDENTITY()`，其他库取 `@@IDENTITY`。
 
@@ -113,6 +119,6 @@ database: { type: "OTHER", connstr: "Provider=...;Data Source=..." }
 ## 安全约定
 
 - 主键 / 数值条件用 `Security.intSafe()` 转换；
-- 字符串值由构造器自动转义；`whereRaw` 只用于受信片段；
+- 字符串值由构造器自动转义（无参数化查询）；`whereRaw/order/group/having/join` 只用于受信片段，禁止拼接用户输入；
 - 表名、字段名自动包裹，避免关键字冲突；
 - 复杂联表 / 子查询可在模型方法内手写 SQL 并走 `db.query`。

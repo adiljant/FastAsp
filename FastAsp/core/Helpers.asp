@@ -13,11 +13,30 @@ var F = (function () {
     function setRoot(p) { root = p; }
     function getRoot() { return root; }
 
-    /* 相对路径 -> 物理路径；已是绝对路径则原样返回 */
+    /* 规范化物理路径（用于根目录越界比对）：统一反斜杠、折叠 . 与 ..、去尾斜杠、转小写 */
+    function normalizePath(p) {
+        p = String(p === null || p === undefined ? "" : p).replace(/\//g, "\\");
+        var prefix = "";
+        var dm = p.match(/^[A-Za-z]:/);
+        if (dm) { prefix = dm[0]; p = p.substring(prefix.length); }
+        var abs = p.charAt(0) === "\\";
+        var parts = p.split("\\"), out = [], i;
+        for (i = 0; i < parts.length; i++) {
+            var seg = parts[i];
+            if (seg === "" || seg === ".") continue;
+            if (seg === "..") { if (out.length) out.pop(); continue; }
+            out.push(seg);
+        }
+        return (prefix + (abs ? "\\" : "") + out.join("\\")).toLowerCase();
+    }
+
+    /* 相对路径 -> 物理路径；已是绝对路径则原样返回。
+       相对路径拒绝包含 ".." 段，防止路径穿越到站点根之外（双保险：download 还会做规范化比对） */
     function mapPath(rel) {
         if (rel === null || rel === undefined) return "";
         rel = String(rel);
         if (/^[A-Za-z]:[\\\/]/.test(rel)) return rel;
+        if (/(^|[\\\/])\.\.([\\\/]|$)/.test(rel)) throw new Error("非法路径: " + rel);
         if (root) {
             var norm = rel.replace(/^[\\\/]+/, "");
             return F.joinPath(root, norm);
@@ -211,11 +230,9 @@ var F = (function () {
         return randomFromCharset(len || 32, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
     }
 
+    /* 随机数字串：走熵池（GUID 池 + 拒绝采样），用于验证码 / 安全相关场景 */
     function randomNum(len) {
-        len = len || 4;
-        var out = "", i;
-        for (i = 0; i < len; i++) out += Math.floor(Math.random() * 10);
-        return out;
+        return randomFromCharset(len || 4, "0123456789");
     }
 
     /* 把 "2Mb" / "512kb" / "1Gb" 换算成字节；纯数字按字节处理 */
@@ -366,22 +383,35 @@ var F = (function () {
         }
     }
 
-    /* 追加写入（日志用）：统一无 BOM UTF-8 */
+    /* Unicode 字符串 -> UTF-8 字节串（每个字符 0~255，供 iso-8859-1 单字节流写出，不带 BOM） */
+    function utf8BytesStr(text) {
+        try { return unescape(encodeURIComponent(String(text))); }
+        catch (e) { return String(text); }
+    }
+
+    /* 追加写入（日志用）：真正追加（Position=Size + CopyTo），UTF-8 无 BOM，不整文件读-改-写 */
     function appendFile(p, text) {
         var fp = mapPath(p);
         createDirRecursive(parentDir(fp));
         text = text === null || text === undefined ? "" : String(text);
         try {
-            var existing = "";
-            if (fso().FileExists(fp)) existing = readFile(p);
             var st = Server.CreateObject("ADODB.Stream");
-            st.Type = 2;
-            st.Charset = "utf-8";
+            st.Type = 1;
             st.Mode = 3;
             st.Open();
-            st.WriteText(existing + text);
-            st.Position = 0;
-            st.Type = 1;
+            if (fso().FileExists(fp)) {
+                st.LoadFromFile(fp);
+                st.Position = st.Size;
+            }
+            var txt = Server.CreateObject("ADODB.Stream");
+            txt.Type = 2;
+            txt.Charset = "iso-8859-1";         /* 单字节一一映射，WriteText 不写 BOM */
+            txt.Open();
+            txt.WriteText(utf8BytesStr(text));
+            txt.Position = 0;
+            txt.Type = 1;
+            txt.CopyTo(st);
+            txt.Close();
             st.SaveToFile(fp, 2);
             st.Close();
             return true;
@@ -445,6 +475,19 @@ var F = (function () {
        - 头已发送时回退 Response.Cookies（无 SameSite），保证不抛错。 */
     function writeCookie(name, value, opts) {
         opts = opts || {};
+        /* 未显式传参时读 cookie 分组默认（path / domain / secure / httponly / samesite） */
+        if (opts.path === undefined || opts.domain === undefined || opts.secure === undefined ||
+            opts.httponly === undefined || opts.samesite === undefined) {
+            var cfgCookie = {};
+            try {
+                if (typeof FastAsp !== "undefined" && FastAsp.config && FastAsp.config.cookie) cfgCookie = FastAsp.config.cookie;
+            } catch (eCfg) { }
+            if (opts.path === undefined && cfgCookie.path) opts.path = cfgCookie.path;
+            if (opts.domain === undefined && cfgCookie.domain) opts.domain = cfgCookie.domain;
+            if (opts.secure === undefined && cfgCookie.secure === true) opts.secure = true;
+            if (opts.httponly === undefined && cfgCookie.httponly === false) opts.httponly = false;
+            if (opts.samesite === undefined && cfgCookie.samesite) opts.samesite = cfgCookie.samesite;
+        }
         var nm = String(name).replace(/[\r\n;=]/g, "");
         var v = String(value == null ? "" : value).replace(/[\r\n;]/g, "");
         var minutes = (opts.expires !== undefined && opts.expires !== null) ? opts.expires : opts.expire;
@@ -487,6 +530,7 @@ var F = (function () {
         setRoot: setRoot,
         getRoot: getRoot,
         mapPath: mapPath,
+        normalizePath: normalizePath,
         joinPath: joinPath,
         isEmpty: isEmpty,
         trim: trim,
@@ -503,6 +547,7 @@ var F = (function () {
         stripBom: stripBom,
         guid: guid,
         entropyHex: entropyHex,
+        randomFromCharset: randomFromCharset,
         randomStr: randomStr,
         randomToken: randomToken,
         ipMatch: ipMatch,

@@ -143,7 +143,7 @@ var FA_Session = (function () {
 
     /* ---------------- 统一入口 ---------------- */
 
-    return function (k, v) {
+    var api = function (k, v) {
         var c = cfg();
         var isFile = c.driver === "file";
 
@@ -170,7 +170,8 @@ var FA_Session = (function () {
         if (isFile) fileSet(k, v); else nativeSet(k, v);
     };
 
-    /* 暴露：列出当前会话袋所有键 */
-    FA_Session.keys = keys;
+    /* 暴露：列出当前会话袋所有键（挂在函数对象上再返回，否则 return 之后不可达） */
+    api.keys = keys;
+    return api;
 })();
 %>

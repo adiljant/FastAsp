@@ -205,9 +205,18 @@ FastRequest.prototype.session = function (key, value) {
     return FA_Session(key, value);
 };
 
-/* 经过 XSS 清洗后的参数（输出到页面时建议配合 e() 转义） */
+/* 经过 XSS 清洗后的参数（输出到页面时建议配合 e() 转义）。
+   security.xss=false 时不做清洗，原样返回——框架不对全部入参自动清洗，
+   反射型 XSS 的主防线是视图里 e() 转义。 */
 FastRequest.prototype.clean = function (name, def) {
-    return Security.xssClean(this.param(name, def));
+    var v = this.param(name, def);
+    try {
+        if (typeof FastAsp !== "undefined" && FastAsp.config) {
+            var sec = FastAsp.config.security || {};
+            if (sec.xss === false) return v;
+        }
+    } catch (e) { }
+    return Security.xssClean(v);
 };
 
 /* ---------------- Cookie / Server / Header ---------------- */

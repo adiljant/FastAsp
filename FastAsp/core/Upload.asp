@@ -292,7 +292,7 @@ FastUploader.prototype.save = function (fieldName, opts) {
         }
 
         var filePath = target + finalName;
-        if (!overwrite) filePath = this._uniquePath(filePath, outExt);
+        if (!overwrite) filePath = this._uniquePath(filePath);
 
         var out = Server.CreateObject("Adodb.Stream");
         out.Type = 1; out.Mode = 3; out.Open();
@@ -335,7 +335,7 @@ FastUploader.prototype.save = function (fieldName, opts) {
     return count;
 };
 
-FastUploader.prototype._uniquePath = function (path, ext) {
+FastUploader.prototype._uniquePath = function (path) {
     var o = Server.CreateObject("Scripting.FileSystemObject");
     if (!o.FileExists(path)) return path;
     var dot = path.lastIndexOf(".");

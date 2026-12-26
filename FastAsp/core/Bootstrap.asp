@@ -76,6 +76,7 @@ var FastAsp = (function () {
         routeMap: {},
         urlSuffix: "",        /* 允许剥离的后缀，逗号分隔；空为 html/htm/shtml/json/xml */
         urlSuffixOut: "",     /* 生成 URL 时追加的后缀，如 ".html" */
+        trustRewriteHeader: false, /* 是否采信客户端 X-Rewrite-URL 头（默认 false，防伪造路由） */
 
         database: {
             type: "ACCESS",
@@ -88,7 +89,7 @@ var FastAsp = (function () {
         view: { layout: null, layoutDir: "", contentName: "__content" },
         upload: {
             savePath: "public/uploads",
-            allowExt: "*",
+            allowExt: "jpg,png,gif,bmp,webp",  /* 默认收紧为图片；需要更多类型请在应用配置显式放开 */
             maxSize: -1,
             maxFileSize: -1,
             charset: "utf-8",
@@ -150,7 +151,7 @@ var FastAsp = (function () {
         }
         /* route 分组 -> 扁平路由键 */
         if (raw.route) {
-            var routeKeys = ["controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut", "hideEntry"];
+            var routeKeys = ["controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut", "hideEntry", "trustRewriteHeader"];
             for (i = 0; i < routeKeys.length; i++) {
                 if (raw.route[routeKeys[i]] !== undefined) cfg[routeKeys[i]] = raw.route[routeKeys[i]];
             }
@@ -163,7 +164,7 @@ var FastAsp = (function () {
         /* 扁平标量覆盖 */
         var scalars = ["debug", "charset", "app", "defaultApp", "defaultController", "defaultAction",
             "multiApp", "appPrefix", "hideEntry", "appDir", "viewDir", "defaultLayout",
-            "controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut"];
+            "controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut", "trustRewriteHeader"];
         for (i = 0; i < scalars.length; i++) {
             var k = scalars[i];
             if (raw[k] !== undefined) cfg[k] = raw[k];
@@ -348,7 +349,9 @@ var FastAsp = (function () {
             if (access && access.cfg.enabled && access.cfg.token) {
                 if (access.checkToken(route.controller + "/" + route.action)) return true;
             }
-            if (Security.checkCsrf(req.param("_csrf"))) return true;
+            /* 表单/查询串 token，或 JSON 写请求常用的 X-CSRF-Token / X-Token 请求头 */
+            var tok = req.param("_csrf") || req.header("X-CSRF-Token") || req.header("X-Token");
+            if (Security.checkCsrf(tok)) return true;
             res.status(403);
             res.json({ code: 403, msg: "CSRF 校验失败，请刷新页面重试", data: null }, 403);
             return false;

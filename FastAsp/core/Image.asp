@@ -35,10 +35,16 @@ var FastImage = (function () {
         return bytes;
     }
 
-    /* 把字节数组写入文件（iso-8859-1 单字节一一映射，二进制保真） */
+    /* 把字节数组写入文件（iso-8859-1 单字节一一映射，二进制保真）。
+       按 8KB 分块 push 再 join，避免大图逐字符 += 导致的 O(n²) 字符串复制。 */
     function _writeBytes(p, bytes) {
-        var s = "", i;
-        for (i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i] & 255);
+        var chunks = [], buf = "", i, n = bytes.length, CHUNK = 8192;
+        for (i = 0; i < n; i++) {
+            buf += String.fromCharCode(bytes[i] & 255);
+            if (buf.length >= CHUNK) { chunks.push(buf); buf = ""; }
+        }
+        if (buf.length) chunks.push(buf);
+        var s = chunks.join("");
         var st = Server.CreateObject("Adodb.Stream");
         st.Type = 2; st.Mode = 3;
         st.Charset = "iso-8859-1";
@@ -133,26 +139,30 @@ var FastImage = (function () {
         return out;
     }
 
-    /* 转换：src -> dst，target ∈ {jpg, jpeg, jfif} */
+    /* 转换：src -> dst，target ∈ {jpg, jpeg, jfif}；任何 IO 异常都收口为 ok:false，不向调用方冒泡 */
     function convert(src, dst, target) {
         var t = String(target || "").toLowerCase();
         if (t === "jpeg") t = "jpg";
-        var bytes = _readBytes(src);
-        var d = detectBytes(bytes);
         if (t !== "jpg" && t !== "jfif") {
             return { ok: false, ext: "", msg: "不支持的目标格式：" + target };
         }
-        if (d.kind !== "jpeg" && !d.jfif) {
-            return { ok: false, ext: "", msg: "源文件不是 JPEG，无法在 jpg/jfif 间转换" };
+        try {
+            var bytes = _readBytes(src);
+            var d = detectBytes(bytes);
+            if (d.kind !== "jpeg" && !d.jfif) {
+                return { ok: false, ext: "", msg: "源文件不是 JPEG，无法在 jpg/jfif 间转换" };
+            }
+            var out;
+            if (t === "jfif") {
+                out = _injectJfif(bytes);
+            } else { /* jpg */
+                out = d.jfif ? _stripJfif(bytes) : bytes;
+            }
+            _writeBytes(dst, out);
+            return { ok: true, ext: t, msg: "已转为 " + t.toUpperCase() };
+        } catch (e) {
+            return { ok: false, ext: "", msg: "转换失败：" + (e && e.description ? e.description : String(e)) };
         }
-        var out;
-        if (t === "jfif") {
-            out = _injectJfif(bytes);
-        } else { /* jpg */
-            out = d.jfif ? _stripJfif(bytes) : bytes;
-        }
-        _writeBytes(dst, out);
-        return { ok: true, ext: t, msg: "已转为 " + t.toUpperCase() };
     }
 
     function toJfif(src, dst) { return convert(src, dst, "jfif"); }

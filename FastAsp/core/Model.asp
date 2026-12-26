@@ -323,8 +323,8 @@ FastQuery.prototype._limitSql = function () {
         if (this._offset > 0) return " LIMIT " + this._offset + "," + this._limit;
         return " LIMIT " + this._limit;
     }
-    /* Access / SQL Server 老式驱动：偏移分页用嵌套子查询
-       外层 SELECT TOP limit，内层 SELECT TOP offset+limit 跳过前 offset 行 */
+    /* Access / SQL Server 老式驱动：最多返回 limit 行；偏移（跳过前 offset 行）
+       由 buildSelect 的嵌套子查询处理。offset<=0（第 1 页）用 TOP 直接截断。 */
     if (this._limit === "" || this._limit <= 0) return "";
     if (this._offset <= 0) return "";
     return ""; /* 偏移在 buildSelect 的子查询中处理 */
@@ -332,7 +332,13 @@ FastQuery.prototype._limitSql = function () {
 
 FastQuery.prototype.buildSelect = function (aggregate) {
     var isMySqlite = this.db._isMysql() || this.db._isSqlite();
-    var top = (!isMySqlite && this._top) ? "TOP " + this._top + " " : "";
+    /* Access / 老式 SQL Server 的第 1 页（offset<=0）也要按 limit 截断：TOP limit */
+    var topNum = "";
+    if (!isMySqlite) {
+        if (this._top) topNum = this._top;
+        else if (this._limit !== "" && this._limit > 0 && this._offset <= 0) topNum = this._limit;
+    }
+    var top = topNum ? "TOP " + topNum + " " : "";
     var select = aggregate || ("SELECT " + top + this._fields);
     var sql = select + " FROM " + this._from();
     var i;
@@ -340,25 +346,59 @@ FastQuery.prototype.buildSelect = function (aggregate) {
     sql += this._whereSql();
     if (this._group) sql += " GROUP BY " + this._group;
     if (this._having) sql += " HAVING " + this._having;
-    if (this._order) sql += " ORDER BY " + this._order;
+    if (aggregate === undefined && this._order) sql += " ORDER BY " + this._order;
 
-    /* Access / 非 MySQL 系且带偏移：用嵌套子查询实现 LIMIT offset,size
-       内层取 TOP offset+limit 行，外层取 TOP limit 行 */
+    /* Access / 非 MySQL 系且带偏移（LIMIT offset,size 模拟）。Access 无 OFFSET 语法，
+       三层嵌套 TOP 在 offset 超过总行数时会重复末尾行，不可靠；改用主键 NOT IN 跳过：
+          SELECT TOP size * FROM ... WHERE ... AND pk NOT IN (
+              SELECT TOP offset pk FROM ... WHERE ... ORDER BY 原序 ) ORDER BY 原序
+       NOT IN 子查询返回全部主键（offset >= 总数）时外层为空，分页越界自然得到空页。
+       条件：无 GROUP BY / HAVING / 表别名（子查询与外表同源，无法区分分组列）；
+       不满足时回退三层嵌套 TOP（要求显式 order()）。 */
     if (!isMySqlite && this._limit !== "" && this._limit > 0 && this._offset > 0) {
+        /* 未显式 order() 时用主键兜底，保证偏移分页确定可重复 */
+        var orderExpr = this._order || (this.pk + " ASC");
+        var baseFrom = " FROM " + this._from();
+        for (i = 0; i < this._joins.length; i++) baseFrom += " " + this._joins[i];
+        var baseWhere = this._whereSql();
+
+        if (!this._group && !this._having && !this._alias && this.pk) {
+            var extraAnd = baseWhere ? (baseWhere + " AND ") : " WHERE ";
+            var sub = "SELECT TOP " + this._offset + " " + this.pk + baseFrom + baseWhere +
+                " ORDER BY " + orderExpr;
+            sql = "SELECT TOP " + this._limit + " " + this._fields + baseFrom + extraAnd +
+                this.pk + " NOT IN (" + sub + ") ORDER BY " + orderExpr;
+            return sql;
+        }
+
         var innerLimit = this._offset + this._limit;
-        var innerSelect = "SELECT TOP " + innerLimit + " " + this._fields +
-            " FROM " + this._from();
-        for (i = 0; i < this._joins.length; i++) innerSelect += " " + this._joins[i];
-        innerSelect += this._whereSql();
-        if (this._group) innerSelect += " GROUP BY " + this._group;
-        if (this._having) innerSelect += " HAVING " + this._having;
-        if (this._order) innerSelect += " ORDER BY " + this._order;
-        sql = "SELECT TOP " + this._limit + " * FROM (" + innerSelect + ") AS __fq_sub";
+        var baseFromG = baseFrom + baseWhere;
+        if (this._group) baseFromG += " GROUP BY " + this._group;
+        if (this._having) baseFromG += " HAVING " + this._having;
+        var innerSelect = "SELECT TOP " + innerLimit + " " + this._fields + baseFromG +
+            " ORDER BY " + orderExpr;
+        var descOrder = reverseOrderExpr(orderExpr);
+        var midSelect = "SELECT TOP " + this._limit + " * FROM (" + innerSelect +
+            ") AS __fq_inner ORDER BY " + descOrder;
+        sql = "SELECT * FROM (" + midSelect + ") AS __fq_sub ORDER BY " + orderExpr;
         return sql;
     }
     sql += this._limitSql();
     return sql;
 };
+
+/* 把 "a ASC, b DESC" 反转为 "a DESC, b ASC"（逐项翻转方向，去空格保持原字段表达式） */
+function reverseOrderExpr(expr) {
+    var parts = String(expr).split(","), out = [], i;
+    for (i = 0; i < parts.length; i++) {
+        var p = F.trim(parts[i]);
+        if (!p) continue;
+        if (/\s+desc$/i.test(p)) out.push(p.replace(/\s+desc$/i, " ASC"));
+        else if (/\s+asc$/i.test(p)) out.push(p.replace(/\s+asc$/i, " DESC"));
+        else out.push(p + " DESC");
+    }
+    return out.join(", ");
+}
 
 /* 缓存：cache(ttl 秒)；写入后如需刷新请自行 Cache.clear() */
 FastQuery.prototype.cache = function (ttl) {

@@ -23,9 +23,9 @@ ArticleController = FastController.extend({
         var list = [], total = 0, fromDb = false;
 
         if (model && FastAsp.db) {
-            list = model.getList(page, rows);
             total = model.countActive();
-            fromDb = !!(list && list.length);
+            fromDb = total > 0;      /* 按总数判定数据源，避免越界页空列表误回退到演示数据 */
+            if (fromDb) list = model.getList(page, rows);
         }
 
         if (!fromDb) {

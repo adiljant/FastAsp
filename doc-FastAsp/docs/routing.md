@@ -175,18 +175,20 @@ RouteConfig = {
 | `urlSuffix` | 字符串 | 允许剥离的 URL 后缀，逗号分隔，默认 `html,htm,shtml,json,xml` |
 | `urlSuffixOut` | 字符串 | 生成 URL 时在最后一段追加的后缀，如 `.html`；留空不追加 |
 | `hideEntry` | 布尔 | 是否隐藏入口脚本名：`false`（默认）生成 URL 带 `.asp` 入口；`true` 去掉入口脚本名，依赖服务器重写分发 |
+| `trustRewriteHeader` | 布尔 | 是否采信客户端 `X-Rewrite-URL` 请求头还原路径，默认 `false`。仅当明确有可信前置重写组件时才开启，否则客户端可伪造该头绕过入口脚本绑定 |
 
 ## 路由解析顺序
 
 框架按以下顺序解析请求路径：
 
 1. **PATH_INFO**：`Request.ServerVariables("PATH_INFO")`（等于入口脚本名、无附加路径时视为空）；
-2. **IIS / 代理重写头**：`HTTP_X_REWRITE_URL`；
+2. **服务端原始 URL**：`UNENCODED_URL`（IIS 服务端变量，客户端无法伪造）；
 3. **REQUEST_URI**：内部重写后 `PATH_INFO` 为空时，回退读取原始请求 `REQUEST_URI`；
+   > 安全加固：客户端请求头 `X-Rewrite-URL` 默认**不采信**（可被伪造用来切入其它应用），确需在可信反代后使用该头时设 `route: { trustRewriteHeader: true }`；
 4. **IIS 404 转发**：查询串为 `404;http://host/path` 形式；
 5. **查询参数**：`?c=控制器&a=动作&g=分组`。
 
-路径先剥离末尾后缀，再按首段识别应用；随后先做 `routeMap` 映射，最后按「控制器 / 动作 / 参数」分发。
+路径先剥离末尾后缀，再按首段识别应用；随后先做 `routeMap` 映射，最后按「控制器 / 动作 / 参数」分发。剩余参数会做一次 `decodeURIComponent` 解码（UTF-8 中文参数可用：`/Probe/cat/%E6%96%B0%E9%97%BB.html` → `新闻`）；`%2F` 会被服务器按路径分隔符拆成多段，不支持作为参数内的斜杠。
 
 ## URL 后缀
 

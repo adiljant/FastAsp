@@ -175,7 +175,7 @@ log: {
 | `width` / `height` | `120 / 40` | 图片尺寸 |
 | `charset` | `ABC...23456789` | 可选字符集 |
 | `sessionKey` | `FastAspCaptcha` | 存码 Session 键 |
-| `expire` | `600` | 预留有效期（秒） |
+| `expire` | `600` | 有效期（秒）：Session 中存 `{code, at}`，超期后 `Captcha.check()` 返回 false；`0` 不判过期 |
 
 ## 应用扁平项
 
@@ -214,7 +214,7 @@ log: {
 | 键 | 默认值 | 说明 |
 | --- | --- | --- |
 | `savePath` | `public/uploads` | 保存目录（自动创建） |
-| `allowExt` | `*` | 允许扩展名，逗号分隔；`*` 不限 |
+| `allowExt` | `jpg,png,gif,bmp,webp` | 允许扩展名，逗号分隔；`*` 不限（默认已收紧为图片集，需要更多类型请在应用配置显式放开） |
 | `maxSize` | `-1` | 上传总大小限制，字节或 `"2Mb"` |
 | `maxFileSize` | `-1` | 单文件大小限制 |
 | `charset` | `utf-8` | 表单文本解码字符集 |
@@ -225,10 +225,10 @@ log: {
 
 | 分组 | 键 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `security` | `xss` | `true` | XSS 清洗开关 |
+| `security` | `xss` | `true` | 控制 `req.clean()` 是否做 `xssClean`（`false` 时原样返回）；框架不自动清洗全部入参，反射型 XSS 防线是视图 `e()` 转义 |
 | `security` | `csrf` | `true` | 写操作（POST/PUT/PATCH/DELETE）CSRF 中间件开关；失败返回 403 JSON |
 | `security` | `trustedProxies` | `[]` | 可信代理 IP 名单（精确 / 通配 / CIDR）；命中才信任 `X-Forwarded-For` 等转发头，见 [Request.ip()](./request#ip-与可信代理) |
-| `cookie` | — | `{}` | Cookie 默认选项预留；调用时传 `expires/path/domain/secure/httponly/samesite`，默认 `HttpOnly + SameSite=Lax`，HTTPS 自动 `Secure` |
+| `cookie` | `path / domain / secure / httponly / samesite` | `{}` | Cookie 默认选项：`FA_Cookie` / `writeCookie` 未显式传这些键时取此分组（如 admin 配 `cookie.path: "/admin"` 生效）；显式传参优先；默认 `HttpOnly + SameSite=Lax`，HTTPS 自动 `Secure` |
 
 ## 限流 throttle 分组
 

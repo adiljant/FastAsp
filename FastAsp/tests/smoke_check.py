@@ -36,6 +36,9 @@ CASES = [
     ("GET", "/apps/home/Conf/Config.asp", 404, None),
     ("GET", "/public/data/fastasp.mdb", 404, None),
     ("GET", "/public/logs/20261226.log", 404, None),
+    # 2026-12-27 修复回归：部署根非发布文件拦截 / 分页翻页
+    ("GET", "/README.md", 404, None),
+    ("GET", "/home/Article/index.html?page=2", 200, "detail/1.html"),
 ]
 
 ok = 0
@@ -62,6 +65,35 @@ for method, path, expect_status, marker in CASES:
         fail += 1
         print("FAIL %-4s %-42s status=%d expect=%d marker=%s body_head=%r" % (
             method, path, code, expect_status, marker_ok, body[:80]))
+
+# 越界分页应返回空列表（P1-2 修复回归：不再重复末页）
+try:
+    with OPENER.open(BASE + "/home/Article/index.html?page=3", timeout=10) as resp:
+        body3 = resp.read().decode("utf-8", "replace")
+        overrun = "detail/" in body3
+except Exception as e:
+    overrun = False
+if overrun:
+    fail += 1
+    print("FAIL GET  /home/Article/index.html?page=3 越界页仍返回数据")
+else:
+    ok += 1
+    print("PASS GET  /home/Article/index.html?page=3 越界页为空")
+
+# 伪造 X-Rewrite-URL 头不得切入其它应用（P2-3 修复回归）
+try:
+    req = urllib.request.Request(BASE + "/", headers={"X-Rewrite-URL": "/home/Article/index.html"})
+    with OPENER.open(req, timeout=10) as resp:
+        body = resp.read().decode("utf-8", "replace")
+        hijacked = "文章列表" in body
+except Exception as e:
+    hijacked = False
+if hijacked:
+    fail += 1
+    print("FAIL HDR  X-Rewrite-URL 伪造切入其它应用仍生效")
+else:
+    ok += 1
+    print("PASS HDR  X-Rewrite-URL 伪造被忽略")
 
 print("\n==== 冒烟结果: PASS=%d FAIL=%d ====" % (ok, fail))
 sys.exit(1 if fail else 0)

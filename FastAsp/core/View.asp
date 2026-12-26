@@ -6,7 +6,7 @@
  *
  * 模板语法：代码块（业务逻辑）、输出表达式（原样输出变量）、
  * 转义输出表达式（e(变量)，HTML 转义防 XSS）；定界符写法见 _compile 内正则
- * 数据通过 $ 或 viewData 读取：$("users") / viewData.users
+ * 数据通过裸变量、$ 对象或 viewData 读取：title / $.users / viewData.users
  * U("article/show", {id:5}) 生成 URL
  *
  * 布局 / 区块 API（模板内通过 view.xxx 调用）：
@@ -113,8 +113,13 @@ FastView.prototype.routeController = function () {
     return this.router ? this.router.route.controller : this.cfg.defaultController;
 };
 
-/* 视图名 -> 文件；找不到再回退 partials/ 目录 */
+/* 视图名 -> 文件；找不到再回退 partials/ 目录。
+   视图名含 ".." 段时 mapPath 会抛错（防路径越界），这里收敛为"未找到" */
 FastView.prototype._locate = function (name) {
+    try { return this._locate0(name); } catch (e) { return null; }
+};
+
+FastView.prototype._locate0 = function (name) {
     var tpl = String(name || "").replace(/^[\\\/]+|[\\\/]+$/g, "");
     if (tpl === "") return null;
     var parts = tpl.split("/");
@@ -135,11 +140,13 @@ FastView.prototype._locate = function (name) {
 
 /* 布局名 -> layouts/<name>.asp，找不到再按普通视图找 */
 FastView.prototype._locateLayout = function (name) {
-    var n = String(name || "").replace(/^[\\\/]+|[\\\/]+$/g, "");
-    if (n === "") return null;
-    var lay = F.joinPath(this.cfg.appDir, this.cfg.app, this.cfg.viewDir, "layouts", n + ".asp");
-    if (F.fileExists(F.mapPath(lay))) return { rel: lay, full: F.mapPath(lay) };
-    return this._locate(n);
+    try {
+        var n = String(name || "").replace(/^[\\\/]+|[\\\/]+$/g, "");
+        if (n === "") return null;
+        var lay = F.joinPath(this.cfg.appDir, this.cfg.app, this.cfg.viewDir, "layouts", n + ".asp");
+        if (F.fileExists(F.mapPath(lay))) return { rel: lay, full: F.mapPath(lay) };
+    } catch (e) { return null; }
+    return this._locate(name);
 };
 
 /* ---------------- 编译与渲染 ---------------- */
@@ -191,10 +198,12 @@ FastView.prototype._capture = function (file, data) {
     var varDecl = "";
     var k;
     for (k in merged) {
-        if (merged.hasOwnProperty(k) && /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(k)) {
+        if (merged.hasOwnProperty(k) && k !== "viewData" && /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(k)) {
             varDecl += "var " + k + " = __data[\"" + k + "\"];\n";
         }
     }
+    /* 文档约定：数据既可用裸变量 / $.key，也可用 viewData.key 读取 */
+    varDecl += "var viewData = __data;\n";
     var bodyWithVars = varDecl + code;
     var fn;
     try {
@@ -205,7 +214,11 @@ FastView.prototype._capture = function (file, data) {
             "array_keys", "array_unique", "is_email", "is_url", "is_mobile", "is_alpha",
             "FastDate", "FastStr", "FastArr", bodyWithVars);
     } catch (ex) {
-        return "<!-- 模板编译错误[" + ex.number.toString(16) + "] line=" + ex.line + " col=" + ex.column + " : " + ex.description + " -->";
+        var detail = "模板编译错误[" + (ex.number !== undefined ? ex.number.toString(16) : "?") +
+            "] line=" + ex.line + " col=" + ex.column + " : " + ex.description;
+        try { Log.error(detail + " @ " + (file.rel || file.full)); } catch (eLog) { }
+        if (this.cfg && this.cfg.debug) return "<!-- " + detail + " -->";
+        return "";
     }
     var urlBuilder = function (p, params) { return self.router ? self.router.buildUrl(p, params) : "#"; };
 

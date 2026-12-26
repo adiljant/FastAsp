@@ -39,7 +39,7 @@ Security.htmlEncode("<script>");
 var safe = Security.xssClean(userBio);
 ```
 
-Request 的 `clean(name)` 方法内部即调用该方法。
+Request 的 `clean(name)` 方法内部即调用该方法；`security.xss: false` 时 `clean()` 不做清洗原样返回。注意框架**不会**自动清洗全部入参，输出到页面的内容一律用 `e()` 转义。
 
 ## SQL 安全
 
@@ -77,7 +77,7 @@ var id = Security.intSafe(this.req.param("id"));
 `security.csrf` 开启（默认）时，框架对 **POST / PUT / PATCH / DELETE** 请求在动作执行前自动校验：
 
 1. Access 启用且 `access.token: true`：优先按当前 `控制器/动作` 校验隔离令牌；
-2. 否则校验全局令牌 `req.param("_csrf")`；
+2. 否则校验全局令牌：`req.param("_csrf")` 或请求头 `X-CSRF-Token` / `X-Token`（**JSON 写请求**用请求头携带）；
 3. 失败直接返回 **403 JSON** `{ code: 403, msg: "CSRF 校验失败，请刷新页面重试" }`，动作不执行。
 
 因此所有写表单必须输出隐藏域，AJAX 写请求必须携带令牌：
@@ -89,8 +89,11 @@ var id = Security.intSafe(this.req.param("id"));
 ```
 
 ```js
-/* AJAX：请求头或表单字段携带令牌 */
+/* AJAX：请求头或表单字段携带令牌（X-CSRF-Token / X-Token 头与 _csrf 字段等价） */
 var token = Security.token();
+
+// fetch / XHR 示例
+// headers: { "X-CSRF-Token": token, "Content-Type": "application/json" }
 ```
 
 关闭自动校验（如纯 Token 鉴权的 API 应用）：`security: { csrf: false }`。
@@ -170,7 +173,10 @@ var sign = md5(salt + plain);
 ## 动作黑名单与 URL 拦截
 
 - **动作黑名单**：基类方法（`session / cookie / cache / redirect / display / json / success / error / assign / model / config / beforeAction` 等）、`_` 前缀名、`constructor / prototype / toString` 等原型成员一律不能作为路由动作调用，命中返回 **404**。这杜绝了 `?a=redirect&id=http://evil.com` 这类借基类方法做开放重定向、`?a=session` 探测会话的攻击面；
-- **URL 拦截**：仓库 `web.config` 用 URL Rewrite 把 `core / apps / extensions / tests` 源码目录、`public/data|logs|cache|session` 运行时数据、`.mdb / .log / .ini` 等敏感扩展名统一转发到 `deny.asp` 返回 404，并下发安全响应头（nosniff / SAMEORIGIN / Referrer-Policy 等），详见 [路由](./routing#仓库自带-webconfig安全拦截--前缀分发)；
+- **URL 拦截**：仓库 `web.config` 用 URL Rewrite 把 `core / apps / extensions / tests` 源码目录、`public/data|logs|cache|session` 运行时数据、`.mdb / .log / .ini` 等敏感扩展名，以及根下 / 站点内的 `.md / .txt / .zip / .py / .json / .bak` 等非发布文件统一转发到 `deny.asp` 返回 404，并下发安全响应头（nosniff / SAMEORIGIN / Referrer-Policy 等），详见 [路由](./routing#仓库自带-webconfig安全拦截--前缀分发)；部署清单应排除 `FRAMEWORK-*.md`、`tests/`、`*.py`；
+- **伪造路由头**：`X-Rewrite-URL` 请求头默认不采信（`route.trustRewriteHeader: false`），仅信任服务端 `UNENCODED_URL` / `REQUEST_URI`；
+- **路径越界**：`F.mapPath` 拒绝 `..` 段，`res.download` 规范化物理路径后做根目录边界比对，越界返回 403；
+- **随机源**：`F.randomToken / randomStr / randomNum / randomFromCharset`、`Hash.randomSalt`、`Captcha` 码值统一走 `Scriptlet.TypeLib` GUID 熵池 + 拒绝采样，不使用 `Math.random`；
 - **可信代理**：`req.ip()` 仅在 `security.trustedProxies` 命中时信任转发头，防伪造 IP 绕过限流与 IP 白名单，见 [Request](./request#ip-与可信代理)。
 
 ## 安全清单

@@ -6,7 +6,7 @@
       "${1:Name}Controller = FastController.extend({",
       "    ${2:index}: function () {",
       "        this.assign(\"title\", \"${3:标题}\");",
-      "        this.display(\"${1:/index}\");",
+      "        this.display(\"${4:Index/index}\");",
       "    }",
       "});"
     ]
@@ -16,9 +16,10 @@
     "description": "继承 FastAuthController 的后台控制器骨架，自带登录守卫",
     "body": [
       "${1:Admin}Controller = FastAuthController.extend({",
-      "    guestActions: [\"login\"],",
+      "    sessionKey: \"${2:AdminLogin}\",",
+      "    guestActions: [\"login\", \"logout\"],",
       "    index: function () {",
-      "        this.display(\"${1:/index}\");",
+      "        this.display(\"${3:Index/index}\");",
       "    }",
       "});"
     ]
@@ -110,11 +111,11 @@
     "body": [
       "<%@Language=\"JScript\" CodePage=\"65001\"%>",
       "<% /* 视图：${1:Index/index}，可用裸变量 / viewData.xxx / $.xxx */ %>",
-      "<h1><%= title %></h1>",
+      "<h1><%= e(title) %></h1>",
       "<% if (list) { %>",
       "    <ul>",
       "    <% for (var i = 0; i < list.length; i++) { %>",
-      "        <li><a href=\"<%= U(\"${2:Article}/show\") %>?id=<%= list[i].id %>\"><%= e(list[i].title) %></a></li>",
+      "        <li><a href=\"<%= U(\"${2:Article}/show\", { id: list[i].id }) %>\"><%= e(list[i].title) %></a></li>",
       "    <% } %>",
       "    </ul>",
       "<% } %>"
@@ -128,8 +129,46 @@
       "    var list = this.model(\"${2:Article}\").where(\"status\", \"=\", 1).order(\"id DESC\").page(1, 10).select();",
       "    this.assign(\"title\", \"${3:标题}\");",
       "    this.assign(\"list\", list);",
-      "    this.display(\"${1:Index/index}\");",
+      "    this.display(\"${4:Index/index}\");",
       "}"
+    ]
+  },
+  "FastAsp 表单 + CSRF": {
+    "prefix": "fasp-form",
+    "description": "带 CSRF 隐藏域的表单骨架（提交地址用 U() 生成，POST 写操作必带令牌）",
+    "body": [
+      "<form method=\"post\" action=\"<%= U(\"${1:Index/submit}\") %>\">",
+      "    <%= Sec.field() %>",
+      "    <p>字段：<input type=\"text\" name=\"${2:name}\" /></p>",
+      "    <p><button type=\"submit\">提交</button></p>",
+      "</form>"
+    ]
+  },
+  "FastAsp AJAX 请求带令牌": {
+    "prefix": "fasp-ajax",
+    "description": "AJAX 写请求示例（X-CSRF-Token 请求头 + JSON 体，服务端 checkWriteCsrf 支持该头）",
+    "body": [
+      "fetch(\"<%= U(\"${1:Index/submit}\") %>\", {",
+      "    method: \"POST\",",
+      "    headers: {",
+      "        \"Content-Type\": \"application/json\",",
+      "        \"X-CSRF-Token\": \"<%= Sec.token() %>\"",
+      "    },",
+      "    body: JSON.stringify(${2:payload})",
+      "}).then(function (r) { return r.json(); }).then(function (res) {",
+      "    console.log(res);",
+      "});"
+    ]
+  },
+  "FastAsp 动作权限规则": {
+    "prefix": "fasp-auth-rules",
+    "description": "控制器内声明 authRules（Access 权限规则：\"*\" 仅需登录 / false 放行 / 权限名 / 数组 / & | 表达式）",
+    "body": [
+      "authRules: {",
+      "    \"*\":      \"*\",           // 默认：所有动作都要登录",
+      "    \"${1:index}\":  false,        // 放行",
+      "    \"${2:edit}\":   \"${3:post.edit}\"  // 需要权限",
+      "},"
     ]
   }
 }

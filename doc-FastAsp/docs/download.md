@@ -44,8 +44,8 @@ git clone https://github.com/adiljant/FastAsp.git
 
 ### 功能
 
-- **语法高亮**：ASP 外壳（`<%@ %>`、`<%= %>`、`<% %>`）、JScript 5.8 关键字、注释、字符串、数值，以及 FastAsp 全局类、框架助手和 MVC 结构；
-- **代码片段**：输入前缀即可生成控制器、模型、验证器、路由、配置、公共模块和入口骨架。
+- **语法高亮**：ASP 外壳（`<%@ %>`、`<%= %>`、`<% %>`）、JScript 5.8 关键字、注释、字符串、数值，以及 FastAsp 全局类、框架助手和 MVC 结构；视图模板中的 HTML 标签与属性按 HTML 规则高亮，属性值或 `<script>` 块内的 `<%= %>` 仍按 ASP 脚本着色，`<script runat="server">` 内的代码按 JScript 高亮；纯脚本 `.asp`（控制器 / 模型 / 路由 / 配置）直接按 JScript 高亮；
+- **代码片段**：输入前缀即可生成控制器、模型、验证器、路由、配置、公共模块、入口、视图模板骨架，以及带 CSRF 令牌的表单 / AJAX 请求和 `authRules` 权限规则。
 
 ### 安装方式
 
@@ -61,7 +61,7 @@ git clone https://github.com/adiljant/FastAsp.git
 ```bash
 npm install
 npx vsce package
-code --install-extension fastasp-0.1.0.vsix
+code --install-extension fastasp-0.3.0.vsix
 ```
 
 扩展源码位置：[`fastasp-vscode/` 目录](https://github.com/adiljant/FastAsp/tree/main/fastasp-vscode)。
@@ -78,6 +78,11 @@ code --install-extension fastasp-0.1.0.vsix
 | `fasp-config` | 应用 `Conf/Config` 配置骨架 |
 | `fasp-common` | `Common/` 或 `extensions/` 的 exports 模块骨架 |
 | `fasp-entry` | 站点根单入口 `.asp` 骨架 |
+| `fasp-view` | 视图模板骨架（裸变量输出 + `e()` 转义 + `U()` 生成链接） |
+| `fasp-action` | 控制器内单个动作（取数 + 分配 + 渲染） |
+| `fasp-form` | 带 `<%= Sec.field() %>` 隐藏域的表单骨架 |
+| `fasp-ajax` | AJAX 写请求示例（`X-CSRF-Token` 请求头 + JSON 体） |
+| `fasp-auth-rules` | 控制器 `authRules` 权限规则映射 |
 
 ### 与旧 Classic ASP 扩展冲突
 

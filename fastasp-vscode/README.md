@@ -8,12 +8,14 @@ FastAsp（Classic ASP + JScript 5.8）框架专用的 VS Code 语言扩展：语
 - **语言关联**：`.asp`、`.asa` 文件识别为 FastAsp 语言。
 - **语法高亮**：
   - ASP 外壳：`<%@ %>`、`<%= %>`、`<% %>` 脚本分隔符；
+  - 纯脚本 `.asp` 文件（控制器 / 模型 / 路由 / 配置，无 `<%` 包裹）：直接按 JScript 规则高亮；
+  - 视图模板 `.asp`：HTML 标签 / 属性 / 内嵌 `<script>` / `<style>` 按 HTML 规则高亮，`<%= %>` / `<% %>` 在正文、属性值（含单双引号）、`<script>` 块内均可识别为 ASP 脚本；`<script runat="server">` 内的代码按 JScript 高亮；
   - JScript 5.8：关键字（`var / function / return / this / new / typeof …`）、注释 `//` 与 `/* */`、单双引号字符串、数值；
-  - FastAsp 全局类：`FastAsp`、`FastController`、`FastAuthController`、`FastModel`、`FastDb`、`FastQuery`、`FastCollection`、`FastRequest`、`FastResponse`、`FastRouter`、`FastView`、`FastUploader`、`FastAccess`、`FastPager`、`FastError`、`Validator`、`Cache`、`Captcha`、`Config`、`Security`、`Json`、`FA_Session`、`FA_Cookie`、`Request`、`Response`、`Server`、`F` 等；
+  - FastAsp 全局类：`FastAsp`、`FastController`、`FastAuthController`、`FastModel`、`FastDb`、`FastQuery`、`FastCollection`、`FastRequest`、`FastResponse`、`FastRouter`、`FastView`、`FastUploader`、`FastAccess`、`FastPager`、`FastError`、`FastImage`、`Validator`、`Cache`、`Captcha`、`Config`、`Security`、`Json`、`FA_Session`、`FA_Cookie`、`Request`、`Response`、`Server`、`F` 等；
   - 框架助手：`session / cookie / config / input / url / e / isset / empty / is_* / trim / explode / implode / md5 / password_hash / password_verify / captcha_check / U / require` 等；
   - MVC 结构：`XxxController = FastController.extend(...)`、`exports.xxx = ...`、`this.<方法>(...)`。
 - **编辑体验**：`{ } ( ) [ ]` 括号自动配对与环绕、注释/括号折叠、`if/for/function/{` 回车自动缩进。
-- **代码片段**：输入前缀即可生成控制器 / 模型 / 验证器 / 路由 / 配置 / 公共模块 / 入口 / 视图模板骨架。
+- **代码片段**：输入前缀即可生成控制器 / 模型 / 验证器 / 路由 / 配置 / 公共模块 / 入口 / 视图模板骨架，以及带 CSRF 令牌的表单与 AJAX 请求、动作权限规则。
 
 ## 代码片段
 
@@ -29,6 +31,9 @@ FastAsp（Classic ASP + JScript 5.8）框架专用的 VS Code 语言扩展：语
 | `fasp-common` | `Common/` 或 `extensions/` 的 exports 模块骨架 |
 | `fasp-entry` | 站点根单入口 `.asp` 骨架 |
 | `fasp-view` | 视图模板骨架（裸变量输出 + `e()` 转义 + `U()` 生成链接） |
+| `fasp-form` | 带 `<%= Sec.field() %>` 隐藏域的表单骨架（POST 写操作必带 CSRF 令牌） |
+| `fasp-ajax` | AJAX 写请求示例（`X-CSRF-Token` 请求头 + JSON 体） |
+| `fasp-auth-rules` | 控制器 `authRules` 权限规则映射（"*" 仅登录 / false 放行 / 权限名） |
 
 ## 安装与试用
 

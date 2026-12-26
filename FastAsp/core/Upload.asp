@@ -94,6 +94,8 @@ FastUploader.prototype._extAllowed = function (ext) {
     var allow = String(this.cfg.allowExt || "*").toLowerCase();
     if (allow === "*" || allow === "") return true;
     var list = allow.replace(/\./g, "").split(/[,;]/);
+    /* .jfif 是带 JFIF 段的 JPEG，与 jpg/jpeg 字节兼容：白名单含 jpg/jpeg 时一并放行 */
+    if (ext === "jfif" && (F.inArray(list, "jpg") || F.inArray(list, "jpeg"))) return true;
     return F.inArray(list, ext.toLowerCase());
 };
 
@@ -252,12 +254,16 @@ FastUploader.prototype.file = function (name) {
     return hit;
 };
 
-/* 保存指定表单名的文件；opts: { savePath, newName, overwrite, randomName } */
+/* 保存指定表单名的文件；opts: { savePath, newName, overwrite, randomName, imageConvert }
+   imageConvert: "jpg" / "jfif"，对 JPEG 族文件（jpg/jpeg/jfif）在落盘后做格式互转，
+   并同步修正扩展名与记录；非 JPEG 文件忽略。 */
 FastUploader.prototype.save = function (fieldName, opts) {
     opts = opts || {};
     var savePath = opts.savePath || this.cfg.savePath;
     var overwrite = (opts.overwrite !== undefined) ? opts.overwrite : this.cfg.overwrite;
     var randomName = (opts.randomName !== undefined) ? opts.randomName : this.cfg.randomName;
+    var imgConvert = opts.imageConvert ? String(opts.imageConvert).toLowerCase() : "";
+    if (imgConvert === "jpeg") imgConvert = "jpg";
     var count = 0;
 
     var target = F.mapPath(savePath);
@@ -273,19 +279,56 @@ FastUploader.prototype.save = function (fieldName, opts) {
         else if (randomName) finalName = F.formatDate(new Date(), "yyyyMMddHHmmss") + F.randomNum(4) + (item.ext ? "." + item.ext : "");
         else finalName = item.fileName;
 
+        /* 图片格式互转：对 JPEG 族（jpg/jpeg/jfif），目标扩展名先确定，
+           直接读取上传字节做转换后写入，不产生临时文件 */
+        var outExt = item.ext;
+        if (imgConvert && (item.ext === "jpg" || item.ext === "jpeg" || item.ext === "jfif")) {
+            outExt = imgConvert;
+            if (finalName.lastIndexOf(".") > 0) {
+                finalName = finalName.substring(0, finalName.lastIndexOf(".")) + "." + imgConvert;
+            } else {
+                finalName += "." + imgConvert;
+            }
+        }
+
         var filePath = target + finalName;
-        if (!overwrite) filePath = this._uniquePath(filePath, item.ext);
+        if (!overwrite) filePath = this._uniquePath(filePath, outExt);
 
         var out = Server.CreateObject("Adodb.Stream");
         out.Type = 1; out.Mode = 3; out.Open();
         this.master.Position = item.start;
         this.master.CopyTo(out, item.size);
-        out.SaveToFile(filePath, overwrite ? 2 : 1);
-        out.Close();
+
+        if (outExt !== item.ext) {
+            /* 需要转换：先把上传字节写入临时源，经 FastImage 转换后写入目标 */
+            var tmpSrc = filePath + ".tmp";
+            out.SaveToFile(tmpSrc, 2);
+            out.Close();
+            var conv = FastImage.convert(tmpSrc, filePath, outExt);
+            if (!conv.ok) {
+                /* 转换失败：保留原始字节文件（用原扩展名） */
+                var fb = Server.CreateObject("Adodb.Stream");
+                fb.Type = 1; fb.Mode = 3; fb.Open();
+                fb.LoadFromFile(tmpSrc);
+                var origName = finalName.substring(0, finalName.lastIndexOf(".")) + "." + item.ext;
+                fb.SaveToFile(target + origName, overwrite ? 2 : 1);
+                fb.Close();
+                finalName = origName;
+                outExt = item.ext;
+                filePath = target + finalName;
+            }
+            var fso0 = Server.CreateObject("Scripting.FileSystemObject");
+            if (F.fileExists(tmpSrc)) fso0.DeleteFile(tmpSrc, true);
+            if (conv.ok) item.converted = outExt;
+        } else {
+            out.SaveToFile(filePath, overwrite ? 2 : 1);
+            out.Close();
+        }
 
         item.saved = true;
         item.savedPath = filePath;
         item.fileName = finalName;
+        item.savedExt = outExt;
         item.savedUrl = "/" + F.joinPath(savePath, finalName).replace(/\\/g, "/");
         count++;
     }

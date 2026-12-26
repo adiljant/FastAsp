@@ -9,6 +9,7 @@
 <!--#include file="Cache.asp"-->
 <!--#include file="Date.asp"-->
 <!--#include file="File.asp"-->
+<!--#include file="Image.asp"-->
 <!--#include file="Str.asp"-->
 <!--#include file="Arr.asp"-->
 <!--#include file="Throttle.asp"-->
@@ -204,7 +205,7 @@ var FastAsp = (function () {
             FastModel: FastModel, FastDb: FastDb, FastQuery: FastQuery,
             FastCollection: FastCollection, FastThrottle: FastThrottle, Config: Config,
             FastAccess: FastAccess, Hash: Hash,
-            FastDate: FastDate, FastFile: FastFile, FastStr: FastStr, FastArr: FastArr
+            FastDate: FastDate, FastFile: FastFile, FastImage: FastImage, FastStr: FastStr, FastArr: FastArr
         };
     }
 
@@ -289,7 +290,7 @@ var FastAsp = (function () {
         var text = F.readFile(rel);
         var fn = new Function(
             "FastAsp", "F", "Security", "Hash", "Validator", "FastController", "FastAuthController", "FastAccess", "FastModel", "FastDb", "FastQuery", "FastCollection",
-            "FastDate", "FastFile", "FastStr", "FastArr",
+            "FastDate", "FastFile", "FastImage", "FastStr", "FastArr",
             "FastPager", "Json", "FA_Session", "FA_Cookie", "Log", "Cache", "Captcha", "FastThrottle", "Config",
             "session", "cookie", "input", "url", "dump",
             "isset", "empty", "is_null", "is_array", "is_object", "is_string", "is_bool",
@@ -301,7 +302,7 @@ var FastAsp = (function () {
             "var " + ctorName + ";\n" + text + "\nreturn " + ctorName + ";"
         );
         return fn(self, F, Security, Hash, Validator, FastController, FastAuthController, FastAccess, FastModel, FastDb, FastQuery, FastCollection,
-            FastDate, FastFile, FastStr, FastArr,
+            FastDate, FastFile, FastImage, FastStr, FastArr,
             FastPager, Json, FA_Session, FA_Cookie, Log, Cache, Captcha, FastThrottle, Config,
             FA_Session, FA_Cookie,
             function (n, d) { return self.request ? self.request.param(n, d) : ""; },

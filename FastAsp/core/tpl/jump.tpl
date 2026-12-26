@@ -36,7 +36,8 @@ body{
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,
     "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   font-size:1rem; line-height:1.5;
-  display:flex; align-items:center; justify-content:center; padding:1.5rem;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:1.25rem; padding:1.5rem;
 }
 /* ---- Bootstrap 卡片 ---- */
 .fa-card{
@@ -96,7 +97,6 @@ body{
   <div class="fa-foot">
     FastAsp<% if (version) { %> <%= e(version) %><% } %> · <a href="https://github.com/adiljant/FastAsp" target="_blank" rel="noopener">github.com/adiljant/FastAsp</a>
   </div>
-</div>
 <% if (url) { %><script type="text/javascript">
 (function(){
   var el = document.getElementById("fa-count"), n = <%= delay %>;

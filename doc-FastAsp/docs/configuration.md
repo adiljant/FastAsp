@@ -119,6 +119,8 @@ AppConfig = {
 | `urlSuffix` | `html,htm,shtml,json,xml` | 允许剥离的后缀，逗号分隔 |
 | `urlSuffixOut` | `""` | 生成 URL 时追加的后缀，如 `.html` |
 | `hideEntry` | `false` | 是否隐藏入口脚本名：`true` 生成 URL 不带 `.asp`，依赖服务器重写分发 |
+| `pageMode` | `query` | 分页地址形态：`query`（`?page=2`）/ `path`（`/index/page/2.html`）/ `dash`（`/index-page-2.html`），详见 [路由 - 分页路由](./routing#分页路由) |
+| `pageKey` | `page` | 路径分页段名（`path` 模式独立段 / `dash` 模式连接符），仅允许字母数字下划线 |
 
 ## 视图配置项
 

@@ -409,6 +409,8 @@ var pager = this.paginate(total, 10);
 this.assign("pager", pager.render());   // 分页 HTML
 ```
 
+分页链接由 `buildUrl()` 生成，默认查询串形态 `?page=2`；在 `route.asp` 中配置 `pageMode: "path"` 后自动变为 `/控制器/动作/page/2.html`，配置 `pageMode: "dash"` 后为 `/控制器/动作-page-2.html`，第 1 页省略页码段。控制器代码无需改动，详见 [路由 - 分页路由](./routing#分页路由)。
+
 Pager 成员：`page / totalPages / total / listRows / prev / next / offset / range(window) / render()`。
 
 ### 日志助手 Log

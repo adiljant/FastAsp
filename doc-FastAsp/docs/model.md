@@ -259,4 +259,4 @@ this.assign("pager", pager.render());
 
 `page(page, listRows)` 内部换算 offset：MySQL / SQLite 用 `LIMIT offset, n`；Access / MSSQL 第 1 页用 `TOP n`，带偏移时用主键 `NOT IN (SELECT TOP offset id ... ORDER BY 原序)` 跳过前 offset 行（未显式 `order()` 时以主键兜底；offset 越界返回空页），详见 [数据库 · 方言适配](./database#方言适配)。
 
-分页助手 `paginate()` 详见 [控制器](./controller)。
+分页助手 `paginate()` 详见 [控制器](./controller)；分页地址形态（`?page=2` / `/index/page/2.html` / `/index-page-2.html`）由路由配置 `pageMode` 控制，详见 [路由 - 分页路由](./routing#分页路由)。

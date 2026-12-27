@@ -76,6 +76,8 @@ var FastAsp = (function () {
         routeMap: {},
         urlSuffix: "",        /* 允许剥离的后缀，逗号分隔；空为 html/htm/shtml/json/xml */
         urlSuffixOut: "",     /* 生成 URL 时追加的后缀，如 ".html" */
+        pageMode: "query",    /* 分页地址形态：query（?page=2）/ path（/index/page/2.html）/ dash（/index-page-2.html） */
+        pageKey: "page",      /* 路径分页段名：path 模式为独立段，dash 模式为 -page- 连接符 */
         trustRewriteHeader: false, /* 是否采信客户端 X-Rewrite-URL 头（默认 false，防伪造路由） */
 
         database: {
@@ -151,7 +153,7 @@ var FastAsp = (function () {
         }
         /* route 分组 -> 扁平路由键 */
         if (raw.route) {
-            var routeKeys = ["controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut", "hideEntry", "trustRewriteHeader"];
+            var routeKeys = ["controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut", "hideEntry", "trustRewriteHeader", "pageMode", "pageKey"];
             for (i = 0; i < routeKeys.length; i++) {
                 if (raw.route[routeKeys[i]] !== undefined) cfg[routeKeys[i]] = raw.route[routeKeys[i]];
             }
@@ -164,7 +166,7 @@ var FastAsp = (function () {
         /* 扁平标量覆盖 */
         var scalars = ["debug", "charset", "app", "defaultApp", "defaultController", "defaultAction",
             "multiApp", "appPrefix", "hideEntry", "appDir", "viewDir", "defaultLayout",
-            "controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut", "trustRewriteHeader"];
+            "controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut", "trustRewriteHeader", "pageMode", "pageKey"];
         for (i = 0; i < scalars.length; i++) {
             var k = scalars[i];
             if (raw[k] !== undefined) cfg[k] = raw[k];

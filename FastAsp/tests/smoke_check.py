@@ -39,6 +39,10 @@ CASES = [
     # 2026-12-27 修复回归：部署根非发布文件拦截 / 分页翻页
     ("GET", "/README.md", 404, None),
     ("GET", "/home/Article/index.html?page=2", 200, "detail/1.html"),
+    # 分页路由（route.pageMode = path）：/控制器/动作/page/N.html，第 1 页省略页码段
+    ("GET", "/home/Article/index/page/2.html", 200, "detail/1.html"),
+    ("GET", "/home/Article/index/page/3.html", 200, None),
+    ("GET", "/home/User/index/page/2.html", 200, None),
 ]
 
 ok = 0
@@ -94,6 +98,34 @@ if hijacked:
 else:
     ok += 1
     print("PASS HDR  X-Rewrite-URL 伪造被忽略")
+
+# 路径分页链接：首页分页条应生成 /home/User/index/page/2.html，第 1 页不带页码段
+try:
+    with OPENER.open(BASE + "/home/User/index.html", timeout=10) as resp:
+        body = resp.read().decode("utf-8", "replace")
+    link_ok = ('/home/User/index/page/2.html' in body) and ('index.html?page=' not in body)
+except Exception as e:
+    link_ok = False
+if link_ok:
+    ok += 1
+    print("PASS GET  /home/User/index.html 分页链接为 /page/2.html 形态")
+else:
+    fail += 1
+    print("FAIL GET  /home/User/index.html 分页链接未按 pageMode=path 生成")
+
+# 路径页码可被查询串覆盖：/page/2.html?page=1 应显示第 1 页数据
+try:
+    with OPENER.open(BASE + "/home/Article/index/page/2.html?page=1", timeout=10) as resp:
+        body = resp.read().decode("utf-8", "replace")
+    override_ok = "detail/12.html" in body
+except Exception as e:
+    override_ok = False
+if override_ok:
+    ok += 1
+    print("PASS GET  /home/Article/index/page/2.html?page=1 查询串覆盖路径页码")
+else:
+    fail += 1
+    print("FAIL GET  /home/Article/index/page/2.html?page=1 查询串未覆盖路径页码")
 
 print("\n==== 冒烟结果: PASS=%d FAIL=%d ====" % (ok, fail))
 sys.exit(1 if fail else 0)

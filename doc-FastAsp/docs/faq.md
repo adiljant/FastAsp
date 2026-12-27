@@ -118,4 +118,4 @@ JScript 语法与 JavaScript 同源，老 ASP 开发者学会后向前端、Node
 | 1.2.0 | ThinkPHP 分组配置、文件缓存、SVG 验证码、请求类型判断、控制器助手、布局覆盖、助手函数、完善文档 |
 | 1.3.0 | FastPHP 风格布局/区块/片段、登录守卫、限流、模型关联、数据集 Collection、提示页跳转；安全加固（写操作 CSRF 中间件、口令加盐哈希登录、Cookie HttpOnly/SameSite、上传字节保真、动作黑名单、URL Rewrite 安全拦截）；真机 IIS 冒烟 21/21 与 4200 请求压测通过 |
 | 1.3.0（2026-12-27 修复） | 路径越界（mapPath 拒绝 `..` + download 规范化比对）、ACCESS 偏移分页（主键 NOT IN，越界空页）、视图 `viewData`；Ajax 异常 500、`FA_Session.keys`、`X-Rewrite-URL` 默认不采信、路由参数解码、验证码过期、cookie 分组默认、日志真追加无 BOM、随机源统一熵池、JSON 写请求 CSRF 头；冒烟 25/25 |
-| 1.3.0（2026-12-27 修复） | 路径越界（mapPath 拒绝 `..` + download 规范化比对）、ACCESS 偏移分页（主键 NOT IN，越界空页）、视图 `viewData`；Ajax 异常 500、`FA_Session.keys`、`X-Rewrite-URL` 默认不采信、路由参数解码、验证码过期、cookie 分组默认、日志真追加无 BOM、随机源统一熵池、JSON 写请求 CSRF 头；冒烟 25/25 |
+| 1.3.0（2026-12-27 分页路由） | 新增 `route.pageMode`（`query` / `path` / `dash`）与 `route.pageKey`：分页页码可并入路径（`/User/index/page/2.html`、`/User/index-page-2.html`），第 1 页省略页码段，查询串 `?page=N` 仍可覆盖路径页码；冒烟 30/30 |

@@ -18,6 +18,10 @@ RouteConfig = {
     urlSuffix: "html,htm,shtml",
     /* 生成 URL 时追加的后缀 */
     urlSuffixOut: ".html",
+    /* 分页地址形态：query（?page=2）/ path（/index/page/2.html）/ dash（/index-page-2.html）
+       这里用 path：分页链接生成 /home/User/index/page/2.html，第 1 页仍是 /home/User/index.html */
+    pageMode: "path",
+    pageKey: "page",
     /* 隐藏入口脚本名：生成纯美化路径，依赖服务器重写分发 */
     hideEntry: true,
 

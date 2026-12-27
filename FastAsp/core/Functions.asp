@@ -56,7 +56,7 @@ function controllerName() { return FastAsp.router ? FastAsp.router.route.control
 /* 当前方法（动作）名 */
 function actionName() { return FastAsp.router ? FastAsp.router.route.action : ""; }
 
-/* 当前路由信息对象：{ app, controller, action, group, args, segments } */
+/* 当前路由信息对象：{ app, controller, action, group, args, segments, page } */
 function routeInfo() { return FastAsp.router ? FastAsp.router.route : {}; }
 
 /* ---------------- 请求类型判断 ---------------- */

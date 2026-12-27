@@ -5,6 +5,8 @@
  *   路径：/[应用]/控制器/动作/参数1/参数2 ...
  * 支持 PATH_INFO 美化路径、IIS 重写（HTTP_X_REWRITE_URL / 404 转发）、
  * 查询参数 ?c=Controller&a=action&g=Group；静态路由映射 routeMap
+ * 分页地址形态由 route.pageMode 控制：
+ *   query（默认）?page=N ；path → /控制器/动作/page/N.html ；dash → /控制器/动作-page-N.html
  * ========================================================================== */
 
 function FastRouter(config, request) {
@@ -16,9 +18,17 @@ function FastRouter(config, request) {
         action: config.defaultAction,
         group: "",
         args: [],
-        segments: []
+        segments: [],
+        page: 0
     };
 }
+
+/* 分页路径段名（route.pageKey，默认 page；仅允许单词字符，防正则注入） */
+FastRouter.prototype._pageKey = function () {
+    var k = String((this.cfg && this.cfg.pageKey) || "page").toLowerCase();
+    if (!/^\w+$/.test(k)) k = "page";
+    return k;
+};
 
 /* 取原始路径（优先 PATH_INFO，其次服务端重写头，再回退 REQUEST_URI / 404 转发）。
    安全：客户端可伪造的 X-Rewrite-URL 请求头不再无条件采信（会被用来绕过入口脚本绑定）；
@@ -86,6 +96,35 @@ FastRouter.prototype.resolve = function () {
     if (this.cfg.fixedApp && segs.length &&
         String(segs[0]).toLowerCase() === String(this.cfg.app).toLowerCase()) {
         segs.shift();
+    }
+
+    /* 路径分页（route.pageMode = path / dash）：在路由映射之前剥离页码段，
+       使 /index/page/2.html、/index-page-2.html 与 /index.html 命中同一路由。
+       - path：末尾两段为 [pageKey, 数字]
+       - dash：末段以 -pageKey-数字 结尾（如 index-page-2） */
+    var pageKey = this._pageKey();
+    var pageMode = this.cfg.pageMode || "query";
+    var pageNo = 0;
+    if (segs.length && (pageMode === "path" || pageMode === "dash")) {
+        if (pageMode === "path" && segs.length >= 2 &&
+            String(segs[segs.length - 2]).toLowerCase() === pageKey &&
+            /^\d+$/.test(String(segs[segs.length - 1]))) {
+            pageNo = parseInt(segs[segs.length - 1], 10);
+            segs.splice(segs.length - 2, 2);
+        } else if (pageMode === "dash") {
+            var lastSeg = String(segs[segs.length - 1]);
+            var dashRe = new RegExp("^(.*)-" + pageKey + "-(\\d+)$", "i");
+            var dm = lastSeg.match(dashRe);
+            if (dm && dm[1] !== "") {
+                pageNo = parseInt(dm[2], 10);
+                segs[segs.length - 1] = dm[1];
+            }
+        }
+        if (pageNo > 0) {
+            r.page = pageNo;
+            /* 作为 page 参数默认值交给请求对象，查询串 ?page=N 仍优先 */
+            if (this.req && this.req.setRoutePage) this.req.setRoutePage(pageKey, pageNo);
+        }
     }
 
     /* 路由映射：先精确匹配，再按 :param 参数化模式匹配。
@@ -242,12 +281,22 @@ FastRouter.prototype.buildUrl = function (path, params, entry) {
     }
 
     var qs = [];
+    var pageMode = this.cfg.pageMode || "query";
+    var pageKey = this._pageKey();
+    var pageVal = 0;
+    var pageDone = false;
     if (params) {
         for (k in params) {
             if (!params.hasOwnProperty(k)) continue;
             if (usedParams[k]) continue; /* 已并入路由路径的参数不再进查询串 */
-            /* page 等分页参数始终走查询串，避免被当作路径段导致分页链接失效 */
-            if (k === "page" || k === "p") {
+            /* 分页参数：path / dash 模式并入路径，query 模式（默认）走查询串 */
+            if ((k === pageKey || k === "page") && (pageMode === "path" || pageMode === "dash")) {
+                pageVal = parseInt(params[k], 10);
+                if (!(pageVal > 0)) pageVal = 0;
+                pageDone = true;
+                continue;
+            }
+            if (k === "page" || k === "p" || k === pageKey) {
                 qs.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
                 continue;
             }
@@ -257,6 +306,16 @@ FastRouter.prototype.buildUrl = function (path, params, entry) {
             } else {
                 qs.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
             }
+        }
+    }
+
+    /* 路径分页：page 1 省略页码段，保持首页规范 URL（/index.html 即第 1 页） */
+    if (pageDone && pageVal > 1) {
+        if (!segs.length) segs = [controller, action];
+        if (pageMode === "path") {
+            segs.push(pageKey, String(pageVal));
+        } else {
+            segs[segs.length - 1] = segs[segs.length - 1] + "-" + pageKey + "-" + pageVal;
         }
     }
 

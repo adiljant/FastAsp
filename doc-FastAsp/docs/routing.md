@@ -129,6 +129,10 @@ RouteConfig = {
     /* 生成 URL 时追加的后缀 */
     urlSuffixOut: ".html",
 
+    /* 分页地址形态：query（默认，?page=2）/ path（/index/page/2.html）/ dash（/index-page-2.html） */
+    pageMode: "path",
+    pageKey: "page",
+
     /* 静态 / 参数化路由映射 */
     routeMap: {
         "about":              "Index/about",
@@ -175,6 +179,8 @@ RouteConfig = {
 | `urlSuffix` | 字符串 | 允许剥离的 URL 后缀，逗号分隔，默认 `html,htm,shtml,json,xml` |
 | `urlSuffixOut` | 字符串 | 生成 URL 时在最后一段追加的后缀，如 `.html`；留空不追加 |
 | `hideEntry` | 布尔 | 是否隐藏入口脚本名：`false`（默认）生成 URL 带 `.asp` 入口；`true` 去掉入口脚本名，依赖服务器重写分发 |
+| `pageMode` | 字符串 | 分页地址形态：`query`（默认，`?page=2`）/ `path`（`/控制器/动作/page/2.html`）/ `dash`（`/控制器/动作-page-2.html`）；详见 [分页路由](#分页路由) |
+| `pageKey` | 字符串 | 路径分页段名，默认 `page`；`path` 模式作为独立段（`/page/2`），`dash` 模式作为连接符（`-page-2`），仅允许字母数字下划线 |
 | `trustRewriteHeader` | 布尔 | 是否采信客户端 `X-Rewrite-URL` 请求头还原路径，默认 `false`。仅当明确有可信前置重写组件时才开启，否则客户端可伪造该头绕过入口脚本绑定 |
 
 ## 路由解析顺序
@@ -479,10 +485,39 @@ RouteConfig = {
 
 - `path` 为 `控制器/动作`；
 - 反向命中路由后，命名参数替换占位段；未命中时路径段未填满（少于 4 段），参数依次拼进路径段，超出部分作为查询串；
-- **`page` / `p` 分页参数始终进查询串**（无论是否命中路由），不会被当作路径段，保证 `?page=N` 分页链接稳定；
+- **`page` / `p` 分页参数默认进查询串**（`pageMode: "query"`，保证 `?page=N` 链接稳定）；配置 `pageMode: "path"` / `"dash"` 后，`page` 参数改为并入路径（见 [分页路由](#分页路由)），第 1 页省略页码段；
 - 自动带上当前应用段；入口固定绑定应用（`fixedApp`）时省略应用段；`hideEntry: false` 时附带入口脚本名，`true` 时省略；
 - 生成结果为**站点绝对路径**（以 `/` 开头，如 `/index.asp/home/article/detail/4.html`），不会被浏览器按当前目录叠加；子目录部署时在配置 `baseUrl`（如 `/subdir`）即可；
 - 配置 `appPrefix: false` 可关闭 URL 中的应用段。
+
+## 分页路由
+
+默认分页地址为查询串形态 `?page=2`。在 `route.asp` 中配置 `pageMode` 后，分页页码可并入路径，链接由 `buildUrl()` / `paginate()` 自动生成，无需改控制器代码：
+
+```js
+/* apps/home/route.asp */
+RouteConfig = {
+    urlSuffix: "html,htm,shtml",
+    urlSuffixOut: ".html",
+    pageMode: "path",   // query（默认）/ path / dash
+    pageKey: "page"     // 路径分页段名，默认 page
+};
+```
+
+| `pageMode` | 生成的分页链接 | 说明 |
+| --- | --- | --- |
+| `query`（默认） | `/home/User/index.html?page=2` | 兼容旧行为，页码走查询串 |
+| `path` | `/home/User/index/page/2.html` | 页码作为独立路径段，`/page/N` |
+| `dash` | `/home/User/index-page-2.html` | 页码与动作名用 `-page-N` 连接 |
+
+行为约定：
+
+- **第 1 页省略页码段**：`U("User/index", { page: 1 })` 生成 `/home/User/index.html`（规范首页 URL），`page > 1` 才附加页码；
+- **解析顺序**：框架在 `routeMap` 映射之前剥离页码段，所以 `/index/page/2.html` 与 `/index.html` 命中同一控制器/动作；参数化路由同样适用（`/home/article/detail/5/page/2.html` → `Article/show`，`id=5`，`page=2`）；
+- **查询串优先**：路径页码会作为 `page` 参数的默认值写入请求对象，`?page=N` 查询串仍可覆盖（`/index/page/2.html?page=1` 取第 1 页）；
+- **非法页码降级**：`/index/page/abc.html`、`/index/page/0.html` 不剥离页码段，按原路径分发（通常为 404 或落到动作参数）；
+- 控制器无需改动，仍用 `this.req.int("page", 1)` 与 `this.paginate(total, 10)`；`route.page` 记录当前路径页码，可通过 `routeInfo().page` 读取；
+- `pageMode` 仅影响 `page` 参数；`p` 仍走查询串；`dash` 模式与 `urlSuffixOut` 叠加后为 `index-page-2.html`。
 
 ## 查询参数键名
 

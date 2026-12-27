@@ -13,7 +13,15 @@ function FastRequest() {
     this.uploader = null;
     this._jsonCache = null;      /* JSON 请求体解析结果缓存 */
     this._jsonRead = false;      /* 是否已尝试读取 JSON 请求体 */
+    this._routePage = null;      /* 路由解析出的页码（pageMode=path / dash） */
+    this._routePageKey = "page"; /* 路由页码对应的参数名（route.pageKey） */
 }
+
+/* 记录路由解析出的页码：作为 page 参数默认值，查询串 ?page=N 仍可覆盖 */
+FastRequest.prototype.setRoutePage = function (key, page) {
+    this._routePageKey = String(key || "page");
+    this._routePage = F.toInt(page, 0);
+};
 
 /* 集合 -> 普通对象（同名多值按逗号拼接） */
 FastRequest.prototype._collect = function (col) {
@@ -108,6 +116,8 @@ FastRequest.prototype.param = function (name, def) {
         return (jv === null || jv === undefined) ? (def === undefined ? "" : def) : String(jv);
     }
     if (this._hasQuery(name)) return this.get(name, def);
+    /* 路径分页页码（route.pageMode = path / dash）：查询串未给出 page 时作为默认值 */
+    if (this._routePage && (name === this._routePageKey || name === "page")) return String(this._routePage);
     return def === undefined ? "" : def;
 };
 

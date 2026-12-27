@@ -517,7 +517,8 @@ RouteConfig = {
 - **查询串优先**：路径页码会作为 `page` 参数的默认值写入请求对象，`?page=N` 查询串仍可覆盖（`/index/page/2.html?page=1` 取第 1 页）；
 - **非法页码降级**：`/index/page/abc.html`、`/index/page/0.html` 不剥离页码段，按原路径分发（通常为 404 或落到动作参数）；
 - 控制器无需改动，仍用 `this.req.int("page", 1)` 与 `this.paginate(total, 10)`；`route.page` 记录当前路径页码，可通过 `routeInfo().page` 读取；
-- `pageMode` 仅影响 `page` 参数；`p` 仍走查询串；`dash` 模式与 `urlSuffixOut` 叠加后为 `index-page-2.html`。
+- `pageMode` 仅影响 `page` 参数；`p` 仍走查询串；`dash` 模式与 `urlSuffixOut` 叠加后为 `index-page-2.html`；
+- **与别名冲突时改 `pageKey`**：`path` 模式下末尾 `/<pageKey>/<数字>` 会被优先识别为页码（先于 `routeMap` 匹配），若已有类似 `"page/:slug": "Page/view"` 且 slug 可能是纯数字的别名，请把 `pageKey` 改为 `p` 或其他不冲突的段名，或避免该别名接收纯数字。
 
 ## 查询参数键名
 

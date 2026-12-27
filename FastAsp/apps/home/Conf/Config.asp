@@ -1,6 +1,7 @@
 /* ==========================================================================
- * home 前台门户 · 默认配置（ThinkPHP 风格分组，覆盖核心默认值）
- * 说明：未写出的分组 / 键继承 core/Bootstrap.asp 内的 defaults；
+ * home 前台门户 · 应用配置（覆盖核心默认值）
+ * 说明：数据库 / 验证码 / 日志基础项等公共配置统一在 apps/config/common.asp，
+ *       未写出的分组 / 键继承公共配置与 core/Bootstrap.asp 内的默认值；
  *       上线前把 debug 改为 false。
  * ========================================================================== */
 
@@ -13,16 +14,8 @@ AppConfig = {
     /* 路由规则（routeMap / 后缀 / 查询键名）见同目录上级的 route.asp */
 
     /* ---------------- 数据库 ---------------- */
-    /* type: ACCESS / SQLITE / MSSQL / MYSQL / OTHER */
-    database: {
-        type: "ACCESS",            /* ACCESS / SQLITE / MSSQL / MYSQL / OTHER */
-        provider: "Microsoft.ACE.OLEDB.12.0",
-        path: "public/data/fastasp.mdb",
-        server: "", name: "", user: "", password: "", connstr: "",
-        driver: "MySQL ODBC 8.0 Driver",
-        prefix: "",                 /* 表前缀 */
-        pk: "id"                    /* 主键名 */
-    },
+    /* 连接参数（type/provider/path/driver 等）见公共配置 apps/config/common.asp；
+       本应用表无前缀，prefix 留空即默认值，无需重复书写。 */
 
     /* ---------------- 视图 ---------------- */
     view: {
@@ -65,14 +58,7 @@ AppConfig = {
     },
 
     /* ---------------- 验证码 ---------------- */
-    captcha: {
-        length: 4,
-        width: 120,
-        height: 40,
-        charset: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
-        sessionKey: "FastAspCaptcha",
-        expire: 600                 /* 有效期（秒） */
-    },
+    /* 参数统一在公共配置 apps/config/common.asp，本应用无需重复 */
 
     /* ---------------- 安全 ---------------- */
     security: {
@@ -90,13 +76,10 @@ AppConfig = {
     },
 
     /* ---------------- 日志 ---------------- */
+    /* 基础项（enabled / driver / path / 日期与文件名格式）见公共配置
+       apps/config/common.asp；前台排查问题，级别保持 debug。 */
     log: {
-        enabled: true,
-        driver: "file",             /* file 文件型 */
-        path: "public/logs",
-        level: "debug",             /* debug < info < warn < error；上线可调 warn */
-        dateFormat: "yyyyMMdd",
-        fileFormat: "{date}.log"
+        level: "debug"              /* debug < info < warn < error；上线可调 warn */
     },
 
     /* ---------------- 权限控制 Access ---------------- */

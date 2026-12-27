@@ -17,18 +17,25 @@ slug: /database
 
 ## 数据库配置
 
-配置位于应用 `Conf/Config.asp` 的 `database` 分组：
+数据库连接参数（`type` / `provider` / `path` / `driver` 等）通常各应用一致，统一放在公共配置 `apps/config/common.asp` 的 `database` 分组；各应用如需差异（如表前缀），在 `apps/<app>/Conf/Config.asp` 的 `database` 分组覆盖即可：
 
 ```js
-AppConfig = {
+/* apps/config/common.asp —— 公共连接参数 */
+CommonConfig = {
     database: {
         type: "ACCESS",                 // ACCESS | SQLITE | MSSQL | MYSQL | OTHER
         provider: "Microsoft.ACE.OLEDB.12.0",
         path: "public/data/fastasp.mdb",
         server: "", name: "", user: "", password: "", connstr: "",
         driver: "MySQL ODBC 8.0 Driver",
-        prefix: "",                     // 表前缀
         pk: "id"                        // 主键名
+    }
+};
+
+/* apps/<app>/Conf/Config.asp —— 只写差异（如下表前缀） */
+AppConfig = {
+    database: {
+        prefix: "fa_"                   // 表前缀；不写则继承公共配置（默认空 = 无前缀）
     }
 };
 ```

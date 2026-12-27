@@ -5,7 +5,14 @@ slug: /configuration
 
 # 配置
 
-配置分三级：`core/Bootstrap.asp` 内的**默认配置**，被 `apps/<app>/Conf/Config.asp` 的**应用配置**覆盖；入口 `FastAsp.run(options)` 还可传入临时选项。配置按 ThinkPHP 风格分组，同时保留常用扁平键兼容旧写法。
+配置分四级，优先级由低到高依次为：
+
+1. `core/Bootstrap.asp` 内的**默认配置**（出厂值）
+2. `apps/config/common.asp` 的**公共配置**（跨应用共享的分组，如数据库连接、验证码、日志基础项）
+3. `apps/<app>/Conf/Config.asp` 的**应用配置**（覆盖公共配置，只写差异项）
+4. 入口 `FastAsp.run(options)` 传入的**临时选项**
+
+配置按 ThinkPHP 风格分组，同时保留常用扁平键兼容旧写法。应用与公共配置中未写出的分组 / 键，自动继承上一级。
 
 ## 配置分组一览
 
@@ -24,6 +31,31 @@ slug: /configuration
 | `log` | 日志开关、驱动、目录、级别阈值、文件命名 |
 | `access` | 登录态、用户组、权限规则、CSRF 令牌、IP 黑白名单（见 [权限控制](./access)） |
 | `adminAuth` | 后台演示账号（用户名 + 口令加盐哈希，仅 admin 应用使用） |
+
+## 公共配置
+
+多个应用共用的分组统一放在 `apps/config/common.asp`，避免在每个应用的 `Config.asp` 里重复书写。框架启动时自动加载，作为「默认配置」与「应用配置」之间的中间层：
+
+```js
+/* apps/config/common.asp */
+CommonConfig = {
+    database: {                 /* 各应用共用同一连接 */
+        type: "ACCESS",
+        provider: "Microsoft.ACE.OLEDB.12.0",
+        path: "public/data/fastasp.mdb",
+        driver: "MySQL ODBC 8.0 Driver",
+        pk: "id"
+    },
+    captcha: { length: 4, width: 120, height: 40 },
+    log: { enabled: true, driver: "file", path: "public/logs" }
+};
+```
+
+合并规则：
+
+- **分组深度覆盖**：应用配置中的同名分组会与公共配置逐键合并，只写需要差异的键即可，其余继承。例如 `database` 连接参数写在公共配置，各应用只需在 `database.prefix` 覆盖表前缀。
+- **可缺省**：`apps/config/common.asp` 不存在时不加载，行为与无公共配置一致（仅默认 + 应用配置）。
+- **优先级**：默认配置 < 公共配置 < 应用配置 < 入口 options。
 
 ## 应用配置示例
 
@@ -51,10 +83,10 @@ AppConfig = {
         urlSuffixOut: ".html"
     },
 
+    /* 数据库连接参数（type / provider / path / driver 等）统一放在公共配置
+       apps/config/common.asp；此处只写本应用的差异项，如表前缀。 */
     database: {
-        type: "ACCESS",
-        provider: "Microsoft.ACE.OLEDB.12.0",
-        path: "public/data/fastasp.mdb"
+        prefix: ""                     // 表前缀；留空则无前缀，写 "fa_" 则统一加前缀
     },
 
     upload: {
@@ -94,15 +126,15 @@ AppConfig = {
 
 ## 各应用预置配置
 
-示例工程按应用角色各带一份 `Conf/Config.asp`，未写出的键继承核心默认值：
+示例工程按应用角色各带一份 `Conf/Config.asp`，只写各应用的差异项；数据库连接、验证码、日志基础项等公共分组统一在 `apps/config/common.asp`，未写出的键继承公共配置与核心默认值：
 
 | 应用 | 定位 | 视图布局 | 缓存前缀 | 关键差异 |
 | --- | --- | --- | --- | --- |
-| `home` | 前台门户 | 开启 `layout` | `fa_home_` | 图片上传、表单 CSRF 开启、Access 默认关闭、限流默认关闭 |
-| `admin` | 后台管理 | 开启 `layout` | `fa_admin_` | 短 TTL、上传收紧到图片/文档、Access 开启（配置 groups，`db: ""`）、`adminAuth` 演示账号（口令加盐哈希） |
-| `api` | 接口 JSON | 关闭（`layout: ""`） | `fa_api_` | 纯 JSON、关闭表单 CSRF、令牌可复用、短 TTL 数据缓存 |
+| `home` | 前台门户 | 开启 `layout` | `fa_home_` | 图片上传、表单 CSRF 开启、Access 默认关闭、限流默认关闭、日志 `debug`、表无前缀 |
+| `admin` | 后台管理 | 开启 `layout` | `fa_admin_` | 短 TTL、上传收紧到图片/文档、Access 开启（配置 groups，`db: ""`）、`adminAuth` 演示账号（口令加盐哈希）、日志 `warn`、表前缀 `fa_` |
+| `api` | 接口 JSON | 关闭（`layout: ""`） | `fa_api_` | 纯 JSON、关闭表单 CSRF、令牌可复用、短 TTL 数据缓存、日志 `info`、表前缀 `fa_` |
 
-三份配置均覆盖 `route / database / view / upload / cache / session / cookie / captcha / security / log / access` 全分组，可直接对照修改。
+三份应用配置均只覆盖差异分组（`route / view / upload / cache / session / cookie / security / access` 及 `database.prefix`、`log.level`），公共分组由 `apps/config/common.asp` 统一提供，可直接对照修改。
 
 > **应用配置可覆盖的分组白名单**：`database / view / upload / cache / session / cookie / captcha / security / log / access / throttle / adminAuth`。白名单外的分组键会被忽略（防止应用配置意外覆盖核心行为）；新增自定义分组时需同步维护 `core/Bootstrap.asp` 的 `mergeConfig` 白名单。
 

@@ -50,15 +50,20 @@ slug: /structure
 FastAsp/
 ├── extensions/            # 框架级扩展模块（自动加载，跨应用复用）
 │   └── demo.asp
-└── apps/home/
-    ├── Conf/Config.asp    # 应用配置（覆盖核心默认配置）
-    ├── Controllers/        # 控制器
-    ├── Models/             # 模型（自动加载，注册到 FastAsp.models）
-    ├── Validate/           # 独立验证器（自动加载，注册到 FastAsp.validators）
-    ├── Views/              # 模板视图 + 母版
-    └── Common/             # 应用公共模块（目录下所有 .asp 自动加载）
-        └── Function.asp
+├── apps/
+│   ├── config/            # 跨应用公共配置（数据库 / 验证码 / 日志等）
+│   │   └── common.asp
+│   └── home/
+│       ├── Conf/Config.asp    # 应用配置（覆盖公共配置，只写差异项）
+│       ├── Controllers/        # 控制器
+│       ├── Models/             # 模型（自动加载，注册到 FastAsp.models）
+│       ├── Validate/           # 独立验证器（自动加载，注册到 FastAsp.validators）
+│       ├── Views/              # 模板视图 + 母版
+│       └── Common/             # 应用公共模块（目录下所有 .asp 自动加载）
+│           └── Function.asp
 ```
+
+配置分四级合并，优先级由低到高：`core/Bootstrap.asp` 默认值 < `apps/config/common.asp` 公共配置 < `apps/<app>/Conf/Config.asp` 应用配置 < 入口 `FastAsp.run(options)`。详见 [配置](./configuration)。
 
 模块加载顺序：先加载框架 `extensions/`，再加载当前应用 `Common/`；两者都通过 `exports` 导出，可在控制器 / 模型 / 验证器中 `require("模块名")` 取用，详见 [扩展开发](./extend)。
 
@@ -73,7 +78,9 @@ FastAsp/
    ▼
 FastAsp.run(options)
    │
+   ├─ 读取公共配置 apps/config/common.asp
    ├─ 读取应用配置 apps/<app>/Conf/Config.asp
+   ├─ 读取应用路由 apps/<app>/route.asp
    ├─ 装配 Request / Response / Router / View / Uploader
    ├─ multipart 请求自动解析上传
    ├─ 配置可用时建立数据库连接

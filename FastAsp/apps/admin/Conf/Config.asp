@@ -1,7 +1,9 @@
 /* ==========================================================================
- * admin 后台管理 · 默认配置（ThinkPHP 风格分组，覆盖核心默认值）
+ * admin 后台管理 · 应用配置（覆盖核心默认值）
  * 后台默认走 FastAuthController 登录守卫（控制器内声明 sessionKey /
  * guestActions）；需要细粒度权限时再打开 access 分组。
+ * 说明：数据库 / 验证码 / 日志基础项等公共配置统一在 apps/config/common.asp，
+ *       未写出的分组 / 键继承公共配置与 core/Bootstrap.asp 内的默认值。
  * ========================================================================== */
 
 AppConfig = {
@@ -13,14 +15,10 @@ AppConfig = {
     /* 路由规则见同目录上级的 route.asp */
 
     /* ---------------- 数据库 ---------------- */
+    /* 连接参数（type/provider/path/driver 等）见公共配置 apps/config/common.asp；
+       后台表统一 fa_ 前缀，覆盖公共配置。 */
     database: {
-        type: "ACCESS",
-        provider: "Microsoft.ACE.OLEDB.12.0",
-        path: "public/data/fastasp.mdb",
-        server: "", name: "", user: "", password: "", connstr: "",
-        driver: "MySQL ODBC 8.0 Driver",
-        prefix: "fa_",
-        pk: "id"
+        prefix: "fa_"
     },
 
     /* ---------------- 视图 ---------------- */
@@ -64,14 +62,7 @@ AppConfig = {
     },
 
     /* ---------------- 验证码（后台登录用） ---------------- */
-    captcha: {
-        length: 4,
-        width: 120,
-        height: 40,
-        charset: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
-        sessionKey: "FastAspCaptcha",
-        expire: 600
-    },
+    /* 参数统一在公共配置 apps/config/common.asp，本应用无需重复 */
 
     /* ---------------- 安全 ---------------- */
     security: {
@@ -89,13 +80,9 @@ AppConfig = {
     },
 
     /* ---------------- 日志（后台只记告警及以上，减少噪音） ---------------- */
+    /* 基础项见公共配置 apps/config/common.asp；后台只记告警及以上。 */
     log: {
-        enabled: true,
-        driver: "file",
-        path: "public/logs",
-        level: "warn",
-        dateFormat: "yyyyMMdd",
-        fileFormat: "{date}.log"
+        level: "warn"
     },
 
     /* ---------------- 权限控制 Access（细粒度权限，按需打开） ---------------- */

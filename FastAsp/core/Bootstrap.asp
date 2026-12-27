@@ -141,41 +141,66 @@ var FastAsp = (function () {
         return s.charAt(0).toUpperCase() + s.substring(1);
     }
 
-    /* 合并配置：分组深度覆盖，兼容旧版扁平键（db / layout 等） */
-    function mergeConfig(raw) {
-        raw = raw || {};
-        var cfg = Json.parse(Json.stringify(defaults));
+    /* 合并配置：可传多份来源，后者覆盖前者；分组深度覆盖，兼容旧版扁平键（db / layout 等）
+       典型调用：mergeConfig(commonConfig, options, appConfig, routeCfg)
+       优先级：core 默认值 < 公共配置 < 入口 options < 应用配置 < route.asp */
+    function mergeConfig() {
+        var raws = [].slice.call(arguments), raw, cfg = Json.parse(Json.stringify(defaults));
         var groups = ["database", "view", "upload", "cache", "session", "cookie", "captcha", "security", "log", "access", "throttle", "adminAuth"];
-        var i;
-        for (i = 0; i < groups.length; i++) {
-            var g = groups[i];
-            if (raw[g]) cfg[g] = F.extend({}, cfg[g], raw[g]);
-        }
-        /* route 分组 -> 扁平路由键 */
-        if (raw.route) {
-            var routeKeys = ["controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut", "hideEntry", "trustRewriteHeader", "pageMode", "pageKey"];
-            for (i = 0; i < routeKeys.length; i++) {
-                if (raw.route[routeKeys[i]] !== undefined) cfg[routeKeys[i]] = raw.route[routeKeys[i]];
-            }
-        }
-        /* 旧版兼容：db -> database */
-        if (raw.db) cfg.database = F.extend({}, cfg.database, raw.db);
-        /* 旧版兼容：扁平 layout -> view.layout */
-        if (raw.layout !== undefined) cfg.view.layout = raw.layout;
-
-        /* 扁平标量覆盖 */
+        var routeKeys = ["controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut", "hideEntry", "trustRewriteHeader", "pageMode", "pageKey"];
         var scalars = ["debug", "charset", "app", "defaultApp", "defaultController", "defaultAction",
             "multiApp", "appPrefix", "hideEntry", "appDir", "viewDir", "defaultLayout",
             "controllerKey", "actionKey", "groupKey", "routeMap", "urlSuffix", "urlSuffixOut", "trustRewriteHeader", "pageMode", "pageKey"];
-        for (i = 0; i < scalars.length; i++) {
-            var k = scalars[i];
-            if (raw[k] !== undefined) cfg[k] = raw[k];
+        var i, j, g, k;
+        for (i = 0; i < raws.length; i++) {
+            raw = raws[i] || {};
+            for (j = 0; j < groups.length; j++) {
+                g = groups[j];
+                if (raw[g]) cfg[g] = F.extend({}, cfg[g], raw[g]);
+            }
+        }
+        /* route 分组 -> 扁平路由键 */
+        for (i = 0; i < raws.length; i++) {
+            raw = raws[i] || {};
+            if (raw.route) {
+                for (j = 0; j < routeKeys.length; j++) {
+                    if (raw.route[routeKeys[j]] !== undefined) cfg[routeKeys[j]] = raw.route[routeKeys[j]];
+                }
+            }
+        }
+        /* 旧版兼容：db -> database */
+        for (i = 0; i < raws.length; i++) {
+            raw = raws[i] || {};
+            if (raw.db) cfg.database = F.extend({}, cfg.database, raw.db);
+        }
+        /* 旧版兼容：扁平 layout -> view.layout */
+        for (i = 0; i < raws.length; i++) {
+            raw = raws[i] || {};
+            if (raw.layout !== undefined) cfg.view.layout = raw.layout;
+        }
+
+        /* 扁平标量覆盖 */
+        for (i = 0; i < raws.length; i++) {
+            raw = raws[i] || {};
+            for (j = 0; j < scalars.length; j++) {
+                k = scalars[j];
+                if (raw[k] !== undefined) cfg[k] = raw[k];
+            }
         }
 
         /* 兼容镜像：db / layout 指向分组 */
         cfg.db = cfg.database;
         cfg.layout = cfg.view.layout;
         return cfg;
+    }
+
+    /* 读取公共配置 apps/config/common.asp（跨应用共享的分组，如数据库 / 验证码 / 日志） */
+    function loadCommonConfig() {
+        var rel = F.joinPath(defaults.appDir, "config", "common.asp");
+        if (!F.fileExists(rel)) return {};
+        var text = F.readFile(rel);
+        var fn = new Function("F", "return (function(){ var CommonConfig = {}; " + text + "; return CommonConfig; })();");
+        return fn(F) || {};
     }
 
     /* 读取应用配置文件（返回对象，覆盖默认配置） */
@@ -399,13 +424,14 @@ var FastAsp = (function () {
         F.setRoot(F.parentDir(F.parentDir(corePath)));
 
         /* 先按默认配置解析路由，确定实际应用（预路由） */
-        var preRouter = new FastRouter(mergeConfig(options), new FastRequest());
+        var commonConfig = loadCommonConfig();
+        var preRouter = new FastRouter(mergeConfig(commonConfig, options), new FastRequest());
         var route = preRouter.resolve();
 
-        /* 按实际应用合并配置；route.asp 独立路由文件最后合并，优先级高于 Config.asp */
+        /* 按实际应用合并配置；公共配置 < 应用配置，route.asp 独立路由文件最后合并，优先级最高 */
         var appConfig = loadAppConfig(route.app);
         var routeCfg = loadAppRoute(route.app);
-        self.config = mergeConfig(F.extend({}, options, appConfig, routeCfg));
+        self.config = mergeConfig(commonConfig, options, appConfig, routeCfg);
         self.config.app = route.app;
         self.config.fixedApp = !!options.app; /* 入口固定绑定应用：URL 不再重复应用段 */
         self.config.entryScript = self.requestScriptName();

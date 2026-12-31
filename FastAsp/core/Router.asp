@@ -133,7 +133,8 @@ FastRouter.prototype.resolve = function () {
     var routeMap = this.cfg.routeMap || {};
     var mapped = null;
     var matchedParams = [];
-    if (routeMap[mapKey]) {
+    var matchedLen = segs.length;
+    if (Object.prototype.hasOwnProperty.call(routeMap, mapKey)) {
         mapped = String(routeMap[mapKey]).split("/");
     } else {
         for (var pat in routeMap) {
@@ -142,6 +143,7 @@ FastRouter.prototype.resolve = function () {
             if (hit) {
                 mapped = String(routeMap[pat]).split("/");
                 matchedParams = hit;
+                matchedLen = String(pat).replace(/^\/+|\/+$/g, "").split("/").length;
                 break;
             }
         }
@@ -152,7 +154,7 @@ FastRouter.prototype.resolve = function () {
             r.app = mapped.shift();
         }
         /* mapped 前两段为控制器/动作，其后为目标固定参数；路径参数按 :name 顺序补入 */
-        var extra = segs.slice(mapped.length);
+        var extra = segs.slice(matchedLen);
         segs = mapped.concat(matchedParams, extra);
     }
 

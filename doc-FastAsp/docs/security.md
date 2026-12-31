@@ -43,17 +43,17 @@ Request 的 `clean(name)` 方法内部即调用该方法；`security.xss: false`
 
 ## SQL 安全
 
-### sqlEscape(v)
+### sqlEscape(v, driver)
 
-单引号双写（ACCESS / MSSQL / MySQL 通用）：
+单引号双写；当 `driver` 为 `"MYSQL"` 时额外转义反斜杠与控制字符（`\`、`\0`、`\n`、`\r`、`\x1a`）。`FastDb.escape()` 与 `FastAccess.rights()` 均已自动透传当前驱动类型：
 
 ```js
-"'" + Security.sqlEscape(name) + "'"
+"'" + Security.sqlEscape(name, "MYSQL") + "'"
 ```
 
-### sqlSafe(v)
+### sqlSafe(v, driver)
 
-在转义基础上剥离注释片段（`--`、`/* */`），用于参数值场景。
+在 `sqlEscape(v, driver)` 基础上剥离 NUL 字节，用于参数值场景。
 
 ### intSafe(v)
 
@@ -76,8 +76,8 @@ var id = Security.intSafe(this.req.param("id"));
 
 `security.csrf` 开启（默认）时，框架对 **POST / PUT / PATCH / DELETE** 请求在动作执行前自动校验：
 
-1. Access 启用且 `access.token: true`：优先按当前 `控制器/动作` 校验隔离令牌；
-2. 否则校验全局令牌：`req.param("_csrf")` 或请求头 `X-CSRF-Token` / `X-Token`（**JSON 写请求**用请求头携带）；
+1. Access 启用且 `access.token: true`：**严格**按当前 `控制器/动作` 校验隔离令牌（`_token`），不再静默回退到全局 `_csrf`；
+2. 未开启 `access.token` 时校验全局令牌：`req.param("_csrf")` 或请求头 `X-CSRF-Token` / `X-Token`（**JSON 写请求**用请求头携带）；
 3. 失败直接返回 **403 JSON** `{ code: 403, msg: "CSRF 校验失败，请刷新页面重试" }`，动作不执行。
 
 因此所有写表单必须输出隐藏域，AJAX 写请求必须携带令牌：

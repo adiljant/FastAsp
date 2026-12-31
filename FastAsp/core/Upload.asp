@@ -93,7 +93,12 @@ FastUploader.prototype._parseHeader = function (headerText) {
 FastUploader.prototype._extAllowed = function (ext) {
     var allow = String(this.cfg.allowExt || "*").toLowerCase();
     if (allow === "*" || allow === "") return true;
-    var list = allow.replace(/\./g, "").split(/[,;]/);
+    var rawList = allow.replace(/\./g, "").split(/[,;]/), list = [];
+    for (var li = 0; li < rawList.length; li++) {
+        var itemExt = F.trim(rawList[li]);
+        if (itemExt) list.push(itemExt);
+    }
+    if (!list.length) return false;
     /* .jfif 是带 JFIF 段的 JPEG，与 jpg/jpeg 字节兼容：白名单含 jpg/jpeg 时一并放行 */
     if (ext === "jfif" && (F.inArray(list, "jpg") || F.inArray(list, "jpeg"))) return true;
     return F.inArray(list, ext.toLowerCase());
@@ -292,7 +297,10 @@ FastUploader.prototype.save = function (fieldName, opts) {
         }
 
         var filePath = target + finalName;
-        if (!overwrite) filePath = this._uniquePath(filePath);
+        if (!overwrite) {
+            filePath = this._uniquePath(filePath);
+            finalName = filePath.split(/[\\\/]/).pop();
+        }
 
         var out = Server.CreateObject("Adodb.Stream");
         out.Type = 1; out.Mode = 3; out.Open();
@@ -333,6 +341,10 @@ FastUploader.prototype.save = function (fieldName, opts) {
         count++;
     }
     return count;
+};
+
+FastUploader.prototype.close = function () {
+    if (this.master) { try { this.master.Close(); } catch (e) { } this.master = null; }
 };
 
 FastUploader.prototype._uniquePath = function (path) {

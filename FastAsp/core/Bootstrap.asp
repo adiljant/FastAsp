@@ -375,6 +375,9 @@ var FastAsp = (function () {
         try {
             if (access && access.cfg.enabled && access.cfg.token) {
                 if (access.checkToken(route.controller + "/" + route.action)) return true;
+                res.status(403);
+                res.json({ code: 403, msg: "表单令牌校验失败，请刷新页面重试", data: null }, 403);
+                return false;
             }
             /* 表单/查询串 token，或 JSON 写请求常用的 X-CSRF-Token / X-Token 请求头 */
             var tok = req.param("_csrf") || req.header("X-CSRF-Token") || req.header("X-Token");
@@ -448,6 +451,20 @@ var FastAsp = (function () {
         self.uploader = new FastUploader(self.request);
         self.request.uploader = self.uploader;
 
+        /* 先做全局限流 / IP 限制 / IP 限流，再解析 multipart 上传，防未授权大包耗尽内存 */
+        if (!checkThrottle()) return;
+        if (!checkAccessIp(self.access)) return;
+        if (self.config.throttle && self.config.throttle.enabled) {
+            try {
+                if (!FastThrottle.check("ip:" + self.request.ip(),
+                    self.config.throttle.ipMax || 600, self.config.throttle.window || 60)) {
+                    self.response.status(429);
+                    self.response.json({ code: 429, msg: "访问过于频繁，请稍后再试", data: null }, 429);
+                    return;
+                }
+            } catch (e) { Log.error("IP 限流异常: " + e.description); }
+        }
+
         /* multipart 请求自动解析上传（异常不中断，交由控制器判定 up.error） */
         var ct = self.request.header("Content-Type").toLowerCase();
         if (ct.indexOf("multipart/form-data") >= 0) {
@@ -476,23 +493,10 @@ var FastAsp = (function () {
         loadAppCommon(route.app);
 
         var Ctor = loadController(route);
-        if (!Ctor) { FastError.notFound(); return; }
+        if (!Ctor) { cleanup(); FastError.notFound(); return; }
 
-        /* 中间件：全局限流 -> IP 限制 -> 写操作 CSRF */
-        if (!checkThrottle()) return;
-        if (!checkAccessIp(self.access)) return;
-        if (!checkWriteCsrf(self.access, self.request, self.response, route)) return;
-        /* 按 IP 的访问限流（启用后自动生效） */
-        if (self.config.throttle && self.config.throttle.enabled) {
-            try {
-                if (!FastThrottle.check("ip:" + self.request.ip(),
-                    self.config.throttle.ipMax || 600, self.config.throttle.window || 60)) {
-                    self.response.status(429);
-                    self.response.json({ code: 429, msg: "访问过于频繁，请稍后再试", data: null }, 429);
-                    return;
-                }
-            } catch (e) { Log.error("IP 限流异常: " + e.description); }
-        }
+        /* 写操作 CSRF 中间件（已于 multipart 解析后执行，可读取表单内令牌） */
+        if (!checkWriteCsrf(self.access, self.request, self.response, route)) { cleanup(); return; }
 
         var ctrl = null;
         try {
@@ -512,7 +516,12 @@ var FastAsp = (function () {
             FastError.report(ex, "动作 " + route.app + "/" + route.controller + "/" + route.action);
         }
 
-        if (self.db) { try { self.db.close(); } catch (e) { } }
+        cleanup();
+    }
+
+    function cleanup() {
+        if (self.uploader && self.uploader.close) { try { self.uploader.close(); } catch (eU) { } }
+        if (self.db) { try { self.db.close(); } catch (eD) { } self.db = null; }
     }
 
     /* 模型工厂：按注册名取模型实例 */

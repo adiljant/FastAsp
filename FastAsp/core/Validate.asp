@@ -72,7 +72,7 @@ Validator.prototype._checkField = function (field, rule) {
         if (!Security.checkCsrf(tokenVal)) { fail("csrf", "{0} 表单令牌无效，请刷新页面重试"); return; }
     }
     /* 图形验证码校验（不区分大小写，通过后立即销毁） */
-    if (rule.captcha) {
+    if (rule.captcha && !empty) {
         if (!Captcha.check(value)) { fail("captcha", "{0} 验证码错误"); return; }
     }
 
@@ -91,14 +91,12 @@ Validator.prototype._checkField = function (field, rule) {
         fail("number", "{0} 必须为数字"); return;
     }
     if (rule.min !== undefined && rule.min !== null) {
-        var minV = parseFloat(value);
-        if (isNaN(minV) || minV < Number(rule.min)) {
+        if (!/^-?\d+(\.\d+)?$/.test(F.trim(value)) || parseFloat(value) < Number(rule.min)) {
             fail("min", "{0} 不能小于 " + rule.min); return;
         }
     }
     if (rule.max !== undefined && rule.max !== null) {
-        var maxV = parseFloat(value);
-        if (isNaN(maxV) || maxV > Number(rule.max)) {
+        if (!/^-?\d+(\.\d+)?$/.test(F.trim(value)) || parseFloat(value) > Number(rule.max)) {
             fail("max", "{0} 不能大于 " + rule.max); return;
         }
     }
@@ -134,7 +132,7 @@ Validator.prototype._checkField = function (field, rule) {
     }
     if (rule.between && F.isArray(rule.between)) {
         var num = parseFloat(value);
-        if (isNaN(num) || num < rule.between[0] || num > rule.between[1]) {
+        if (!/^-?\d+(\.\d+)?$/.test(F.trim(value)) || num < rule.between[0] || num > rule.between[1]) {
             fail("between", "{0} 数值须在 " + rule.between[0] + " ~ " + rule.between[1] + " 之间"); return;
         }
     }

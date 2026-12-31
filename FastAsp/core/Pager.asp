@@ -6,7 +6,7 @@
 
 function FastPager(total, page, listRows, urlBuilder) {
     this.total = Security.intSafe(total);
-    this.listRows = Security.intSafe(listRows || 20);
+    this.listRows = Math.max(1, Security.intSafe(listRows || 20));
     this.page = Security.intSafe(page || 1);
     if (this.page < 1) this.page = 1;
     this.totalPages = Math.max(1, Math.ceil(this.total / this.listRows));
@@ -51,7 +51,7 @@ FastPager.prototype.render = function () {
     function link(p, label, active) {
         if (p <= 0) return '<span class="disabled">' + label + "</span>";
         var cls = active ? ' class="active"' : "";
-        return '<a href="' + self.urlBuilder(p) + '"' + cls + ">" + label + "</a>";
+        return '<a href="' + Security.htmlEncode(self.urlBuilder(p)) + '"' + cls + ">" + label + "</a>";
     }
 
     html += link(this.prev(), "上一页");

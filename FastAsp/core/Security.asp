@@ -37,14 +37,14 @@ var Security = (function () {
         var t = String(s);
         /* <script> 块（含内联文本） */
         t = t.replace(/<script[\s\S]*?<\/script>/gi, "");
-        /* 事件属性 onxxx="..." / onxxx='...' / onxxx=... */
-        t = t.replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
-        /* 伪协议 */
-        t = t.replace(/javascript\s*:/gi, "");
+        /* 事件属性 onxxx=...（同时匹配空白、斜杠及引号紧贴场景） */
+        t = t.replace(/[\s\/"']on\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, " ");
+        /* 伪协议（含常见实体/空白绕过） */
+        t = t.replace(/j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t\s*:/gi, "");
         t = t.replace(/vbscript\s*:/gi, "");
         t = t.replace(/data\s*:\s*text\/html/gi, "");
-        /* 内联 iframe / object / embed */
-        t = t.replace(/<(iframe|object|embed|link|meta)[\s\S]*?>/gi, "");
+        /* 内联危险标签 */
+        t = t.replace(/<\/?(iframe|object|embed|link|meta|style|svg|math|details)[\s\S]*?>/gi, "");
         /* HTML 注释 */
         t = t.replace(/<!--[\s\S]*?-->/g, "");
         return t;

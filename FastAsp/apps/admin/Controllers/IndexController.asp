@@ -11,7 +11,13 @@ IndexController = FastAuthController.extend({
 
     index: function () {
         this.assign("title", "后台首页");
-        this.assign("adminUser", FA_Session("AdminUser"));
+        var uName = "";
+        if (FastAsp.access && FastAsp.access.isLogin()) {
+            uName = FastAsp.access.user().name || "";
+        } else {
+            uName = FA_Session("AdminUser");
+        }
+        this.assign("adminUser", uName);
         this.display("Index/index");
     },
 
@@ -24,7 +30,11 @@ IndexController = FastAuthController.extend({
             var auth = this.config("adminAuth") || {};
             if (name === auth.user && Hash.password_verify(pwd, auth.passHash)) {
                 FA_Session("AdminLogin", "1");
-                FA_Session("AdminUser", name);
+                if (FastAsp.access) {
+                    FastAsp.access.login({ uid: 1, name: name, group: "admin" });
+                } else {
+                    FA_Session("AdminUser", Json.stringify({ uid: 1, name: name, group: "admin" }));
+                }
                 Security.resetToken();   /* 登录后重置 CSRF 令牌，防会话固定 */
                 this.redirect(this.router.buildUrl("Index/index"));
                 return;
@@ -38,7 +48,9 @@ IndexController = FastAuthController.extend({
 
     logout: function () {
         FA_Session("AdminLogin", null);
-        FA_Session("AdminUser", null);
+        if (FastAsp.access) FastAsp.access.logout();
+        else FA_Session("AdminUser", null);
+        Security.resetToken();
         this.redirect(this.router.buildUrl("Index/login"));
     }
 });

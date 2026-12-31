@@ -209,13 +209,13 @@ ArticleController = FastController.extend({
 });
 ```
 
-匹配顺序：动作名 → `"*"` → 都不匹配则放行。`false` 表示跳过鉴权；`authRules = "*"` 是简写，等价 `{ "*": "*" }`。
+匹配顺序：动作名（**大小写不敏感**，与路由分发保持一致）→ `"*"` → 都不匹配则放行。`false` 表示跳过鉴权；`authRules = "*"` 是简写，等价 `{ "*": "*" }`。
 
 > 鉴权在 `beforeAction` 阶段执行。覆写 `beforeAction` 时，若仍需走 `authRules`，记得保留基类逻辑或手动调用 `this.access().guardRules(this.authRules, this.route.action)`。
 
 ### 与 FastAuthController 的关系
 
-`FastAuthController` 解决的是「只判断登不登录」的简单守卫（会话键 + 白名单动作）；`authRules` + Access 解决的是「登录 + 细粒度权限 + 令牌 + IP」。二者二选一即可，不要在同一控制器里叠加重复判断。
+`FastAuthController` 解决的是「只判断登不登录」的简单守卫（会话键 + 大小写不敏感白名单动作）；如果同时声明了 `authRules` 且启用了 Access，登录通过后也会继续执行 `guardRules` 细粒度权限校验。
 
 ## 资源归属 checkOwner
 
@@ -231,7 +231,7 @@ this.access().checkOwner(row.user_id, "不能编辑他人的文章", "post.edit.
 
 开启 `token: true` 后，令牌存在 Session 里，**按动作名隔离**，不同表单互不干扰；默认一次性消费，有效期 `tokenTtl`。
 
-> **写操作自动校验**：`security.csrf` 开启（默认）时，框架中间件对所有 POST / PUT / PATCH / DELETE 请求自动校验令牌——Access 启用且 `token: true` 时优先按当前 `控制器/动作` 校验隔离令牌，否则回落到全局 `_csrf`（`Security.checkCsrf`）；失败直接返回 **403 JSON**，动作不会执行。因此表单必须带 `tokenField()` 或 `Sec.field()` 隐藏域，AJAX 需携带令牌。
+> **写操作自动校验**：`security.csrf` 开启（默认）时，框架中间件对所有 POST / PUT / PATCH / DELETE 请求自动校验令牌——Access 启用且 `token: true` 时**严格**按当前 `控制器/动作` 校验隔离令牌（`_token`），失败直接返回 **403 JSON**，不再回落到全局 `_csrf`；未开启 `token: true` 时校验全局 `_csrf`（`Security.checkCsrf`）。因此表单必须带 `tokenField()`（开启隔离令牌时）或 `Sec.field()` 隐藏域，AJAX 需携带令牌。
 
 ### 表单
 

@@ -35,7 +35,10 @@ var F = (function () {
     function mapPath(rel) {
         if (rel === null || rel === undefined) return "";
         rel = String(rel);
-        if (/^[A-Za-z]:[\\\/]/.test(rel)) return rel;
+        if (/^[A-Za-z]:[\\\/]/.test(rel)) {
+            if (/(^|[\\\/])\.\.([\\\/]|$)/.test(rel)) throw new Error("非法路径: " + rel);
+            return rel;
+        }
         if (/(^|[\\\/])\.\.([\\\/]|$)/.test(rel)) throw new Error("非法路径: " + rel);
         if (root) {
             var norm = rel.replace(/^[\\\/]+/, "");
@@ -461,6 +464,9 @@ var F = (function () {
 
     function dump(obj) {
         try {
+            if (typeof Json !== "undefined" && Json.stringify) {
+                return Json.stringify(obj);
+            }
             if (typeof JSON !== "undefined" && JSON.stringify) {
                 return JSON.stringify(obj, null, 2);
             }

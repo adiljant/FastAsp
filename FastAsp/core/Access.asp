@@ -107,7 +107,7 @@ FastAccess.prototype.rights = function () {
     var rights = [], table = this._dbTable();
     if (table && this.db) {
         try {
-            var gName = Security.sqlSafe(g);
+            var gName = Security.sqlSafe(g, this.db._type());
             var rs = this.db.query("SELECT rights, allow_ip FROM " + this.db.q(table) + " WHERE name='" + gName + "'");
             var row = this.db.one(rs);
             if (row) {
@@ -223,7 +223,13 @@ FastAccess.prototype.guardRules = function (rules, action) {
     if (rules === false) return true;
     if (typeof rules === "string" || rules === true) rules = { "*": "*" };
 
-    var rule = rules[action] !== undefined ? rules[action] : rules["*"];
+    var target = String(action || "").toLowerCase();
+    var rule, k;
+    for (k in rules) {
+        if (!rules.hasOwnProperty(k)) continue;
+        if (String(k).toLowerCase() === target) { rule = rules[k]; break; }
+    }
+    if (rule === undefined && rules["*"] !== undefined) rule = rules["*"];
     if (rule === undefined || rule === null) return true;
     if (rule === false) return true;
     if (rule === "*") return this.check("*", "请先登录");
@@ -270,7 +276,7 @@ FastAccess.prototype.checkToken = function (action) {
     var now = new Date().getTime();
     if (!store || !store.token || F.isEmpty(sent)) return false;
     if (store.expire < now) return false;
-    var ok = String(store.token) === String(sent);
+    var ok = (typeof Hash !== "undefined" && Hash.hashEqual) ? Hash.hashEqual(store.token, sent) : (String(store.token) === String(sent));
     if (ok && this.cfg.tokenOnce !== false) FA_Session(this._tokenKey(action), null);
     return ok;
 };

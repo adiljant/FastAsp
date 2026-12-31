@@ -12,6 +12,9 @@
       "include": "#asp-server-script"
     },
     {
+      "include": "#asp-comment"
+    },
+    {
       "include": "#asp-block"
     },
     {
@@ -130,7 +133,7 @@
           "name": "string.quoted.single.asp",
           "patterns": [
             {
-              "match": "\\\\.|\\'",
+              "match": "\\\\.",
               "name": "constant.character.escape.asp"
             }
           ]
@@ -141,7 +144,7 @@
           "name": "string.quoted.double.asp",
           "patterns": [
             {
-              "match": "\\\\.|\\\"",
+              "match": "\\\\.",
               "name": "constant.character.escape.asp"
             }
           ]
@@ -164,7 +167,7 @@
       }
     },
     "js-mvc": {
-      "match": "([A-Za-z_$][A-Za-z0-9_$]*)\\s*=\\s*(FastController|FastAuthController|FastModel)\\.extend",
+      "match": "\\b(?:var\\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\\s*=\\s*(FastController|FastAuthController|FastModel)\\.extend",
       "captures": {
         "1": {
           "name": "entity.name.type.asp"
@@ -181,12 +184,12 @@
           "name": "support.function.asp"
         },
         "2": {
-          "name": "string.quoted.asp"
+          "name": "string.quoted.single.asp"
         }
       }
     },
     "js-classes": {
-      "match": "\\b(FastAsp|FastAuthController|FastController|FastRequest|FastResponse|FastRouter|FastView|FastUploader|FastModel|FastDb|FastQuery|FastCollection|FastAccess|FastPager|FastError|FastThrottle|FastImage|FastDate|FastFile|FastStr|FastArr|Validator|Cache|Captcha|Config|Log|Hash|Security|Json|FA_Session|FA_Cookie|Request|Response|Server|F)\\b",
+      "match": "\\b(FastAsp|FastAuthController|FastController|FastRequest|FastResponse|FastRouter|FastView|FastUploader|FastModel|FastDb|FastQuery|FastCollection|FastAccess|FastPager|FastError|FastThrottle|FastImage|FastDate|FastFile|FastStr|FastArr|Validator|Cache|Captcha|Config|Log|Hash|Security|Json|FA_Session|FA_Cookie|Request|Response|Server|F|Array|Object|Date|Math|String|Number|Boolean|RegExp|Error|JSON)\\b",
       "name": "support.class.asp"
     },
     "js-helpers": {
@@ -196,7 +199,7 @@
     "js-keywords": {
       "patterns": [
         {
-          "match": "\\b(if|else|for|while|do|break|continue|switch|case|default|try|catch|finally|throw|return)\\b",
+          "match": "\\b(if|else|for|while|do|break|continue|switch|case|default|try|catch|finally|throw|return|with|debugger)\\b",
           "name": "keyword.control.asp"
         },
         {
@@ -206,7 +209,7 @@
       ]
     },
     "js-constants": {
-      "match": "\\b(true|false|null|undefined)\\b",
+      "match": "\\b(true|false|null|undefined|NaN|Infinity|arguments)\\b",
       "name": "constant.language.asp"
     },
     "js-function": {
@@ -236,14 +239,18 @@
           "name": "variable.language.asp"
         },
         {
-          "match": "(?<=this\\.)[A-Za-z_$][A-Za-z0-9_$]*",
+          "match": "(?<=this\\.)[A-Za-z_$][A-Za-z0-9_$]*(?=\\s*\\()",
           "name": "entity.name.function.asp"
+        },
+        {
+          "match": "(?<=this\\.)[A-Za-z_$][A-Za-z0-9_$]*",
+          "name": "variable.other.property.asp"
         }
       ]
     },
     "asp-server-script": {
-      "begin": "<script\\b[^>]*\\brunat\\s*=\\s*[\"']?server[\"']?[^>]*>",
-      "end": "</script\\s*>",
+      "begin": "(?i)<script\\b[^>]*\\brunat\\s*=\\s*[\"']?server[\"']?[^>]*>",
+      "end": "(?i)</script\\s*>",
       "name": "meta.embedded.asp.server-script",
       "beginCaptures": {
         "0": {
@@ -260,6 +267,11 @@
           "include": "#js"
         }
       ]
+    },
+    "asp-comment": {
+      "begin": "<%--",
+      "end": "--%>",
+      "name": "comment.block.asp"
     }
   },
   "injections": {

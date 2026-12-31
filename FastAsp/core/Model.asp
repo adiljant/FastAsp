@@ -73,16 +73,19 @@ FastDb.prototype.execute = function (sql) {
 FastDb.prototype.all = function (rs) {
     var arr = [];
     if (rs === null) return arr;
-    while (!rs.EOF) {
-        var row = {};
-        for (var i = 0; i < rs.Fields.Count; i++) {
-            var f = rs.Fields(i);
-            row[f.Name] = f.Value;
+    try {
+        while (!rs.EOF) {
+            var row = {};
+            for (var i = 0; i < rs.Fields.Count; i++) {
+                var f = rs.Fields(i);
+                row[f.Name] = f.Value;
+            }
+            arr.push(row);
+            rs.MoveNext();
         }
-        arr.push(row);
-        rs.MoveNext();
+    } finally {
+        try { rs.Close(); } catch (eClose) { }
     }
-    rs.Close();
     return arr;
 };
 
@@ -92,7 +95,7 @@ FastDb.prototype.one = function (rs) {
 };
 
 FastDb.prototype.escape = function (v) {
-    return Security.sqlSafe(v);
+    return Security.sqlSafe(v, this._type());
 };
 
 /* 包裹标识符（表名 / 字段名） */
@@ -154,7 +157,7 @@ FastDb.prototype.close = function () {
 function FastQuery(db, table, prefix, pk) {
     this.db = db;
     this.prefix = prefix || "";
-    this.table = this.prefix + table;
+    this._table = this.prefix + table;
     this.pk = pk || "id";
     this._alias = "";
     this._fields = "*";
@@ -174,7 +177,7 @@ function FastQuery(db, table, prefix, pk) {
 FastQuery.prototype._q = function (name) { return this.db.q(name); };
 
 /* 字段 / 表 / 别名 */
-FastQuery.prototype.table = function (t) { this.table = this.prefix + t; return this; };
+FastQuery.prototype.table = function (t) { this._table = this.prefix + t; return this; };
 FastQuery.prototype.alias = function (a) { this._alias = a; return this; };
 FastQuery.prototype.field = function (cols) { this._fields = cols || "*"; return this; };
 
@@ -235,15 +238,22 @@ FastQuery.prototype._buildCond = function (a, b, c) {
     return this._condFragment(a, op, val);
 };
 
+var _FA_ALLOWED_OPS = {
+    "=": 1, "!=": 1, "<>": 1, ">": 1, "<": 1, ">=": 1, "<=": 1,
+    "LIKE": 1, "NOT LIKE": 1, "IN": 1, "NOT IN": 1, "IS": 1, "IS NOT": 1
+};
+
 FastQuery.prototype._condFragment = function (field, op, val) {
-    op = String(op || "=").toUpperCase();
+    op = F.trim(String(op || "=").toUpperCase());
+    if (!_FA_ALLOWED_OPS[op]) throw new Error("不支持的查询操作符: " + op);
     var f = this._q(field);
     if (val === null) {
-        if (op === "=") return f + " IS NULL";
-        if (op === "<>" || op === "!=") return f + " IS NOT NULL";
+        if (op === "=" || op === "IS") return f + " IS NULL";
+        if (op === "<>" || op === "!=" || op === "IS NOT") return f + " IS NOT NULL";
     }
     if (op === "IN" || op === "NOT IN") {
         var list = (val && typeof val.length === "number" && !(typeof val === "string")) ? val : [val];
+        if (!list.length) return (op === "IN") ? "1=0" : "1=1";
         var quoted = [];
         for (var i = 0; i < list.length; i++) quoted.push(this._quote(list[i]));
         return f + " " + op + " (" + quoted.join(",") + ")";
@@ -254,7 +264,7 @@ FastQuery.prototype._condFragment = function (field, op, val) {
 /* 字符串值转义包裹 */
 FastQuery.prototype._quote = function (v) {
     if (v === null || v === undefined) return "NULL";
-    if (typeof v === "number") return String(v);
+    if (typeof v === "number") return isFinite(v) ? String(v) : "NULL";
     if (typeof v === "boolean") return v ? "1" : "0";
     /* 整型字面量按数值输出：避免 Access 自动编号(COUNTER)列与文本比较报 -3030 类型不匹配。
        仅当字符串为无前导零的整数（或恰为 "0"）时才按数值输出；
@@ -312,7 +322,7 @@ FastQuery.prototype._whereSql = function () {
 };
 
 FastQuery.prototype._from = function () {
-    var sql = this.table;
+    var sql = this._q(this._table);
     if (this._alias) sql += " " + this._alias;
     return sql;
 };
@@ -407,7 +417,7 @@ FastQuery.prototype.cache = function (ttl) {
 };
 
 FastQuery.prototype._cacheKey = function (suffix) {
-    return "model:" + this.table + ":" + suffix + ":" + this.buildSelect();
+    return "model:" + this._table + ":" + suffix + ":" + this.buildSelect();
 };
 
 /* ---- 查询执行 ---- */
@@ -428,6 +438,9 @@ FastQuery.prototype.find = function (id) {
     if (!this.db) return null;
     if (id !== undefined) {
         this.where(this.pk, "=", id);
+    }
+    if (this._limit === "" && !this._top) {
+        this.limit(1);
     }
     var k = (this._cacheTtl !== undefined) ? this._cacheKey("find") : "";
     if (k) {
@@ -459,7 +472,7 @@ FastQuery.prototype.count = function (field) {
     if (!this.db) return 0;
     this._clearLimit();
     var sql = this.buildSelect("SELECT COUNT(" + (field || "*") + ") AS cnt");
-    var k = (this._cacheTtl !== undefined) ? "model:" + this.table + ":count:" + sql : "";
+    var k = (this._cacheTtl !== undefined) ? "model:" + this._table + ":count:" + sql : "";
     if (k) {
         var hit = Cache.get(k, "__miss__");
         if (hit !== "__miss__") return hit;
@@ -492,7 +505,8 @@ FastQuery.prototype.insert = function (data) {
         cols.push(this._q(k));
         vals.push(this._quote(data[k]));
     }
-    var sql = "INSERT INTO " + this.table + " (" + cols.join(",") + ") VALUES (" + vals.join(",") + ")";
+    if (!cols.length) throw new Error("insert 数据不能为空");
+    var sql = "INSERT INTO " + this._q(this._table) + " (" + cols.join(",") + ") VALUES (" + vals.join(",") + ")";
     this.db.execute(sql);
     return true;
 };
@@ -505,19 +519,24 @@ FastQuery.prototype.insertGetId = function (data) {
 
 FastQuery.prototype.update = function (data) {
     if (!this.db) return false;
+    var whereSql = this._whereSql();
+    if (!whereSql) throw new Error("update 必须指定 WHERE 条件");
     var sets = [], k;
     for (k in data) {
         if (!data.hasOwnProperty(k)) continue;
         sets.push(this._q(k) + "=" + this._quote(data[k]));
     }
-    var sql = "UPDATE " + this.table + " SET " + sets.join(",") + this._whereSql();
+    if (!sets.length) throw new Error("update 数据不能为空");
+    var sql = "UPDATE " + this._q(this._table) + " SET " + sets.join(",") + whereSql;
     this.db.execute(sql);
     return true;
 };
 
 FastQuery.prototype.del = function () {
     if (!this.db) return false;
-    var sql = "DELETE FROM " + this.table + this._whereSql();
+    var whereSql = this._whereSql();
+    if (!whereSql) throw new Error("delete 必须指定 WHERE 条件");
+    var sql = "DELETE FROM " + this._q(this._table) + whereSql;
     this.db.execute(sql);
     return true;
 };
@@ -578,7 +597,10 @@ FastModel.prototype.insert = function (data) { return this._done(this._q().inser
 FastModel.prototype.insertGetId = function (data) { return this._done(this._q().insertGetId(data)); };
 FastModel.prototype.update = function (data, where) {
     var q = this._q();
-    if (where) q.whereRaw(where);
+    if (where) {
+        if (typeof where === "object") q.where(where);
+        else q.whereRaw(where);
+    }
     return this._done(q.update(data));
 };
 FastModel.prototype.remove = function (id) {

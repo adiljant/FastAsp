@@ -64,7 +64,7 @@ var rows = this.model("User")
 | `page(page, listRows)` | 分页，内部换算 offset 与条数 |
 | `cache(ttl)` | 缓存本次查询结果（秒），见 [缓存](./cache) |
 | `select()` | 取列表数组 |
-| `find(id?)` | 取单条；传 id 按主键查 |
+| `find(id?)` | 取单条（自动附加 `limit(1)`）；传 id 按主键查 |
 | `column(field)` | 取某一列值数组 |
 | `count(field?)` | 计数 |
 | `sum(field)` / `avg(field)` / `max(field)` / `min(field)` | 聚合 |
@@ -96,7 +96,7 @@ var rows = this.model("User")
 .whereRaw("age > 18 AND city='喀什'")
 ```
 
-支持操作符：`= <> != > >= < <= LIKE IN NOT IN`。字符串值自动转义，数值 / 布尔按原样拼接。
+支持操作符白名单：`= <> != > >= < <= LIKE NOT LIKE IN NOT IN`（非法操作符将被拒绝）。字符串值按当前驱动方言（`this._type()`）经 `Security.sqlSafe` 自动转义，空 `IN []` / `NOT IN []` 安全回退为 `1=0` / `1=1`，非有限数值按 `NULL` 处理。
 
 > **数字字符串的 quoting 规则**：无前导零的整数字符串（如 `"123"`、`"-7"`、`"0"`）按数值输出，避免 Access 自动编号（COUNTER）列与文本比较报 -3030 类型不匹配；`"01234"` 这类邮编 / 工号保留前导零，按字符串转义输出。
 
@@ -107,8 +107,8 @@ var rows = this.model("User")
 | `insert(data)` | 新增 |
 | `insertGetId(data)` | 新增并返回自增 ID |
 | `update(data)` | 按当前条件更新 |
-| `update(data, where)` | 兼容旧版：指定原始 where |
-| `delete()` | 按当前条件删除 |
+| `update(data, where)` | 兼容旧版：支持对象或原始 where（空 `data` 或无 `WHERE` 条件时拒绝执行，防止全表误更新） |
+| `delete()` | 按当前条件删除（无 `WHERE` 条件时拒绝执行，防止误删全表） |
 | `remove(id)` | 按主键删除单条 |
 | `destroy(ids)` | 按主键批量删除（id 或数组） |
 | `save(data)` | 活动记录：含主键更新，否则新增 |
@@ -260,3 +260,5 @@ this.assign("pager", pager.render());
 `page(page, listRows)` 内部换算 offset：MySQL / SQLite 用 `LIMIT offset, n`；Access / MSSQL 第 1 页用 `TOP n`，带偏移时用主键 `NOT IN (SELECT TOP offset id ... ORDER BY 原序)` 跳过前 offset 行（未显式 `order()` 时以主键兜底；offset 越界返回空页），详见 [数据库 · 方言适配](./database#方言适配)。
 
 分页助手 `paginate()` 详见 [控制器](./controller)；分页地址形态（`?page=2` / `/index/page/2.html` / `/index-page-2.html`）由路由配置 `pageMode` 控制，详见 [路由 - 分页路由](./routing#分页路由)。
+
+> **查询器内部属性说明**：`FastQuery` 内部表名字段为 `_table`，不会遮蔽链式方法 `table(name)`；模型子类定义表名仍使用 `this.table = "users"`。RecordSet 在 `finally` 中强制关闭以防句柄泄漏。

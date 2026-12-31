@@ -95,7 +95,7 @@ var FastImage = (function () {
         if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38)
             return { ext: "gif", mime: "image/gif", kind: "gif", jfif: false };
         /* WEBP：RIFF....WEBP */
-        if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+        if (bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
             bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50)
             return { ext: "webp", mime: "image/webp", kind: "webp", jfif: false };
         /* BMP */
@@ -129,7 +129,7 @@ var FastImage = (function () {
 
     /* 剥离 JFIF APP0 段（首个段为 APP0 时移除），得到无 JFIF 标记的 jpg */
     function _stripJfif(bytes) {
-        if (bytes[0] !== 0xFF || bytes[1] !== 0xD8) return bytes;
+        if (bytes.length < 6 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) return bytes;
         if (!(bytes[2] === 0xFF && bytes[3] === 0xE0)) return bytes;
         var alen = (bytes[4] << 8) | bytes[5];
         var segLen = 2 + alen;                 /* marker(2) + length字段及payload(alen) */

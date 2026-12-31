@@ -280,9 +280,15 @@ FastAuthController.prototype.sessionKey = "FastAspUid";
 FastAuthController.prototype.guestActions = [];      /* 免登录动作白名单 */
 
 FastAuthController.prototype.beforeAction = function () {
-    if (F.inArray(this.guestActions, this.route.action)) return;
-    var url = this.loginUrl || this.router.buildUrl("Index/login");
-    this.requireLogin(url, this.sessionKey);
+    var act = String(this.route.action || "").toLowerCase(), isGuest = false;
+    for (var i = 0; i < (this.guestActions || []).length; i++) {
+        if (String(this.guestActions[i]).toLowerCase() === act) { isGuest = true; break; }
+    }
+    if (!isGuest) {
+        var url = this.loginUrl || this.router.buildUrl("Index/login");
+        if (!this.requireLogin(url, this.sessionKey)) return;
+    }
+    if (this.authRules && FastAsp.access) FastAsp.access.guardRules(this.authRules, this.route.action);
 };
 
 FastAuthController.extend = function (methods) {

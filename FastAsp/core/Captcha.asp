@@ -119,6 +119,8 @@ var Captcha = (function () {
         }
         svg += "</svg>";
 
+        Response.AddHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        Response.AddHeader("Pragma", "no-cache");
         Response.ContentType = "image/svg+xml; charset=utf-8";
         Response.Charset = "utf-8";
         Response.Write(svg);
